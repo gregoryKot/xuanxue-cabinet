@@ -234,4 +234,36 @@ describe('UnreadExamBackfillService', () => {
     const text = (sendMessage.mock.calls[0] as [string, string])[1];
     expect(text).toContain('И ещё 3.');
   });
+
+  it('нет человека с таким Telegram — подключение захвачено, ничего не шлём', async () => {
+    await connect(5009);
+
+    expect(await service.backfill()).toEqual({ sent: 0 });
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(await service.backfill()).toEqual({ sent: 0 });
+  });
+
+  it('Telegram не принял сообщение — досланным не считаем и не повторяем', async () => {
+    const userId = await student(5001);
+    await grade(userId, 'a1');
+    await connect(5001);
+    sendMessage.mockResolvedValue(false);
+
+    expect(await service.backfill()).toEqual({ sent: 0 });
+    expect(await service.backfill()).toEqual({ sent: 0 });
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('сбой у одного канала не мешает досылке другим', async () => {
+    for (const telegramId of [5001, 5002]) {
+      await grade(await student(telegramId), `a${telegramId}`);
+      await connect(telegramId);
+    }
+    sendMessage.mockImplementation((chatId: string) =>
+      chatId === '5001' ? Promise.reject(new Error('сеть')) : Promise.resolve(true),
+    );
+
+    expect(await service.backfill()).toEqual({ sent: 1 });
+    expect(sendMessage).toHaveBeenCalledTimes(2);
+  });
 });
