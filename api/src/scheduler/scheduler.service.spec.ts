@@ -21,6 +21,7 @@ import type { MaterialNewNoticeService } from '../materials/material-new-notice.
 import type { PaymentReminderService } from '../payments/payment-reminder.service';
 import type { PaymentScreenshotSweepService } from '../payments/payment-screenshot-sweep.service';
 import type { StorageOrphansService } from '../storage/storage-orphans.service';
+import type { UnreadExamBackfillService } from '../telegram/unread-exam-backfill.service';
 import type { SchedulerHeartbeat } from './scheduler-heartbeat';
 import { SchedulerService } from './scheduler.service';
 
@@ -51,8 +52,7 @@ function buildService(overrides: {
   // eslint (@typescript-eslint/unbound-method) ругается на вызов метода в
   // отрыве от объекта в expect() ниже.
   notifySchedulerFailed: jest.Mock;
-  // Тот же приём для heartbeat — noteTickStarted/noteTickFinished (аудит
-  // 2026-09-21, MED): без отдельных ссылок unbound-method ругался бы и здесь.
+  // Тот же приём для heartbeat (аудит 2026-09-21, MED): иначе unbound-method.
   noteTickStarted: jest.Mock;
   noteTickFinished: jest.Mock;
 } {
@@ -103,10 +103,6 @@ function buildService(overrides: {
   };
   const noteTickStarted = jest.fn();
   const noteTickFinished = jest.fn();
-  const heartbeat = {
-    noteTickStarted,
-    noteTickFinished,
-  } as unknown as SchedulerHeartbeat;
   const service = new SchedulerService(
     { plan } as unknown as LessonPlannerService,
     { plan: planBroadcasts } as unknown as BroadcastPlannerService,
@@ -121,6 +117,7 @@ function buildService(overrides: {
     { prompt: promptManual } as unknown as ManualPromptService,
     { closeDue: closeExamDeadlines } as unknown as ExamDeadlineCloseService,
     { remind: remindPayments } as unknown as PaymentReminderService,
+    { backfill: jest.fn() } as unknown as UnreadExamBackfillService,
     { removeOrphans: removeImageOrphans } as unknown as ExamImageSweepService,
     { removeOrphans: removeVideoOrphans } as unknown as VideoOrphansSweepService,
     {
@@ -132,7 +129,7 @@ function buildService(overrides: {
       removeExpired: removeExpiredExamAttempts,
     } as unknown as ExamAttemptRetentionSweepService,
     notifier,
-    heartbeat,
+    { noteTickStarted, noteTickFinished } as unknown as SchedulerHeartbeat,
   );
   return {
     service,

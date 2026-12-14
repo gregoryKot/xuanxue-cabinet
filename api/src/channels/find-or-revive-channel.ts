@@ -4,6 +4,7 @@
 // классам), и личным каналом ученика (upsertPersonalTelegramChat, ADR-0027 —
 // без подключения к классам), чтобы обе ветки не разъезжались в одной и той
 // же гонке insert/E11000.
+import { DateTime } from 'luxon';
 import type { Model } from 'mongoose';
 import type { ChannelConfig } from '@xuanxue/shared';
 import { CHANNEL_NOT_FOUND_MESSAGE } from '@xuanxue/shared';
@@ -31,12 +32,16 @@ export async function findOrReviveChannel(
   config: ChannelConfig,
   extra: Record<string, unknown> = {},
 ): Promise<{ doc: LeanChannel; created: boolean }> {
+  // Момент подключения — от него шаг тика считает, какие «работу проверили»
+  // дослать в бот (ADR-0201); Settings.now Luxon, не Date.now().
+  const connectedAt = DateTime.utc().toJSDate();
   const payload: Record<string, unknown> = {
     type: 'telegram',
     title,
     config,
     target,
     active: true,
+    connectedAt,
     ...extra,
   };
   try {
@@ -48,6 +53,12 @@ export async function findOrReviveChannel(
     if (!isDuplicateKeyError(err)) throw err;
     // Бот снова добавлен в чат, который раньше кикнул его (active:false) —
     // «оживляем» канал и обновляем название на случай, если чат переименован.
+    // Момент подключения двигается только у неактивного (ADR-0201): повторный
+    // /start или вход у активного канала досылку заново не включает.
+    await model.updateOne(
+      { type: 'telegram', target, active: false },
+      { $set: { active: true, connectedAt } },
+    );
     const existing = await model
       .findOneAndUpdate(
         { type: 'telegram', target },

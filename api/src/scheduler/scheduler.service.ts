@@ -24,6 +24,7 @@ import { RecordingReadyNoticeService } from '../lessons/recording-ready-notice.s
 import { MaterialNewNoticeService } from '../materials/material-new-notice.service';
 import { PaymentReminderService } from '../payments/payment-reminder.service';
 import { PaymentScreenshotSweepService } from '../payments/payment-screenshot-sweep.service';
+import { UnreadExamBackfillService } from '../telegram/unread-exam-backfill.service';
 import { SchedulerHeartbeat } from './scheduler-heartbeat';
 import { runStep } from './scheduler-step';
 import { VideoOrphansSweepService } from './video-orphans-sweep.service';
@@ -50,6 +51,7 @@ export class SchedulerService implements OnApplicationShutdown {
     private readonly manualPromptService: ManualPromptService,
     private readonly examDeadlineCloseService: ExamDeadlineCloseService,
     private readonly paymentReminderService: PaymentReminderService,
+    private readonly unreadExamBackfill: UnreadExamBackfillService,
     private readonly examImageSweepService: ExamImageSweepService,
     private readonly videoOrphansSweep: VideoOrphansSweepService,
     private readonly paymentScreenshotSweepService: PaymentScreenshotSweepService,
@@ -99,6 +101,8 @@ export class SchedulerService implements OnApplicationShutdown {
       announceCancelled: (n) => this.lessonCancelNoticeService.announce(n),
       announceRecordings: (n) => this.recordingReadyNoticeService.announce(n),
       announceMaterials: (n) => this.materialNewNoticeService.announce(n),
+      remindPayments: (n) => this.paymentReminderService.remind(n),
+      backfillExamResults: () => this.unreadExamBackfill.backfill(),
     });
     const { prompted: manualPrompted } = (await this.step('ручные каналы', now, (n) =>
       this.manualPromptService.prompt(n),
@@ -109,12 +113,6 @@ export class SchedulerService implements OnApplicationShutdown {
       now,
       (n) => this.examDeadlineCloseService.closeDue(n),
     )) ?? { closed: 0 };
-    // ADR-0150: вне окна суток после назначенного момента шаг молчит.
-    const { reminded: paymentReminders } = (await this.step(
-      'напоминания об оплате',
-      now,
-      (n) => this.paymentReminderService.remind(n),
-    )) ?? { reminded: 0 };
     // Шесть шагов уборки по сроку — scheduler-sweep-steps.ts (файл на потолке).
     const sweep = await runSweepSteps((name, n, run) => this.step(name, n, run), now, {
       removeImageOrphans: (n) => this.examImageSweepService.removeOrphans(n),
@@ -131,7 +129,7 @@ export class SchedulerService implements OnApplicationShutdown {
         `cancelNotified=${cancelNotified} sent=${sent} failed=${failed} ` +
         `previews=${previewsClaimed} recordingPrompts=${recordingsPrompted} ${formatNoticeResults(notice)} ` +
         `manualPrompts=${manualPrompted} examAttemptsClosed=${examAttemptsClosed} ` +
-        `paymentReminders=${paymentReminders} ${formatSweepResults(sweep)}`,
+        formatSweepResults(sweep),
     );
   }
 

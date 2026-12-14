@@ -69,12 +69,11 @@ import { PaymentsModule } from '../payments/payments.module';
 import { PushExamNotifier } from '../push/push-exam-notifier';
 import { PushModule } from '../push/push.module';
 import { SettingsModule } from '../settings/settings.module';
-// StorageModule — ради StorageOrphansService: шаг «файлы-сироты» (ADR-0079).
-// Хранилище о планировщике не знает, цикла нет.
 import { StorageModule } from '../storage/storage.module';
 import { TelegramModule } from '../telegram/telegram.module';
 import { TelegramExamNotifier } from '../telegram/telegram-exam-notifier';
 import { TelegramTeacherNotifier } from '../telegram/telegram-teacher-notifier';
+import { UnreadExamBackfillService } from '../telegram/unread-exam-backfill.service';
 import { UserModelModule } from '../users/user-model.module';
 import { UsersModule } from '../users/users.module';
 import { VideoUploadsModule } from '../video-uploads/video-uploads.module';
@@ -128,6 +127,7 @@ import { SchedulerService } from './scheduler.service';
     ManualPromptService,
     ExamDeadlineCloseService,
     PaymentReminderService, // напоминание ученикам об оплате (ADR-0150)
+    UnreadExamBackfillService, // непрочитанные «работу проверили» — в новый чат бота (ADR-0201)
     ExamImageSweepService,
     ExamVideoSweepService,
     VideoOrphansSweepService, // один шаг «видео-сироты» на все виды видео (ADR-0180)
