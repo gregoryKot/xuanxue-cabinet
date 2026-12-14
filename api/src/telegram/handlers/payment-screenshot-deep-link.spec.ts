@@ -3,6 +3,7 @@
 // приёмом, что telegram-link-deep-link.spec.ts.
 import { DateTime } from 'luxon';
 import type { Context } from 'telegraf';
+import type { ChannelConfigService } from '../../channels/channel-config.service';
 import type { SettingsService } from '../../settings/settings.service';
 import type { BotSessionService } from '../bot-session.service';
 import type { BotUserAccess, BotUserAccessService } from '../bot-user-access.service';
@@ -29,8 +30,10 @@ function fakeCtx(): { ctx: Context; replies: string[] } {
 function fakeDeps(access: BotUserAccess): {
   deps: PaymentScreenshotDeepLinkDeps;
   startPaymentWait: jest.Mock;
+  connectPersonalChat: jest.Mock;
 } {
   const startPaymentWait = jest.fn().mockResolvedValue(undefined);
+  const connectPersonalChat = jest.fn().mockResolvedValue({});
   return {
     deps: {
       botSessions: { startPaymentWait } as unknown as BotSessionService,
@@ -40,15 +43,17 @@ function fakeDeps(access: BotUserAccess): {
       settingsService: {
         get: () => Promise.resolve({ tz: 'Asia/Jerusalem' }),
       } as unknown as SettingsService,
+      channelConfig: { connectPersonalChat } as unknown as ChannelConfigService,
     },
     startPaymentWait,
+    connectPersonalChat,
   };
 }
 
 describe('handlePaymentScreenshotDeepLink', () => {
   it('denied (заблокированный) — готовый отказ, ожидание не заводится', async () => {
     const { ctx, replies } = fakeCtx();
-    const { deps, startPaymentWait } = fakeDeps({
+    const { deps, startPaymentWait, connectPersonalChat } = fakeDeps({
       kind: 'denied',
       message: 'Доступ закрыт',
     });
@@ -57,16 +62,18 @@ describe('handlePaymentScreenshotDeepLink', () => {
 
     expect(replies).toEqual(['Доступ закрыт']);
     expect(startPaymentWait).not.toHaveBeenCalled();
+    expect(connectPersonalChat).not.toHaveBeenCalled();
   });
 
   it('unknown (Telegram не связан с кабинетом) — отказ до ожидания (RUNBOOK §8.17)', async () => {
     const { ctx, replies } = fakeCtx();
-    const { deps, startPaymentWait } = fakeDeps({ kind: 'unknown' });
+    const { deps, startPaymentWait, connectPersonalChat } = fakeDeps({ kind: 'unknown' });
 
     await handlePaymentScreenshotDeepLink(ctx, TELEGRAM_ID, '2026-09', NOW, deps);
 
     expect(replies).toEqual([PAYMENT_TELEGRAM_NOT_LINKED_MESSAGE]);
     expect(startPaymentWait).not.toHaveBeenCalled();
+    expect(connectPersonalChat).not.toHaveBeenCalled();
   });
 
   it('active, месяц вне окна — отказ с названием месяца, ожидание не заводится', async () => {
@@ -76,6 +83,7 @@ describe('handlePaymentScreenshotDeepLink', () => {
       user: {
         id: 'u1',
         name: 'Ученик',
+        telegramId: TELEGRAM_ID,
         roles: [],
         status: 'active',
         studentMode: false,
@@ -91,11 +99,12 @@ describe('handlePaymentScreenshotDeepLink', () => {
 
   it('active, месяц в окне — заводит ожидание и называет месяц по-русски', async () => {
     const { ctx, replies } = fakeCtx();
-    const { deps, startPaymentWait } = fakeDeps({
+    const { deps, startPaymentWait, connectPersonalChat } = fakeDeps({
       kind: 'active',
       user: {
         id: 'u1',
         name: 'Ученик',
+        telegramId: TELEGRAM_ID,
         roles: [],
         status: 'active',
         studentMode: false,
@@ -107,6 +116,32 @@ describe('handlePaymentScreenshotDeepLink', () => {
 
     expect(startPaymentWait).toHaveBeenCalledWith(TELEGRAM_ID, '2026-09', NOW);
     expect(replies[0]).toContain('сентябрь 2026');
+    expect(connectPersonalChat).toHaveBeenCalledWith({
+      telegramId: TELEGRAM_ID,
+      name: 'Ученик',
+      roles: [],
+    });
+  });
+
+  it('active, подключить чат не вышло — ожидание скриншота всё равно заводится', async () => {
+    const { ctx } = fakeCtx();
+    const { deps, startPaymentWait, connectPersonalChat } = fakeDeps({
+      kind: 'active',
+      user: {
+        id: 'u1',
+        name: 'Ученик',
+        telegramId: TELEGRAM_ID,
+        roles: [],
+        status: 'active',
+        studentMode: false,
+        teacherMode: false,
+      },
+    });
+    connectPersonalChat.mockRejectedValue(new Error('mongo down'));
+
+    await handlePaymentScreenshotDeepLink(ctx, TELEGRAM_ID, '2026-09', NOW, deps);
+
+    expect(startPaymentWait).toHaveBeenCalledWith(TELEGRAM_ID, '2026-09', NOW);
   });
 
   it('reply падает (бот заблокирован) — не выбрасывается наружу', async () => {

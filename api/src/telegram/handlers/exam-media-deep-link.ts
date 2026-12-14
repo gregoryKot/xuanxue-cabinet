@@ -15,9 +15,13 @@
 // честнее, чем NOT_A_VIDEO/ATTEMPT_NOT_YOURS после того, как человек уже
 // снял и отправил видео (инцидент 2026-09-16, RUNBOOK §8.17). `denied`
 // (blocked) — как раньше, готовый отказ, ожидание не заводим
-// (SECURITY §9). `active` — заводит ожидание, как раньше.
+// (SECURITY §9). `active` — подключаем личный чат (ADR-0200: человек пришёл в
+// бота сам, а результат этой работы потом придёт ему сюда же, и без /start
+// канала у него не было) и заводим ожидание, как раньше.
 import type { DateTime } from 'luxon';
 import type { Context } from 'telegraf';
+import type { ChannelConfigService } from '../../channels/channel-config.service';
+import { connectPersonalChatSafely } from '../../channels/connect-personal-chat-safely';
 import type { BotSessionService } from '../bot-session.service';
 import type { BotUserAccessService } from '../bot-user-access.service';
 import { VIDEO_QUESTION_PROMPT } from './exam-question-screen';
@@ -29,6 +33,7 @@ export const TELEGRAM_NOT_LINKED_MESSAGE =
 export interface ExamMediaDeepLinkDeps {
   botSessions: BotSessionService;
   botAccess: BotUserAccessService;
+  channelConfig: ChannelConfigService;
 }
 
 export async function handleExamMediaDeepLink(
@@ -48,6 +53,7 @@ export async function handleExamMediaDeepLink(
     await ctx.reply(TELEGRAM_NOT_LINKED_MESSAGE).catch(() => null);
     return;
   }
+  await connectPersonalChatSafely(deps.channelConfig, access.user);
   await deps.botSessions.startExamMediaWait(
     telegramId,
     examAttemptId,

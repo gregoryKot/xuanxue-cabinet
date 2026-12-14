@@ -4,8 +4,8 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import type { ChannelConfig, ChannelDto, ChannelType } from '@xuanxue/shared';
-import { CHANNEL_LIMITS, CHANNEL_NOT_FOUND_MESSAGE } from '@xuanxue/shared';
+import type { ChannelConfig, ChannelDto, ChannelType, UserRole } from '@xuanxue/shared';
+import { CHANNEL_LIMITS, CHANNEL_NOT_FOUND_MESSAGE, isStaffRole } from '@xuanxue/shared';
 import { NotFoundError } from '../common/errors';
 import { encryptSchemaFrom } from '../common/field-policy';
 import { assertObjectId } from '../common/object-id';
@@ -62,7 +62,8 @@ export class ChannelConfigService {
     return this.upsertChat(input);
   }
 
-  /** Личный канал ОДНОГО ученика по /start (ADR-0027, docs/PLAN.md §11
+  /** Личный канал ОДНОГО ученика (ADR-0027; зовёт connectPersonalChat, ADR-0200,
+   * т.е. /start, вход через Telegram и deep link бота; docs/PLAN.md §11
    * слой 4.7) — тот же идемпотентный upsert, что и у канала школы выше, но
    * разница намеренная: `broadcastEligible: false` (только при создании —
    * см. комментарий в findOrReviveChannel про revive), и группы у личного
@@ -75,6 +76,24 @@ export class ChannelConfigService {
     title: string;
   }): Promise<ChannelDto> {
     return this.upsertChat(input, { broadcastEligible: false });
+  }
+
+  /** Единственный шаг «подключить личный чат человека» (ADR-0200): штат — канал
+   * школы (получает расписание, ADR-0015), остальные — личный канал без
+   * рассылок (ADR-0027). Зовут /start, deep link бота и вход через Telegram:
+   * решение «чей это канал» не должно жить в трёх местах. */
+  async connectPersonalChat(user: {
+    telegramId: number;
+    name: string;
+    roles: UserRole[];
+  }): Promise<ChannelDto> {
+    const input = {
+      chatId: String(user.telegramId),
+      title: `Личные сообщения: ${user.name}`,
+    };
+    return isStaffRole(user.roles)
+      ? this.upsertTelegramChat(input)
+      : this.upsertPersonalTelegramChat(input);
   }
 
   // Общая часть двух upsert-ов: проверка адреса, название по лимиту, insert или

@@ -5,6 +5,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { GroupModelModule } from '../groups/group-model.module';
+import { BlockedChatGuard } from './blocked-chat-guard';
 import { CHANNEL_ADAPTERS } from './channel-adapter';
 import { ChannelAdapterRegistry } from './channel-adapter.registry';
 import { ChannelConfigService } from './channel-config.service';
@@ -25,6 +26,7 @@ import { VkAdapter } from './vk.adapter';
   providers: [
     ChannelsService,
     ChannelConfigService,
+    BlockedChatGuard,
     ChannelAdapterRegistry,
     TelegramAdapter,
     VkAdapter,
@@ -46,6 +48,7 @@ import { VkAdapter } from './vk.adapter';
     MongooseModule,
     ChannelsService,
     ChannelConfigService,
+    BlockedChatGuard,
     ChannelAdapterRegistry,
   ],
 })

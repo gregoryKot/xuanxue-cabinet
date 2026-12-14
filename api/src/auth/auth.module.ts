@@ -15,6 +15,7 @@ import { ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { MongooseModule } from '@nestjs/mongoose';
 import { Logger } from 'nestjs-pino';
+import { ChannelsModule } from '../channels/channels.module';
 import { MailModule } from '../mail/mail.module';
 import { NativeGrantsModule } from '../native-auth/native-grants.module';
 import { SettingsModule } from '../settings/settings.module';
@@ -43,18 +44,16 @@ import {
 import { SessionCheckController, setNoStoreMiddleware } from './session-check.controller';
 import { SESSION_SECRET } from './session-token';
 import { TelegramAuthService } from './telegram-auth.service';
+import { TelegramLoginCompletion } from './telegram-login-completion.service';
 import { TelegramLinkController } from './telegram-link.controller';
 import { TelegramOidcController } from './telegram-oidc.controller';
 import { TelegramOidcService } from './telegram-oidc.service';
 import { TelegramOidcTokenClient } from './telegram-oidc-token-client';
 
 @Module({
-  // SettingsModule — GET /auth/config берёт schoolSiteUrl из
-  // SettingsService.get() (В6 аудита); SettingsModule сам не импортирует
-  // AuthModule (импортирует ClassesModule/LessonModelModule/UsersModule) —
-  // цикла нет (ADR-0013, тот же приём, что у TelegramModule). MailModule —
-  // MailService для email-входа (ADR-0029), своего AuthModule не
-  // импортирует. EmailLoginTokenRecord регистрируется здесь же (не в
+  // SettingsModule — GET /auth/config берёт schoolSiteUrl из SettingsService.get()
+  // (В6 аудита); сам AuthModule он не импортирует — цикла нет (ADR-0013). MailModule —
+  // MailService для email-входа (ADR-0029), тоже без AuthModule. EmailLoginTokenRecord регистрируется здесь же (не в
   // UsersModule): токен не про пользователя, он про сам вход.
   imports: [
     UsersModule,
@@ -64,6 +63,7 @@ import { TelegramOidcTokenClient } from './telegram-oidc-token-client';
     // загрузки. Хранилище про вход не знает — цикла нет.
     StorageModule,
     TelegramModule,
+    ChannelsModule, // личный чат при входе через Telegram (ADR-0200)
     MailModule,
     // NativeGrantsService — AuthGuard принимает bearer на маршрутах с
     // @AllowNativeBearer() (ADR-0185). Нативный модуль импортирует AuthModule,
@@ -87,6 +87,7 @@ import { TelegramOidcTokenClient } from './telegram-oidc-token-client';
   providers: [
     AuthService,
     TelegramAuthService,
+    TelegramLoginCompletion,
     EmailAuthService,
     EmailLoginTokenService,
     EmailLinkService,

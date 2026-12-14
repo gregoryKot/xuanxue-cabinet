@@ -72,7 +72,7 @@
   "api/src/auth/telegram-oidc-token-client.ts": 48,
   "api/src/auth/telegram-oidc-url.ts": 40,
   "api/src/auth/telegram-oidc.controller.ts": 86,
-  "api/src/auth/telegram-oidc.service.ts": 165,
+  "api/src/auth/telegram-oidc.service.ts": 155,
   "api/src/auth/throttle-tracker.ts": 30,
   "api/src/auth/user.mapper.ts": 67,
   "api/src/auth/verify-email-code.dto.ts": 30,

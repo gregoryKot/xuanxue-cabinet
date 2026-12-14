@@ -15,6 +15,7 @@ import type { NewExamItemCommandHandler } from '../handlers/new-exam-item-comman
 import type { NotificationsCommandHandler } from '../handlers/notifications-command.handler';
 import type { TopicCommandHandler } from '../handlers/topic-command.handler';
 import { BotIdentityService } from '../bot-identity.service';
+import type { BlockedChatGuard } from '../../channels/blocked-chat-guard';
 import type { PersonalChats } from '../personal-chats';
 
 export const TOKEN = '123456:test-token-not-real-0000000000';
@@ -41,9 +42,8 @@ export function fakeHandlerWithNow(): {
   };
 }
 
-/** callback_query/`/тема`/`/уведомления`/message/`/экзамены` — маршрутизацию
- * проверяют telegram-bot.service.spec.ts/register-handlers.exams.spec.ts.
- * BotIdentityService/PersonalChats в хвосте — реальный/пустой фейк, не мок. */
+/** callback_query, /тема, /уведомления, message, /экзамены — маршрутизацию проверяют
+ * telegram-bot.service.spec.ts и register-handlers.exams.spec.ts. Хвост — пустые фейки. */
 export function fakeExtraHandlers(): [
   CallbackQueryHandler,
   TopicCommandHandler,
@@ -56,6 +56,7 @@ export function fakeExtraHandlers(): [
   GradeQueueHandler,
   BotIdentityService,
   PersonalChats,
+  BlockedChatGuard,
 ] {
   return [
     fakeHandlerWithNow() as unknown as CallbackQueryHandler,
@@ -69,6 +70,7 @@ export function fakeExtraHandlers(): [
     fakeHandlerWithNow() as unknown as GradeQueueHandler,
     new BotIdentityService(),
     { list: () => Promise.resolve([]) } as unknown as PersonalChats,
+    { onSendError: () => Promise.resolve() } as unknown as BlockedChatGuard,
   ];
 }
 

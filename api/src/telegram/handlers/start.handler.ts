@@ -86,7 +86,11 @@ export class StartHandler {
             from.id,
             payload.attemptId,
             now,
-            { botSessions: this.botSessions, botAccess: this.botAccess },
+            {
+              botSessions: this.botSessions,
+              botAccess: this.botAccess,
+              channelConfig: this.channelConfig,
+            },
             payload.itemId,
           );
           return;
@@ -108,6 +112,7 @@ export class StartHandler {
             botSessions: this.botSessions,
             botAccess: this.botAccess,
             settingsService: this.settingsService,
+            channelConfig: this.channelConfig,
           });
           return;
         case undefined:

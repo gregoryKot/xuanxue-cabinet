@@ -10,9 +10,9 @@ import type { RedirectResponseLike } from '../common/video-redirect';
 import type { RequestLike, ResponseLike } from '../common/http-headers';
 import type { UserLean } from '../users/users.service';
 import { TelegramOidcController } from './telegram-oidc.controller';
+import type { TelegramLoginResult } from './telegram-login-completion.service';
 import {
   TelegramOidcService,
-  type TelegramOidcLoginResult,
   type TelegramOidcStartResult,
 } from './telegram-oidc.service';
 
@@ -118,7 +118,7 @@ describe('TelegramOidcController.login', () => {
   it('две Set-Cookie: очистка заявки и новая сессия; ответ — MeDto', async () => {
     const controller = await buildController({
       login: () =>
-        Promise.resolve<TelegramOidcLoginResult>({
+        Promise.resolve<TelegramLoginResult>({
           user: USER,
           cookies: [SESSION_COOKIE],
         }),

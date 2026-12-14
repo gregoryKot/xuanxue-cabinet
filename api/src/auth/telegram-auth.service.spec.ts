@@ -10,10 +10,12 @@ import type { ConfigService } from '@nestjs/config';
 import { DateTime } from 'luxon';
 import type { TelegramLoginInput } from '@xuanxue/shared';
 import { ForbiddenError, NotAvailableError, UnauthorizedError } from '../common/errors';
+import type { ChannelConfigService } from '../channels/channel-config.service';
 import type { LoginIdentityService } from '../users/login-identity.service';
 import type { UserLean, UsersService } from '../users/users.service';
 import type { AuthService } from './auth.service';
 import { TelegramAuthService } from './telegram-auth.service';
+import { TelegramLoginCompletion } from './telegram-login-completion.service';
 
 const BOT_TOKEN = `123456:${randomBytes(18).toString('hex').slice(0, 35)}`;
 
@@ -95,9 +97,10 @@ interface BuildOptions {
 function buildService(options: BuildOptions = {}): TelegramAuthService {
   return new TelegramAuthService(
     options.config ?? fakeConfig({ BOT_TOKEN }),
-    options.users ?? fakeUsers(),
-    fakeAuthService(),
     options.loginIdentity ?? fakeLoginIdentity(),
+    new TelegramLoginCompletion(options.users ?? fakeUsers(), fakeAuthService(), {
+      connectPersonalChat: () => Promise.resolve({}),
+    } as unknown as ChannelConfigService),
   );
 }
 

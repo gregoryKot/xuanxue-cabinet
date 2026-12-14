@@ -1,6 +1,6 @@
 // Личный чат с ботом (ADR-0015, docs/PLAN.md §6, §11 слой 4.7) — активный
-// channels type telegram, target = String(telegramId), т.е. человек нажал
-// /start. Два пула: `list()` — фиксированный STAFF_ROLES, кому бот вообще
+// channels type telegram, target = String(telegramId): заводится /start-ом,
+// входом через Telegram, deep link бота; 403 выключает (ADR-0200). Два пула: `list()` — фиксированный STAFF_ROLES, кому бот вообще
 // может писать (identity-проверки хендлеров SECURITY §3, меню штата;
 // бухгалтеру оно не положено). `listFor(kind)` — кому АДРЕСОВАН вид: пул от
 // `rolesWithNotification` (shared/src/notifications.ts), иначе `payments`
@@ -138,7 +138,7 @@ export class PersonalChats {
       this.lastEmptyWarnAt = now;
       this.logger.warn(
         'ни один учитель/помощник/админ не подключил бота (нет активного личного ' +
-          'канала после /start) — уведомления и предпросмотр отправить некому.',
+          'канала: ни /start, ни входа через Telegram) — уведомления и предпросмотр отправить некому.',
       );
     }
     return chats;

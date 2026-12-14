@@ -16,7 +16,7 @@ import {
   INVITE_LINK_INVALID_MESSAGE,
   NO_INVITE_LINK_MESSAGE,
 } from '@xuanxue/shared';
-import type { ChannelConfigService } from '../../channels/channel-config.service';
+import { fakeChannelConfig } from '../../channels/channel-config.test-support';
 import { ForbiddenError } from '../../common/errors';
 import type { LoginIdentityService } from '../../users/login-identity.service';
 import type { UserLean } from '../../users/users.service';
@@ -70,10 +70,10 @@ function buildDeps(
   const upsertTelegramChat = jest.fn().mockResolvedValue({});
   const deps: JoinDeepLinkDeps = {
     loginIdentity: { resolveTelegramUser } as unknown as LoginIdentityService,
-    channelConfig: {
+    channelConfig: fakeChannelConfig({
       upsertPersonalTelegramChat,
       upsertTelegramChat,
-    } as unknown as ChannelConfigService,
+    }),
     publicUrl,
   };
   return { deps, upsertPersonalTelegramChat, upsertTelegramChat };

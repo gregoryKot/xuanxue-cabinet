@@ -9,6 +9,7 @@ import type { ExamVideoTelegramType } from '../media/media-asset.schema';
 import { errorMessage, errorStack } from '../common/error-info';
 import { BotIdentityService } from './bot-identity.service';
 import { ensureBotInfo, registerWebhook, updateErrorLogLine } from './bot-startup';
+import { BlockedChatGuard } from '../channels/blocked-chat-guard';
 import { sendBotActionSafely } from './bot-send-safely';
 import { sendBotMessage } from './bot-send';
 import { sendBotExamVideo } from './bot-send-video';
@@ -52,6 +53,7 @@ export class TelegramBotService implements OnApplicationBootstrap {
     private readonly gradeQueueHandler: GradeQueueHandler,
     private readonly botIdentity: BotIdentityService,
     private readonly personalChats: PersonalChats,
+    private readonly guard: BlockedChatGuard,
   ) {}
 
   // Не async: внутри всё намеренно fire-and-forget (см. ниже).
@@ -106,26 +108,26 @@ export class TelegramBotService implements OnApplicationBootstrap {
     }
   }
 
-  /** Проактивная отправка — обёртка bot-send-safely.ts (там же: почему `true`/`false`). */
-  async sendMessage(
-    chatId: string,
-    text: string,
-    buttons?: InlineKeyboardButton[][],
-  ): Promise<boolean> {
-    return sendBotActionSafely(this.bot, this.logger, chatId, 'sendMessage', (bot) =>
+  /** Проактивная отправка — bot-send-safely.ts (там же: почему `true`/`false`). */
+  sendMessage(chatId: string, text: string, buttons?: InlineKeyboardButton[][]) {
+    return this.safely(chatId, 'sendMessage', (bot) =>
       sendBotMessage(bot, chatId, text, buttons),
     );
   }
 
   /** Видео экзамена по file_id (ADR-0023, ADR-0095) — та же обёртка. */
-  async sendExamVideo(
-    chatId: string,
-    fileId: string,
-    telegramType: ExamVideoTelegramType,
-  ): Promise<boolean> {
-    return sendBotActionSafely(this.bot, this.logger, chatId, 'sendExamVideo', (bot) =>
+  sendExamVideo(chatId: string, fileId: string, telegramType: ExamVideoTelegramType) {
+    return this.safely(chatId, 'sendExamVideo', (bot) =>
       sendBotExamVideo(bot, chatId, fileId, telegramType),
     );
+  }
+
+  private safely(
+    chatId: string,
+    method: string,
+    act: (bot: Telegraf) => Promise<void>,
+  ): Promise<boolean> {
+    return sendBotActionSafely(this.bot, this.logger, chatId, method, act, this.guard);
   }
 
   /** Имя бота (`@имя`) для deep link «Отправить видео» (ADR-0023): из уже

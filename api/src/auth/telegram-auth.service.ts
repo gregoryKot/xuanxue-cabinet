@@ -8,31 +8,26 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DateTime } from 'luxon';
-import { ACCESS_MESSAGE, joinPersonName, type TelegramLoginInput } from '@xuanxue/shared';
-import { ForbiddenError, NotAvailableError, UnauthorizedError } from '../common/errors';
+import { joinPersonName, type TelegramLoginInput } from '@xuanxue/shared';
+import { NotAvailableError, UnauthorizedError } from '../common/errors';
 import { LoginIdentityService } from '../users/login-identity.service';
-import { UsersService, type UserLean } from '../users/users.service';
-import { AuthService } from './auth.service';
 import { isValidTelegramLogin } from './telegram-login';
+import {
+  TelegramLoginCompletion,
+  type TelegramLoginResult,
+} from './telegram-login-completion.service';
 
 const NOT_AVAILABLE_MESSAGE =
   'Вход через Telegram пока не подключён. Попросите администратора включить его';
 const SIGNATURE_MESSAGE =
   'Не удалось подтвердить вход через Telegram. Попробуйте ещё раз';
 
-export interface TelegramLoginResult {
-  user: UserLean;
-  /** Поля `Set-Cookie` сессии — AuthService.issueSession. */
-  cookies: string[];
-}
-
 @Injectable()
 export class TelegramAuthService {
   constructor(
     private readonly config: ConfigService,
-    private readonly usersService: UsersService,
-    private readonly authService: AuthService,
     private readonly loginIdentity: LoginIdentityService,
+    private readonly completion: TelegramLoginCompletion,
   ) {}
 
   /** `input` — типизированные поля (id, имя) для создания/поиска
@@ -59,11 +54,7 @@ export class TelegramAuthService {
       inviteCode,
       now,
     );
-    if (user.status === 'blocked') throw new ForbiddenError(ACCESS_MESSAGE);
-
-    await this.usersService.touchLogin(user.id, now);
-    const { cookies } = this.authService.issueSession(user.id, now);
-    return { user, cookies };
+    return this.completion.complete(user, now);
   }
 }
 
