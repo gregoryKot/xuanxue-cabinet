@@ -4,8 +4,9 @@
 // `denied` (blocked) — готовый отказ бота, ожидание не заводим (SECURITY §9).
 // `unknown` (Telegram не связан с кабинетом, ADR-0029/0034) — отказ СРАЗУ, до
 // того как человек потратил время на скриншот (RUNBOOK §8.17, тот же приём,
-// что у видео экзамена). `active` — окно допустимых месяцев
-// (payments/payment-month-window.ts — общее с приёмом снимка в кабинете):
+// что у видео экзамена). `active` — личный чат подключается (ADR-0200: без
+// /start канала нет, и бот не смог бы ответить про этот скриншот), затем окно
+// допустимых месяцев (payments/payment-month-window.ts — общее с приёмом снимка в кабинете):
 // подделанная ссылка на месяц вне окна
 // не заводит ожидание, честный отказ с названием месяца — иначе документ за
 // `2099-12` повис бы в списке у бухгалтера навсегда. В окне — заводим
@@ -14,6 +15,8 @@
 import type { DateTime } from 'luxon';
 import type { Context } from 'telegraf';
 import { formatMonthRu } from '@xuanxue/shared';
+import type { ChannelConfigService } from '../../channels/channel-config.service';
+import { connectPersonalChatSafely } from '../../channels/connect-personal-chat-safely';
 import type { SettingsService } from '../../settings/settings.service';
 import type { BotSessionService } from '../bot-session.service';
 import type { BotUserAccessService } from '../bot-user-access.service';
@@ -38,6 +41,7 @@ export interface PaymentScreenshotDeepLinkDeps {
   botSessions: BotSessionService;
   botAccess: BotUserAccessService;
   settingsService: SettingsService;
+  channelConfig: ChannelConfigService;
 }
 
 export async function handlePaymentScreenshotDeepLink(
@@ -56,6 +60,8 @@ export async function handlePaymentScreenshotDeepLink(
     await ctx.reply(PAYMENT_TELEGRAM_NOT_LINKED_MESSAGE).catch(() => null);
     return;
   }
+
+  await connectPersonalChatSafely(deps.channelConfig, access.user);
 
   const { tz } = await deps.settingsService.get();
   if (!isPaymentMonthInWindow(month, now, tz)) {

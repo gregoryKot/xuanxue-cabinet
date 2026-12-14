@@ -12,7 +12,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DateTime } from 'luxon';
 import {
-  ACCESS_MESSAGE,
   INVITE_CODE_RE,
   TELEGRAM_LOGIN_FAILED_MESSAGE,
   TELEGRAM_OIDC_NOT_AVAILABLE_MESSAGE,
@@ -20,10 +19,8 @@ import {
 } from '@xuanxue/shared';
 import type { NodeEnv } from '../config/env.validation';
 import { errorMessage } from '../common/error-info';
-import { ForbiddenError, NotAvailableError, UnauthorizedError } from '../common/errors';
+import { NotAvailableError, UnauthorizedError } from '../common/errors';
 import { LoginIdentityService } from '../users/login-identity.service';
-import { UsersService, type UserLean } from '../users/users.service';
-import { AuthService } from './auth.service';
 import {
   codeChallenge,
   randomUrlSafe,
@@ -40,18 +37,16 @@ import {
 } from './telegram-oidc-id-token';
 import { TelegramOidcTokenClient } from './telegram-oidc-token-client';
 import { buildTelegramAuthUrl } from './telegram-oidc-url';
+import {
+  TelegramLoginCompletion,
+  type TelegramLoginResult,
+} from './telegram-login-completion.service';
 
 export interface TelegramOidcStartResult {
   /** Поле `Set-Cookie` заявки (`telegram_oauth`). */
   cookie: string;
   /** Куда отправить вкладку — `oauth.telegram.org/auth?…`. */
   url: string;
-}
-
-export interface TelegramOidcLoginResult {
-  user: UserLean;
-  /** Поля `Set-Cookie` сессии — AuthService.issueSession. */
-  cookies: string[];
 }
 
 const VERIFIER_BYTES = 32;
@@ -64,9 +59,8 @@ export class TelegramOidcService {
   constructor(
     private readonly config: ConfigService,
     private readonly tokenClient: TelegramOidcTokenClient,
-    private readonly usersService: UsersService,
-    private readonly authService: AuthService,
     private readonly loginIdentity: LoginIdentityService,
+    private readonly completion: TelegramLoginCompletion,
   ) {}
 
   /** Тот же признак, что решает `start`/`login`, — для `telegramOidcEnabled` в
@@ -103,7 +97,7 @@ export class TelegramOidcService {
     input: TelegramOidcLoginInput,
     cookieHeader: string | undefined,
     now: DateTime,
-  ): Promise<TelegramOidcLoginResult> {
+  ): Promise<TelegramLoginResult> {
     const oidcConfig = this.requireConfig();
     const stored = readTelegramOAuthCookie(cookieHeader);
     if (!stored) throw this.refused('cookie telegram_oauth нет или она повреждена');
@@ -125,11 +119,7 @@ export class TelegramOidcService {
       stored.join,
       now,
     );
-    if (user.status === 'blocked') throw new ForbiddenError(ACCESS_MESSAGE);
-
-    await this.usersService.touchLogin(user.id, now);
-    const { cookies } = this.authService.issueSession(user.id, now);
-    return { user, cookies };
+    return this.completion.complete(user, now);
   }
 
   private parseIdentity(

@@ -10,6 +10,7 @@ import { DateTime } from 'luxon';
 import { ATTEMPT_NOT_FOUND_BOT_MESSAGE } from '@xuanxue/shared';
 import { UsersService } from '../../users/users.service';
 import { BotUserAccessService } from '../bot-user-access.service';
+import type { ChannelConfigService } from '../../channels/channel-config.service';
 import { handleExamMediaDeepLink } from './exam-media-deep-link';
 import { ExamMediaMessageHandler } from './exam-media-message.handler';
 import { routeExamCallback } from './exam-callback-router';
@@ -121,7 +122,14 @@ describe('владение попыткой в боте — по telegramId от
       NO_TEACHER_CHATS,
       flow.registry,
     );
-    const deps = { botSessions: flow.botSessions, botAccess };
+    // Подключение личного чата — best-effort (ADR-0200), здесь оно не предмет теста.
+    const deps = {
+      botSessions: flow.botSessions,
+      botAccess,
+      channelConfig: {
+        connectPersonalChat: () => Promise.resolve({}),
+      } as unknown as ChannelConfigService,
+    };
 
     // Б открыл ссылку «Отправить видео» с attemptId ученика А и прислал видео.
     await handleExamMediaDeepLink(

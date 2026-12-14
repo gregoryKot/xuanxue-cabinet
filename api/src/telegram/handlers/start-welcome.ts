@@ -22,10 +22,6 @@ const TEACHER_MESSAGE =
   'минут, сколько указано у занятия. Добавьте бота в группу учеников — он начнёт ' +
   'слать туда же.';
 
-function personalChatTitle(name: string): string {
-  return `Личные сообщения: ${name}`;
-}
-
 /** `intro` — то, что вызывающий код (join_<код>, link_<код>) раньше слал
  * отдельным сообщением до этого меню (подтверждение связки, ссылка на
  * кабинет). Одно сообщение с кнопками вместо двух-трёх подряд — в чате
@@ -38,14 +34,17 @@ export async function welcomeConnectedUser(
   intro?: string,
 ): Promise<void> {
   const chatId = String(telegramId);
-  const title = personalChatTitle(user.name);
+  await channelConfig.connectPersonalChat({
+    telegramId,
+    name: user.name,
+    roles: user.roles,
+  });
 
   // Список команд у Telegram клиентский (bot-commands.ts) — выставляем его
   // на чат в момент, когда узнали, кто это; при старте сервиса то же самое
   // для уже подключённых делает syncBotCommands. Обе функции best-effort:
   // не обновившееся меню — не повод отвечать отказом на /start.
   if (isStaffRole(user.roles)) {
-    await channelConfig.upsertTelegramChat({ chatId, title });
     await setStaffBotCommands(ctx.telegram, chatId);
     const menu = buildBotMenu();
     const text = [intro, TEACHER_MESSAGE, menu.text].filter(Boolean).join('\n\n');
@@ -55,7 +54,6 @@ export async function welcomeConnectedUser(
     return;
   }
 
-  await channelConfig.upsertPersonalTelegramChat({ chatId, title });
   await resetChatBotCommands(ctx.telegram, chatId);
   const menu = buildStudentMenu();
   const text = [intro, menu.text].filter(Boolean).join('\n\n');

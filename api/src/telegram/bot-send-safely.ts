@@ -18,6 +18,7 @@
 import type { Logger } from '@nestjs/common';
 import type { Telegraf } from 'telegraf';
 import { errorMessage } from '../common/error-info';
+import type { BlockedChatGuard } from '../channels/blocked-chat-guard';
 
 export async function sendBotActionSafely(
   bot: Telegraf | null,
@@ -25,6 +26,7 @@ export async function sendBotActionSafely(
   chatId: string,
   method: string,
   action: (bot: Telegraf) => Promise<void>,
+  guard?: BlockedChatGuard,
 ): Promise<boolean> {
   if (!bot) return false;
   try {
@@ -32,6 +34,8 @@ export async function sendBotActionSafely(
     return true;
   } catch (err) {
     logger.warn({ chatId }, `telegram.${method}: ${errorMessage(err)}`);
+    // Не бросает по контракту: 403 личного чата выключает его канал (ADR-0200).
+    await guard?.onSendError(chatId, err);
     return false;
   }
 }

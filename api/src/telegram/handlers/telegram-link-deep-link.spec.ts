@@ -20,7 +20,7 @@ import {
   TELEGRAM_LINK_OTHER_TELEGRAM_MESSAGE,
   TELEGRAM_LINK_TAKEN_MESSAGE,
 } from '@xuanxue/shared';
-import type { ChannelConfigService } from '../../channels/channel-config.service';
+import { fakeChannelConfig } from '../../channels/channel-config.test-support';
 import type {
   TelegramLinkResult,
   TelegramLinkService,
@@ -62,10 +62,10 @@ function fakeDeps(result: TelegramLinkResult): {
   return {
     deps: {
       linkService: { linkByCode } as unknown as TelegramLinkService,
-      channelConfig: {
+      channelConfig: fakeChannelConfig({
         upsertTelegramChat,
         upsertPersonalTelegramChat,
-      } as unknown as ChannelConfigService,
+      }),
     },
     linkByCode,
     upsertTelegramChat,

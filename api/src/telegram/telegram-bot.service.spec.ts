@@ -29,6 +29,7 @@ import {
 } from './test-support/bot-service.fixtures';
 import { botCommandUpdate } from './test-support/bot-command-update';
 import type { MenuCommandHandler } from './handlers/menu-command.handler';
+import type { BlockedChatGuard } from '../channels/blocked-chat-guard';
 import type { PersonalChats } from './personal-chats';
 import { createFakeTelegrafFactory } from './test-support/telegraf-factory';
 import { createTelegraf } from './telegraf-instance';
@@ -38,6 +39,11 @@ import { TelegramBotService } from './telegram-bot.service';
 // собственное поведение syncBotCommands проверяет bot-commands.spec.ts.
 function fakePersonalChats(): PersonalChats {
   return { list: () => Promise.resolve([]) } as unknown as PersonalChats;
+}
+
+// Охранник 403 (ADR-0200) — здесь тихий; его поведение — blocked-chat-guard.spec.ts.
+function fakeGuard(): BlockedChatGuard {
+  return { onSendError: () => Promise.resolve() } as unknown as BlockedChatGuard;
 }
 
 describe('TelegramBotService — маршрутизация', () => {
@@ -161,6 +167,7 @@ describe('TelegramBotService — маршрутизация', () => {
       fakeHandlerWithNow() as unknown as GradeQueueHandler,
       new BotIdentityService(),
       fakePersonalChats(),
+      fakeGuard(),
     );
     service.onApplicationBootstrap();
 
@@ -198,6 +205,7 @@ describe('TelegramBotService — маршрутизация', () => {
         fakeHandlerWithNow() as unknown as GradeQueueHandler,
         new BotIdentityService(),
         fakePersonalChats(),
+        fakeGuard(),
       );
       service.onApplicationBootstrap();
 
@@ -235,6 +243,7 @@ describe('TelegramBotService — маршрутизация', () => {
         fakeHandlerWithNow() as unknown as GradeQueueHandler,
         new BotIdentityService(),
         fakePersonalChats(),
+        fakeGuard(),
       );
       service.onApplicationBootstrap();
 
@@ -267,6 +276,7 @@ describe('TelegramBotService — маршрутизация', () => {
       fakeHandlerWithNow() as unknown as GradeQueueHandler,
       new BotIdentityService(),
       fakePersonalChats(),
+      fakeGuard(),
     );
     service.onApplicationBootstrap();
 
@@ -296,6 +306,7 @@ describe('TelegramBotService — маршрутизация', () => {
       fakeHandlerWithNow() as unknown as GradeQueueHandler,
       new BotIdentityService(),
       fakePersonalChats(),
+      fakeGuard(),
     );
     service.onApplicationBootstrap();
 
@@ -389,6 +400,7 @@ describe('TelegramBotService.sendMessage — проактивная отправ
       fakeHandlerWithNow() as unknown as GradeQueueHandler,
       new BotIdentityService(),
       fakePersonalChats(),
+      fakeGuard(),
     );
     service.onApplicationBootstrap();
 
@@ -416,6 +428,7 @@ describe('TelegramBotService.sendMessage — проактивная отправ
       fakeHandlerWithNow() as unknown as GradeQueueHandler,
       new BotIdentityService(),
       fakePersonalChats(),
+      fakeGuard(),
     );
     service.onApplicationBootstrap();
 
@@ -451,6 +464,7 @@ describe('TelegramBotService.sendMessage — проактивная отправ
       fakeHandlerWithNow() as unknown as GradeQueueHandler,
       new BotIdentityService(),
       fakePersonalChats(),
+      fakeGuard(),
     );
     service.onApplicationBootstrap();
 

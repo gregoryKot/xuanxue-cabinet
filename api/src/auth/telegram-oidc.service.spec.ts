@@ -10,10 +10,12 @@ import {
   TELEGRAM_OIDC_NOT_AVAILABLE_MESSAGE,
 } from '@xuanxue/shared';
 import { ForbiddenError, UnauthorizedError } from '../common/errors';
+import type { ChannelConfigService } from '../channels/channel-config.service';
 import type { LoginIdentityService } from '../users/login-identity.service';
 import type { UserLean, UsersService } from '../users/users.service';
 import type { AuthService } from './auth.service';
 import { codeChallenge } from './google-oauth-pkce';
+import { TelegramLoginCompletion } from './telegram-login-completion.service';
 import { TELEGRAM_OAUTH_COOKIE, readTelegramOAuthCookie } from './telegram-oidc-cookie';
 import type { TelegramOidcTokenClient } from './telegram-oidc-token-client';
 import { TelegramOidcService } from './telegram-oidc.service';
@@ -88,12 +90,14 @@ function build(options: BuildOptions = {}): TelegramOidcService {
   const loginIdentity = {
     resolveTelegramUser: options.resolveTelegramUser ?? (() => Promise.resolve(USER)),
   } as unknown as LoginIdentityService;
+  const channelConfig = {
+    connectPersonalChat: () => Promise.resolve({}),
+  } as unknown as ChannelConfigService;
   return new TelegramOidcService(
     config,
     tokenClient,
-    usersService,
-    authService,
     loginIdentity,
+    new TelegramLoginCompletion(usersService, authService, channelConfig),
   );
 }
 

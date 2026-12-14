@@ -1,4 +1,5 @@
-// Есть ли у человека активный личный канал type=telegram (общая механика для
+// Есть ли у человека активный личный канал type=telegram (заведён /start-ом,
+// входом через Telegram или deep link бота — ADR-0200; общая механика для
 // PersonalChats.hasActiveChatFor, api/src/telegram/, и MeDto.botChatActive у
 // PATCH /me/profile / PUT /me/no-telegram, api/src/users/) — вынесена в
 // отдельный файл, а не продублирована: UsersModule не может импортировать
