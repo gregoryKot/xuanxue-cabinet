@@ -10,7 +10,7 @@ import type { GradingOutcome } from '@xuanxue/shared';
 // (web/src/student/examAttemptState.ts, describeOutcome): человек читает про
 // один и тот же итог в боте и на экране — разные слова читались бы как
 // разные решения.
-const OUTCOME_LABELS: Record<GradingOutcome, string> = {
+export const OUTCOME_LABELS: Record<GradingOutcome, string> = {
   passed: 'Экзамен сдан.',
   failed: 'Экзамен не сдан.',
   needs_work: 'Нужно доработать.',

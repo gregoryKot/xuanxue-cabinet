@@ -1,5 +1,7 @@
-// Четыре шага тика, которые пишут ученикам в ленту и push: напоминание о занятии
-// (ADR-0135), отмена занятия, запись занятия и новый материал (все три — ADR-0162).
+// Шесть шагов тика, которые пишут ученикам в ленту, push и бот: напоминание о занятии
+// (ADR-0135), отмена занятия, запись занятия и новый материал (все три — ADR-0162),
+// напоминание об оплате (ADR-0150: вне окна суток после назначенного момента шаг
+// молчит) и досылка непрочитанных «работу проверили» в новый чат бота (ADR-0201).
 // Вынесены из SchedulerService.runTick, как шаги уборки (scheduler-sweep-steps.ts):
 // файл тика стоит на потолке храповика размера, а шагов этого семейства становится
 // больше. Порядок тот же, что был в `runTick`, и у каждого шага свой try/catch
@@ -12,6 +14,8 @@ export interface NoticeStepRunners {
   announceCancelled: (now: DateTime) => Promise<{ notified: number }>;
   announceRecordings: (now: DateTime) => Promise<{ notified: number }>;
   announceMaterials: (now: DateTime) => Promise<{ notified: number }>;
+  remindPayments: (now: DateTime) => Promise<{ reminded: number }>;
+  backfillExamResults: (now: DateTime) => Promise<{ sent: number }>;
 }
 
 export interface NoticeStepResults {
@@ -19,6 +23,8 @@ export interface NoticeStepResults {
   cancelNotices: number;
   recordingNotices: number;
   materialNotices: number;
+  paymentReminders: number;
+  examBackfills: number;
 }
 
 /** Кусок строки `scheduler.tick` с итогами шагов «ученикам» — те же ключи, что
@@ -26,7 +32,8 @@ export interface NoticeStepResults {
 export function formatNoticeResults(r: NoticeStepResults): string {
   return (
     `reminded=${r.reminded} cancelNotices=${r.cancelNotices} ` +
-    `recordingNotices=${r.recordingNotices} materialNotices=${r.materialNotices}`
+    `recordingNotices=${r.recordingNotices} materialNotices=${r.materialNotices} ` +
+    `paymentReminders=${r.paymentReminders} examBackfills=${r.examBackfills}`
   );
 }
 
@@ -53,5 +60,22 @@ export async function runNoticeSteps(
     now,
     runners.announceMaterials,
   )) ?? { notified: 0 };
-  return { reminded, cancelNotices, recordingNotices, materialNotices };
+  const { reminded: paymentReminders } = (await step(
+    'напоминания об оплате',
+    now,
+    runners.remindPayments,
+  )) ?? { reminded: 0 };
+  const { sent: examBackfills } = (await step(
+    'досылка работ в бот',
+    now,
+    runners.backfillExamResults,
+  )) ?? { sent: 0 };
+  return {
+    reminded,
+    cancelNotices,
+    recordingNotices,
+    materialNotices,
+    paymentReminders,
+    examBackfills,
+  };
 }

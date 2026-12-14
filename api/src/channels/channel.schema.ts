@@ -47,6 +47,19 @@ export class ChannelRecord {
   @Prop({ type: Boolean, default: true })
   broadcastEligible!: boolean;
 
+  // Когда чат стал доступен для сообщений: создание канала и оживление
+  // неактивного (findOrReviveChannel). У канала без поля (старые, созданные
+  // миграцией 0031) момент подключения — `createdAt`. От него считается, какие
+  // непрочитанные «работу проверили» нужно дослать в бот (ADR-0201).
+  @Prop({ type: Date, required: false })
+  connectedAt?: Date;
+
+  // Момент подключения, для которого досылка уже захвачена (ADR-0201): шаг тика
+  // ставит его ДО отправки, поэтому второй тик и второй инстанс не шлют повторно.
+  // Досылка нужна, пока поля нет или оно старше момента подключения.
+  @Prop({ type: Date, required: false })
+  unreadBackfilledAt?: Date;
+
   // См. USER_REFERENCE_PATHS.
   @Prop({ type: SchemaTypes.ObjectId, ref: USER_MODEL_NAME, required: false })
   createdBy?: Types.ObjectId;

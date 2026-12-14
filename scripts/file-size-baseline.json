@@ -587,7 +587,7 @@
   "api/src/scheduler/scheduler-step.ts": 47,
   "api/src/scheduler/scheduler-sweep-steps.ts": 105,
   "api/src/scheduler/scheduler.module.ts": 158,
-  "api/src/scheduler/scheduler.service.ts": 150,
+  "api/src/scheduler/scheduler.service.ts": 148,
   "api/src/scheduler/video-orphans-sweep.service.ts": 31,
   "api/src/school-events/dto/create-school-event.dto.ts": 35,
   "api/src/school-events/dto/list-school-events.dto.ts": 9,
