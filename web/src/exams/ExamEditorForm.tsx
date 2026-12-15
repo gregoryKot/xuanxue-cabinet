@@ -29,6 +29,7 @@ import { ExamEditorFooter } from './ExamEditorFooter';
 import { EXAMS_PATH, ExamEditorHeader } from './ExamEditorHeader';
 import { ExamFlowFields } from './ExamFlowFields';
 import { ExamQuestionsSection } from './ExamQuestionsSection';
+import { ExamStatsSection } from './stats/ExamStatsSection';
 import { pruneRequiredIds, toggleRequired } from './examQuestions';
 import { useExamForm } from './useExamForm';
 import { PendingQuestionContext, usePendingQuestion } from './usePendingQuestion';
@@ -116,6 +117,8 @@ export function ExamEditorForm({ exam, editor }: ExamEditorFormProps) {
             examId={exam?.id}
           />
         </div>
+
+        {exam && <ExamStatsSection examId={exam.id} />}
 
         <FormServerError error={form.serverError} />
 

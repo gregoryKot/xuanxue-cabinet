@@ -15,6 +15,9 @@ import type { GradingOutcome } from './exam-grading';
 export const EXAM_STATS_QUESTIONS_LIMIT = 200;
 /** Сколько последних месяцев с работами отдаёт динамика. */
 export const EXAM_STATS_MONTHS_LIMIT = 12;
+/** Меньше ответов — вопрос не попадает в «самые трудные/лёгкие»: на двух
+ * ответах «50%» — случайность, а не трудность вопроса. */
+export const EXAM_STATS_MIN_ANSWERS = 3;
 
 export type ExamStatsOutcomeCounts = Record<GradingOutcome, number>;
 
