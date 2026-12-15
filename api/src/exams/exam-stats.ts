@@ -12,6 +12,7 @@ import {
   type GradingOutcome,
 } from '@xuanxue/shared';
 import type { ItemStatsAccumulator } from './exam-item-stats-accumulate';
+import { buildAutoCheck, type AttemptAutoScore } from './exam-stats-auto-check';
 import { buildQuestionRows, type ExamStatsBankItem } from './exam-stats-questions';
 import {
   intervalOrNull,
@@ -48,6 +49,8 @@ export interface ExamStatsInput {
   accByItem: ReadonlyMap<string, ItemStatsAccumulator>;
   items: ReadonlyMap<string, ExamStatsBankItem>;
   videoByItem: ReadonlyMap<string, number>;
+  /** Автопроверка по сданным работам с вопросами с вариантами. */
+  autoScores: readonly AttemptAutoScore[];
 }
 
 function emptyOutcomes(): ExamStatsOutcomeCounts {
@@ -124,6 +127,7 @@ export function computeExamStats(input: ExamStatsInput): ExamStatsDto {
 
   const medianSolveMinutes = roundMinutes(medianOf(solveMinutes));
   const medianReviewHours = roundHours(medianOf(reviewHours));
+  const autoCheck = buildAutoCheck(input.autoScores);
 
   return {
     examId: input.examId,
@@ -143,6 +147,7 @@ export function computeExamStats(input: ExamStatsInput): ExamStatsDto {
     ...(medianReviewHours !== undefined ? { medianReviewHours } : {}),
     reviewSampleSize: reviewHours.length,
     videoAnswerCount: [...input.videoByItem.values()].reduce((a, b) => a + b, 0),
+    ...(autoCheck ? { autoCheck } : {}),
     questions: buildQuestionRows(input.accByItem, input.items, input.videoByItem),
     months: countMonths(submitted),
   };

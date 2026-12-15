@@ -251,4 +251,36 @@ describe('ExamStatsService', () => {
       spy.mockRestore();
     }
   });
+
+  it('автопроверка: работа без ошибок и работа с ошибкой — «записал → увидел»', async () => {
+    const { itemId, correct, wrong } = await createItem();
+    const examId = await createExam(itemId);
+    await submit(examId, USER_A, itemId, [correct]);
+    await submit(examId, USER_B, itemId, [wrong]);
+
+    const stats = await service.getStats(examId);
+
+    expect(stats.autoCheck).toEqual({
+      worksCount: 2,
+      perfectCount: 1,
+      medianCorrectPercent: 50,
+      buckets: [
+        { fromPercent: 100, count: 1 },
+        { fromPercent: 75, count: 0 },
+        { fromPercent: 50, count: 0 },
+        { fromPercent: 25, count: 0 },
+        { fromPercent: 0, count: 1 },
+      ],
+    });
+  });
+
+  it('работа в процессе в автопроверку не входит', async () => {
+    const { itemId } = await createItem();
+    const examId = await createExam(itemId);
+    await ctx.service.start(examId, USER_A, NOW);
+
+    const stats = await service.getStats(examId);
+
+    expect('autoCheck' in stats).toBe(false);
+  });
 });

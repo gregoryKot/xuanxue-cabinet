@@ -1,14 +1,19 @@
-// «Самые трудные» и «Самые лёгкие» вопросы экзамена (по доле верных). Блок
-// не рисуется, когда подходящих вопросов меньше двух (pickQuestions).
+// Все вопросы экзамена списком в порядке сервера: трудные сначала. Показываем
+// первые QUESTIONS_COLLAPSED_COUNT, остальные — по кнопке. Вопрос с малым
+// числом ответов помечен, а не спрятан (formatQuestionStat).
+import { useState } from 'react';
 import type { ExamStatsQuestionDto } from '@xuanxue/shared';
+import { Button } from '../../components/Button';
 import { RichText } from '../../components/RichText';
 import { oneCardListStyle } from '../../components/listCardStyles';
 import {
   formatQuestionPrompt,
-  formatQuestionRate,
+  formatQuestionStat,
+  formatReasonLine,
   formatTrapLine,
-  pickQuestions,
-  type ExamStatsQuestionPick,
+  formatVideoLine,
+  hasHiddenQuestions,
+  visibleQuestions,
 } from './examStatsQuestions';
 import {
   statGroupStyle,
@@ -17,52 +22,52 @@ import {
   statSubheadingStyle,
 } from './statRowStyles';
 
-const HARD_TITLE = 'Самые трудные вопросы';
-const EASY_TITLE = 'Самые лёгкие вопросы';
-
-function QuestionGroup({
-  title,
-  questions,
+function QuestionRow({
+  question,
+  isLast,
 }: {
-  title: string;
-  questions: ExamStatsQuestionPick['hard'];
+  question: ExamStatsQuestionDto;
+  isLast: boolean;
 }) {
-  if (questions.length === 0) return null;
+  const lines = [
+    formatQuestionStat(question),
+    formatTrapLine(question),
+    formatReasonLine(question),
+    formatVideoLine(question),
+  ].filter((line): line is string => line !== null);
   return (
-    <div style={statGroupStyle}>
-      <h3 style={statSubheadingStyle}>{title}</h3>
-      <ul style={oneCardListStyle}>
-        {questions.map((question, index) => {
-          const trapLine = formatTrapLine(question);
-          return (
-            <li
-              key={question.itemId}
-              style={statRowStyle(index === questions.length - 1)}
-            >
-              <div>{formatQuestionPrompt(question)}</div>
-              <p style={statMutedStyle}>
-                <RichText text={formatQuestionRate(question)} />
-              </p>
-              {trapLine && (
-                <p style={statMutedStyle}>
-                  <RichText text={trapLine} />
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-    </div>
+    <li style={statRowStyle(isLast)}>
+      <div>{formatQuestionPrompt(question)}</div>
+      {lines.map((line) => (
+        <p key={line} style={statMutedStyle}>
+          <RichText text={line} />
+        </p>
+      ))}
+    </li>
   );
 }
 
 export function ExamStatsQuestions({ questions }: { questions: ExamStatsQuestionDto[] }) {
-  const pick = pickQuestions(questions);
-  if (!pick) return null;
+  const [showAll, setShowAll] = useState(false);
+  if (questions.length === 0) return null;
+  const shown = visibleQuestions(questions, showAll);
   return (
-    <>
-      <QuestionGroup title={HARD_TITLE} questions={pick.hard} />
-      <QuestionGroup title={EASY_TITLE} questions={pick.easy} />
-    </>
+    <div style={statGroupStyle}>
+      <h3 style={statSubheadingStyle}>{`Все вопросы · ${questions.length}`}</h3>
+      <ul style={oneCardListStyle}>
+        {shown.map((question, index) => (
+          <QuestionRow
+            key={question.itemId}
+            question={question}
+            isLast={index === shown.length - 1}
+          />
+        ))}
+      </ul>
+      {!showAll && hasHiddenQuestions(questions) && (
+        <Button variant="secondary" onClick={() => setShowAll(true)}>
+          {`Показать все ${questions.length}`}
+        </Button>
+      )}
+    </div>
   );
 }

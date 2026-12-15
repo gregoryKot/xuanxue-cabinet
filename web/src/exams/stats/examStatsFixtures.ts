@@ -1,5 +1,9 @@
 // Заготовки DTO статистики для тестов раздела: пустой ответ и фабрика вопроса.
-import type { ExamStatsDto, ExamStatsQuestionDto } from '@xuanxue/shared';
+import type {
+  ExamStatsAutoCheckDto,
+  ExamStatsDto,
+  ExamStatsQuestionDto,
+} from '@xuanxue/shared';
 
 export function makeStats(overrides: Partial<ExamStatsDto> = {}): ExamStatsDto {
   return {
@@ -31,6 +35,24 @@ export function makeQuestion(
     askedCount: 5,
     videoAnswerCount: 0,
     ...(correctRate === undefined ? {} : { correctRate }),
+    ...overrides,
+  };
+}
+
+export function makeAutoCheck(
+  overrides: Partial<ExamStatsAutoCheckDto> = {},
+): ExamStatsAutoCheckDto {
+  return {
+    worksCount: 10,
+    perfectCount: 4,
+    medianCorrectPercent: 80,
+    buckets: [
+      { fromPercent: 100, count: 4 },
+      { fromPercent: 75, count: 3 },
+      { fromPercent: 50, count: 2 },
+      { fromPercent: 25, count: 1 },
+      { fromPercent: 0, count: 0 },
+    ],
     ...overrides,
   };
 }

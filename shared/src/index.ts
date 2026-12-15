@@ -401,6 +401,7 @@ export {
 export type { ExamItemStatsDto, ExamItemStatsSummaryDto } from './exam-item-stats';
 export type {
   ExamStatsDto,
+  ExamStatsAutoCheckDto,
   ExamStatsQuestionDto,
   ExamStatsTrapDto,
   ExamStatsMonthDto,
@@ -410,6 +411,7 @@ export {
   EXAM_STATS_QUESTIONS_LIMIT,
   EXAM_STATS_MONTHS_LIMIT,
   EXAM_STATS_MIN_ANSWERS,
+  EXAM_STATS_SCORE_BUCKETS,
 } from './exam-stats';
 export type { MyExamDto, ListMyExamsQuery, MyExamAction } from './my-exams';
 export {

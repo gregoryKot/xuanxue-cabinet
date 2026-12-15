@@ -1,10 +1,11 @@
 // Содержимое раздела «Статистика» экзамена: главное число сверху, дальше
-// короткие факты, вопросы и динамика. Грузится лениво и только по кнопке
+// короткие факты, автопроверка, вопросы и динамика. Грузится лениво и только по кнопке
 // (ExamStatsSection.tsx), поэтому в стартовый бандл не попадает.
 import { LoadErrorBanner } from '../../components/LoadErrorBanner';
 import { RichText } from '../../components/RichText';
 import { SkeletonLines } from '../../components/Skeleton';
 import { formatEmptyNote, formatFacts, formatHeadline } from './examStatsText';
+import { ExamStatsAutoCheck } from './ExamStatsAutoCheck';
 import { ExamStatsFacts } from './ExamStatsFacts';
 import { ExamStatsMonths } from './ExamStatsMonths';
 import { ExamStatsQuestions } from './ExamStatsQuestions';
@@ -37,6 +38,7 @@ export function ExamStats({ examId }: { examId: string }) {
       )}
       {emptyNote && <p style={{ ...statMutedStyle, fontSize: 15 }}>{emptyNote}</p>}
       <ExamStatsFacts lines={formatFacts(stats)} />
+      <ExamStatsAutoCheck stats={stats} />
       <ExamStatsQuestions questions={stats.questions} />
       <ExamStatsMonths stats={stats} />
     </div>

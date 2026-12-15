@@ -76,6 +76,7 @@ function input(over: Partial<ExamStatsInput> = {}): ExamStatsInput {
     accByItem: new Map(),
     items: new Map(),
     videoByItem: new Map(),
+    autoScores: [],
     ...over,
   };
 }
@@ -98,6 +99,7 @@ describe('computeExamStats', () => {
       questions: [],
       months: [],
     });
+    expect('autoCheck' in stats).toBe(false);
     expect('medianSolveMinutes' in stats).toBe(false);
     expect('medianReviewHours' in stats).toBe(false);
   });
@@ -374,5 +376,15 @@ describe('medianOf', () => {
     expect(medianOf([7])).toBe(7);
     expect(medianOf([4, 1, 9])).toBe(4);
     expect(medianOf([4, 1, 9, 2])).toBe(3);
+  });
+});
+
+describe('computeExamStats: автопроверка', () => {
+  it('кладёт сводку в ответ только когда есть работы с вариантами', () => {
+    const stats = computeExamStats(
+      input({ autoScores: [{ optionQuestions: 2, correct: 2 }] }),
+    );
+
+    expect(stats.autoCheck).toMatchObject({ worksCount: 1, perfectCount: 1 });
   });
 });

@@ -15,9 +15,13 @@ import type { GradingOutcome } from './exam-grading';
 export const EXAM_STATS_QUESTIONS_LIMIT = 200;
 /** Сколько последних месяцев с работами отдаёт динамика. */
 export const EXAM_STATS_MONTHS_LIMIT = 12;
-/** Меньше ответов — вопрос не попадает в «самые трудные/лёгкие»: на двух
- * ответах «50%» — случайность, а не трудность вопроса. */
+/** Меньше ответов — экран помечает вопрос «мало ответов»: на двух ответах
+ * «50%» — случайность, а не трудность вопроса. */
 export const EXAM_STATS_MIN_ANSWERS = 3;
+
+/** Нижние границы корзин «доля верных» (проценты), от лучшей вниз: 100 — ровно
+ * 100%; 75 — от 75 до <100; 50 — 50..<75; 25 — 25..<50; 0 — меньше 25. */
+export const EXAM_STATS_SCORE_BUCKETS = [100, 75, 50, 25, 0] as const;
 
 export type ExamStatsOutcomeCounts = Record<GradingOutcome, number>;
 
@@ -52,6 +56,21 @@ export interface ExamStatsMonthDto {
   submittedCount: number;
 }
 
+/** Автопроверка сданных работ: сколько вопросов с вариантами в работе отвечено
+ * полностью верно. Это доля верных автопроверкой по ответам учеников, а не
+ * оценка и не балл: оценка учителя остаётся качественной (ADR-0038) —
+ * решение владельца 2026-12-15. */
+export interface ExamStatsAutoCheckDto {
+  /** Сданных работ, где есть вопросы с вариантами. */
+  worksCount: number;
+  /** Из них все вопросы с вариантами отвечены верно. */
+  perfectCount: number;
+  /** Медиана доли верных по работам, целые проценты. */
+  medianCorrectPercent: number;
+  /** Работы по доле верных: от 100% вниз; `fromPercent` — нижняя граница корзины. */
+  buckets: { fromPercent: number; count: number }[];
+}
+
 export interface ExamStatsDto {
   examId: string;
   /** Учеников, начавших хоть одну попытку. 0 — экзамен ещё никто не открывал. */
@@ -84,6 +103,8 @@ export interface ExamStatsDto {
   reviewSampleSize: number;
   /** Видео-ответов (`ready`) во всех работах экзамена. */
   videoAnswerCount: number;
+  /** Нет ключа, если сданных работ с вопросами с вариантами нет (ADR-0025). */
+  autoCheck?: ExamStatsAutoCheckDto;
   /** Вопросы, трудные сначала (correctRate по возрастанию, без доли — в конце). */
   questions: ExamStatsQuestionDto[];
   /** Сданные работы по месяцам, старые сначала; только месяцы, где работы были. */

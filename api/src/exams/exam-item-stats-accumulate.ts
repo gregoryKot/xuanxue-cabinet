@@ -45,7 +45,7 @@ export function emptyAccumulator(): ItemStatsAccumulator {
  * проверки (checkOptionAnswer, exam-attempt-review.ts): выбраны все верные
  * варианты и ни одного лишнего (CLAUDE.md «Одна механика — один компонент»:
  * не второе определение «верно» рядом с уже существующим). */
-function isFullyCorrect(
+export function isFullyCorrect(
   options: readonly ExamItemOptionRecord[],
   selectedIds: readonly string[],
 ): boolean {
