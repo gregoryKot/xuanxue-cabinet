@@ -32,9 +32,11 @@ export function formatQuestionPrompt(question: ExamStatsQuestionDto): string {
   return truncateText(question.prompt, PROMPT_MAX_CHARS);
 }
 
+type RatedQuestion = ExamStatsQuestionDto & { correctRate: number };
+
 export interface ExamStatsQuestionPick {
-  hard: ExamStatsQuestionDto[];
-  easy: ExamStatsQuestionDto[];
+  hard: RatedQuestion[];
+  easy: RatedQuestion[];
 }
 
 /** До трёх самых трудных и до трёх самых лёгких среди вопросов, на которые
@@ -47,25 +49,25 @@ export function pickQuestions(
   questions: ExamStatsQuestionDto[],
 ): ExamStatsQuestionPick | null {
   const rated = questions.filter(
-    (question) =>
+    (question): question is RatedQuestion =>
       question.correctRate !== undefined && question.askedCount >= EXAM_STATS_MIN_ANSWERS,
   );
   if (rated.length < 2) return null;
-  const byRate = (question: ExamStatsQuestionDto) => question.correctRate ?? 0;
-  const sorted = [...rated].sort((a, b) => byRate(a) - byRate(b));
+  const sorted = [...rated].sort((a, b) => a.correctRate - b.correctRate);
   const hardCount = Math.min(GROUP_SIZE, Math.ceil(sorted.length / 2));
-  const hard = sorted.slice(0, hardCount).filter((question) => byRate(question) < 1);
+  const hard = sorted.slice(0, hardCount).filter((question) => question.correctRate < 1);
   const easy = sorted
     .slice(hardCount)
     .reverse()
     .slice(0, GROUP_SIZE)
-    .filter((question) => byRate(question) > 0);
-  if (hard.length === 0 && easy.length === 0) return null;
+    .filter((question) => question.correctRate > 0);
+  // Обе группы пустыми быть не могут: нет «трудных» — значит, все доли
+  // равны 1, и «лёгкие» есть.
   return { hard, easy };
 }
 
-export function formatQuestionRate(question: ExamStatsQuestionDto): string {
-  const percent = Math.round((question.correctRate ?? 0) * PERCENT);
+export function formatQuestionRate(question: RatedQuestion): string {
+  const percent = Math.round(question.correctRate * PERCENT);
   return `Верно **${percent}%**, ответов: ${question.askedCount}`;
 }
 
@@ -92,6 +94,8 @@ export function monthBarPercent(
   month: ExamStatsMonthDto,
   months: ExamStatsMonthDto[],
 ): number {
+  // В динамике только месяцы с работами (shared/src/exam-stats.ts) — максимум
+  // не меньше единицы, делить на ноль нечего.
   const max = Math.max(...months.map((entry) => entry.submittedCount));
-  return max > 0 ? Math.round((month.submittedCount / max) * PERCENT) : 0;
+  return Math.round((month.submittedCount / max) * PERCENT);
 }

@@ -22,9 +22,8 @@ const columnStyle = { display: 'flex', flexDirection: 'column', gap: 16 } as con
 export function ExamStats({ examId }: { examId: string }) {
   const { stats, loading, error, reload } = useExamStats(examId);
 
-  if (loading) return <SkeletonLines widths={['60%', '90%', '75%']} />;
   if (error) return <LoadErrorBanner message={error} onRetry={() => void reload()} />;
-  if (!stats) return null;
+  if (loading || !stats) return <SkeletonLines widths={['60%', '90%', '75%']} />;
 
   const headline = formatHeadline(stats);
   const emptyNote = formatEmptyNote(stats);

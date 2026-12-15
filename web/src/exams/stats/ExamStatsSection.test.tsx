@@ -73,6 +73,23 @@ describe('ExamStatsSection', () => {
     expect(screen.queryByText(/NaN|undefined/)).not.toBeInTheDocument();
   });
 
+  it('все ответили верно — блока «трудных» нет, только «лёгкие»', async () => {
+    const user = userEvent.setup();
+    mockApiByPath({
+      '/exams/e1/stats': makeStats({
+        startedStudents: 3,
+        submittedStudents: 3,
+        questions: [makeQuestion('a', 1), makeQuestion('b', 1)],
+      }),
+    });
+
+    render(<ExamStatsSection examId="e1" />);
+    await user.click(screen.getByRole('button', SHOW));
+
+    expect(await screen.findByText('Самые лёгкие вопросы')).toBeInTheDocument();
+    expect(screen.queryByText('Самые трудные вопросы')).not.toBeInTheDocument();
+  });
+
   it('экзамен никто не начинал — одна честная строка', async () => {
     const user = userEvent.setup();
     mockApiByPath({ '/exams/e1/stats': makeStats() });

@@ -8,6 +8,7 @@ import {
   formatQuestionRate,
   formatTrapLine,
   pickQuestions,
+  type ExamStatsQuestionPick,
 } from './examStatsQuestions';
 import {
   statGroupStyle,
@@ -24,7 +25,7 @@ function QuestionGroup({
   questions,
 }: {
   title: string;
-  questions: ExamStatsQuestionDto[];
+  questions: ExamStatsQuestionPick['hard'];
 }) {
   if (questions.length === 0) return null;
   return (

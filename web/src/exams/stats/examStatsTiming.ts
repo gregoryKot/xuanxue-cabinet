@@ -31,8 +31,10 @@ export function formatReviewDuration(hours: number): string {
   return `~${days} ${pluralRu(days, DAY_FORMS)}`;
 }
 
+// Медиана есть только при непустой выборке (shared/src/exam-stats.ts) —
+// размер рядом с ней всегда больше нуля.
 function sampleSuffix(size: number): string {
-  return size > 0 ? ` (по ${size} ${pluralRu(size, WORK_DATIVE)})` : '';
+  return ` (по ${size} ${pluralRu(size, WORK_DATIVE)})`;
 }
 
 export function formatTimingLines(stats: ExamStatsDto): string[] {

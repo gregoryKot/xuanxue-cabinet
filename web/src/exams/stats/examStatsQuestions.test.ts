@@ -76,9 +76,11 @@ describe('pickQuestions', () => {
 
 describe('строки вопроса', () => {
   it('доля верных — целые проценты', () => {
-    expect(formatQuestionRate(makeQuestion('a', 2 / 3, { askedCount: 6 }))).toBe(
-      'Верно **67%**, ответов: 6',
-    );
+    const question = {
+      ...makeQuestion('a', 2 / 3, { askedCount: 6 }),
+      correctRate: 2 / 3,
+    };
+    expect(formatQuestionRate(question)).toBe('Верно **67%**, ответов: 6');
   });
 
   it('ловушка: текст варианта, число раз и склонение', () => {
