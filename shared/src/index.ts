@@ -402,6 +402,7 @@ export type { ExamItemStatsDto, ExamItemStatsSummaryDto } from './exam-item-stat
 export type {
   ExamStatsDto,
   ExamStatsQuestionDto,
+  ExamStatsTrapDto,
   ExamStatsMonthDto,
   ExamStatsOutcomeCounts,
 } from './exam-stats';

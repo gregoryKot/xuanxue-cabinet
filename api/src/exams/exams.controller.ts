@@ -14,11 +14,12 @@ import {
   Query,
 } from '@nestjs/common';
 import { DateTime } from 'luxon';
-import type { BulkDeleteResult, ExamDto } from '@xuanxue/shared';
+import type { BulkDeleteResult, ExamDto, ExamStatsDto } from '@xuanxue/shared';
 import { CurrentUser, Roles } from '../auth/auth.decorators';
 import type { UserLean } from '../users/users.service';
 import { BulkDeleteDto } from '../common/bulk-delete.dto';
 import { bulkRemove } from '../common/bulk-remove';
+import { ExamStatsService } from './exam-stats.service';
 import { ExamsService } from './exams.service';
 import { CreateExamDto } from './dto/create-exam.dto';
 import { ListExamsDto } from './dto/list-exams.dto';
@@ -28,7 +29,10 @@ import { ApiRoute } from '../common/api-route.decorator';
 @Controller('exams')
 @Roles('teacher', 'assistant', 'admin')
 export class ExamsController {
-  constructor(private readonly examsService: ExamsService) {}
+  constructor(
+    private readonly examsService: ExamsService,
+    private readonly examStatsService: ExamStatsService,
+  ) {}
 
   @Get()
   @ApiRoute('GET /exams')
@@ -40,6 +44,13 @@ export class ExamsController {
   @ApiRoute('GET /exams/:id')
   getById(@Param('id') id: string): Promise<ExamDto> {
     return this.examsService.getById(id);
+  }
+
+  // Агрегаты по экзамену, без имён и ответов учеников (ADR-0202).
+  @Get(':id/stats')
+  @ApiRoute('GET /exams/:id/stats')
+  getStats(@Param('id') id: string): Promise<ExamStatsDto> {
+    return this.examStatsService.getStats(id);
   }
 
   @Post()

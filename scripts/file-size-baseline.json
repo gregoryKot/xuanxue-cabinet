@@ -330,7 +330,7 @@
   "api/src/exams/exam.mapper.ts": 93,
   "api/src/exams/exam.schema.ts": 124,
   "api/src/exams/exams.controller.ts": 77,
-  "api/src/exams/exams.module.ts": 163,
+  "api/src/exams/exams.module.ts": 165,
   "api/src/exams/exams.service.ts": 150,
   "api/src/exams/grading-changed.ts": 23,
   "api/src/exams/my-exam-attempt-summaries.ts": 86,

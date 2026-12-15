@@ -139,4 +139,46 @@ describe('AnswerVideoStatsService', () => {
       );
     });
   });
+
+  describe('countReadyByItem (ADR-0202)', () => {
+    async function createVideo(
+      attemptId: Types.ObjectId,
+      itemId: Types.ObjectId,
+      status: 'ready' | 'uploading',
+    ): Promise<void> {
+      await videoModel.create({
+        userId: new Types.ObjectId(),
+        attemptId,
+        itemId,
+        key: `answer-videos/${new Types.ObjectId().toString()}`,
+        sizeBytes: 1,
+        fingerprint: '1:1',
+        status,
+      });
+    }
+
+    it('пустой список попыток — пустая карта без запроса', async () => {
+      const aggregate = jest.spyOn(videoModel, 'aggregate');
+      try {
+        await expect(service.countReadyByItem([])).resolves.toEqual(new Map());
+        expect(aggregate).not.toHaveBeenCalled();
+      } finally {
+        aggregate.mockRestore();
+      }
+    });
+
+    it('считает только ready и только переданные попытки, по вопросам', async () => {
+      const attempt = new Types.ObjectId();
+      const itemA = new Types.ObjectId();
+      const itemB = new Types.ObjectId();
+      await createVideo(attempt, itemA, 'ready');
+      await createVideo(attempt, itemA, 'ready');
+      await createVideo(attempt, itemB, 'uploading');
+      await createVideo(new Types.ObjectId(), itemA, 'ready');
+
+      const counts = await service.countReadyByItem([attempt.toString()]);
+
+      expect(counts).toEqual(new Map([[itemA.toString(), 2]]));
+    });
+  });
 });

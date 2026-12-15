@@ -9,7 +9,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { DateTime } from 'luxon';
-import type { Model, PipelineStage, Types } from 'mongoose';
+import { Types, type Model, type PipelineStage } from 'mongoose';
 import type { AnswerVideoStatsDto } from '@xuanxue/shared';
 import { AnswerVideoRecord } from './answer-video.schema';
 
@@ -54,5 +54,28 @@ export class AnswerVideoStatsService {
       .select('itemId')
       .lean<{ itemId: Types.ObjectId }[]>();
     return [...new Set(docs.map((doc) => doc.itemId.toString()))];
+  }
+
+  /** Готовые видео-ответы по вопросам среди переданных попыток (ADR-0202,
+   * статистика экзамена): `itemId` → сколько. Одним aggregate, индекс
+   * `{ attemptId, itemId, status }`. aggregate не приводит строки к ObjectId
+   * сам — id попыток приводим здесь. Пустой список — без запроса. */
+  async countReadyByItem(attemptIds: readonly string[]): Promise<Map<string, number>> {
+    const counts = new Map<string, number>();
+    if (attemptIds.length === 0) return counts;
+    const pipeline: PipelineStage[] = [
+      {
+        $match: {
+          attemptId: { $in: attemptIds.map((id) => new Types.ObjectId(id)) },
+          status: 'ready',
+        },
+      },
+      { $group: { _id: '$itemId', count: { $sum: 1 } } },
+    ];
+    const rows = await this.model.aggregate<{ _id: Types.ObjectId; count: number }>(
+      pipeline,
+    );
+    for (const row of rows) counts.set(row._id.toString(), row.count);
+    return counts;
   }
 }
