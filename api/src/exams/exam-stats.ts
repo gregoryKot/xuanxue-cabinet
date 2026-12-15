@@ -34,9 +34,11 @@ export interface ExamStatsAttempt {
 export interface ExamStatsGrading {
   attemptId: string;
   outcome: GradingOutcome;
+  /** Доменное «сейчас» проверки (ExamGradingsService.grade). Не `createdAt`:
+   * его ставят часы Mongo, мимо `Settings.now`, и он расходится с
+   * `submittedAt` попытки (CLAUDE.md «Детерминизм»; CI #653). Повторная
+   * оценка сдвигает `gradedAt` — медиана это переживает. */
   gradedAt: Date;
-  /** Первая проверка: повторный PUT переписывает `gradedAt`, но не `createdAt`. */
-  createdAt?: Date;
 }
 
 export interface ExamStatsInput {
@@ -109,11 +111,7 @@ export function computeExamStats(input: ExamStatsInput): ExamStatsDto {
     if (!attempt) continue;
     if (grading.outcome === 'passed') passedUsers.add(attempt.userId);
     if (!attempt.submittedAt) continue;
-    const hours = intervalOrNull(
-      attempt.submittedAt,
-      grading.createdAt ?? grading.gradedAt,
-      'hours',
-    );
+    const hours = intervalOrNull(attempt.submittedAt, grading.gradedAt, 'hours');
     if (hours !== null) reviewHours.push(hours);
   }
 

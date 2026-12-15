@@ -33,7 +33,7 @@ import { ExamsService } from './exams.service';
 
 const ATTEMPT_FIELDS =
   'userId attemptNo status startedAt submittedAt expired blocks answers';
-const GRADING_FIELDS = 'attemptId outcome gradedAt createdAt';
+const GRADING_FIELDS = 'attemptId outcome gradedAt';
 
 interface ExamStatsRow extends AttemptStatsRow {
   userId: Types.ObjectId;
@@ -48,7 +48,6 @@ interface GradingRow {
   attemptId: Types.ObjectId;
   outcome: GradingOutcome;
   gradedAt: Date;
-  createdAt?: Date;
 }
 
 @Injectable()
@@ -125,7 +124,6 @@ export class ExamStatsService {
       attemptId: row.attemptId.toString(),
       outcome: row.outcome,
       gradedAt: row.gradedAt,
-      ...(row.createdAt ? { createdAt: row.createdAt } : {}),
     }));
   }
 }

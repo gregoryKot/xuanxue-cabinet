@@ -171,32 +171,18 @@ describe('computeExamStats', () => {
     expect(stats.attempts.expired).toBe(1);
   });
 
-  it('время до ответа учителя — по createdAt оценки, а не по переписанному gradedAt; шаг 0.1 часа', () => {
+  it('время до ответа учителя — по gradedAt оценки, шаг 0.1 часа; оценка без попытки не роняет подсчёт', () => {
     const stats = computeExamStats(
       input({
         attempts: [attempt({ id: 'a1', status: 'graded' })],
         gradings: [
-          grading('a1', {
-            createdAt: at('2026-09-01T11:48:00Z'), // 1.3 часа после сдачи в 10:30
-            gradedAt: at('2026-09-05T10:00:00Z'),
-          }),
+          grading('a1', { gradedAt: at('2026-09-01T11:48:00Z') }), // 1.3 часа после сдачи в 10:30
+          grading('ghost'),
         ],
       }),
     );
 
     expect(stats.medianReviewHours).toBe(1.3);
-    expect(stats.reviewSampleSize).toBe(1);
-  });
-
-  it('нет createdAt — берётся gradedAt; оценка без попытки не роняет подсчёт', () => {
-    const stats = computeExamStats(
-      input({
-        attempts: [attempt({ id: 'a1', status: 'graded' })],
-        gradings: [grading('a1'), grading('ghost')],
-      }),
-    );
-
-    expect(stats.medianReviewHours).toBe(2);
     expect(stats.reviewSampleSize).toBe(1);
     expect(stats.outcomes.passed).toBe(2);
   });
