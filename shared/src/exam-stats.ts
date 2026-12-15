@@ -79,7 +79,7 @@ export interface ExamStatsDto {
   /** Медиана от старта до сдачи кнопкой, минуты; работы, закрытые временем, не в счёт. */
   medianSolveMinutes?: number;
   solveSampleSize: number;
-  /** Медиана от сдачи до первой оценки учителя, часы. */
+  /** Медиана от сдачи до оценки учителя (`gradedAt`), часы. */
   medianReviewHours?: number;
   reviewSampleSize: number;
   /** Видео-ответов (`ready`) во всех работах экзамена. */

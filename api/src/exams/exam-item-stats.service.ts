@@ -14,14 +14,11 @@
 // курсор батчами: в памяти один батч, не вся коллекция. Результат тот же —
 // накопитель принимает попытки по частям (спек сверяет с полным списком).
 //
-// Ревью #535: у драйвера общий `timeoutMS` (MONGO_OPERATION_TIMEOUT_MS, 20 с),
-// а у курсора `timeoutMode` по умолчанию `cursorLifetime` — весь проход с
-// расшифровкой обязан был бы уложиться в 20 с, и статистика падала бы по
-// таймауту в день экзамена. `iteration` даёт бюджет на каждую порцию (getMore).
-// `timeoutMode` без явного `timeoutMS` драйвер отвергает — оба стоят на запросе.
+// Параметры курсора (потаймаут на итерацию, ревью #535) и расшифровка строки —
+// в exam-attempt-stats-row.ts, общие со статистикой экзамена.
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, type Types } from 'mongoose';
+import { Model } from 'mongoose';
 import type {
   ExamAttemptStatus,
   ExamItemKind,
@@ -29,14 +26,15 @@ import type {
   ExamItemStatsSummaryDto,
 } from '@xuanxue/shared';
 import { NOT_DELETED } from '../common/soft-delete';
-import { MONGO_OPERATION_TIMEOUT_MS } from '../database/mongoose-options';
-import { decryptRecord } from '../utils/encryption';
-import { logBrokenAttempt } from './exam-attempt-decrypt-safe';
-import { EXAM_ATTEMPT_ENCRYPT_SCHEMA, ExamAttemptRecord } from './exam-attempt.schema';
+import {
+  ATTEMPT_STATS_CURSOR_OPTIONS,
+  decryptAttemptStatsRowOrNull,
+  type AttemptStatsRow,
+} from './exam-attempt-stats-row';
+import { ExamAttemptRecord } from './exam-attempt.schema';
 import { findExamsReferencingItem } from './exam-item-references';
 import {
   accumulateAttemptStats,
-  type AttemptStatsInput,
   type ItemStatsAccumulator,
 } from './exam-item-stats-accumulate';
 import { computeExamItemStats, computeStrugglingCount } from './exam-item-stats';
@@ -50,49 +48,8 @@ import { ExamRecord } from './exam.schema';
 const COUNTED_STATUSES: ExamAttemptStatus[] = ['submitted', 'graded'];
 // Только у этих типов вопроса вообще бывает «верно/неверно» (ТЗ 4.2, п.2).
 const OPTION_KINDS: ExamItemKind[] = ['single', 'multiple'];
-// F32: что читаем из попытки и по сколько документов за раз. Батч — размер
-// одной порции драйвера, не окно выборки: проход всё равно идёт по всем
-// сданным попыткам (ТЗ 4.8: статистика за всё время, усечённая выборка
-// молча врала бы учителю).
+// F32: читаем из попытки только эти два поля (проход — по всем сданным).
 const ATTEMPT_STATS_FIELDS = 'blocks answers';
-const ATTEMPT_STATS_BATCH_SIZE = 100;
-// Параметры курсора целиком; что они доходят до драйвера, сверяет спек.
-const ATTEMPT_STATS_CURSOR_OPTIONS = {
-  batchSize: ATTEMPT_STATS_BATCH_SIZE,
-  timeoutMS: MONGO_OPERATION_TIMEOUT_MS,
-  timeoutMode: 'iteration',
-} as const;
-
-// Строка попытки в проекции ATTEMPT_STATS_FIELDS: `blocks`/`answers` ещё
-// зашифрованная строка (encJson). Index-signature — требование
-// `decryptRecord`, тот же приём, что у ReferencingExamRow (exam-item-references.ts).
-interface AttemptStatsRow {
-  [key: string]: unknown;
-  // Проекция `_id` не отключает: он нужен, чтобы назвать битую попытку в логе.
-  _id: Types.ObjectId;
-  blocks: string;
-  answers: string;
-}
-
-/** Тот же разбор и та же проверка формы, что у decryptAttempt
- * (exam-attempt.mapper.ts), но для строки из двух полей — полный
- * `RawLeanExamAttempt` сюда не приходит. Битая попытка — пропуск с error-логом
- * (attemptId), не 500 на всю статистику (F55, аудит 2026-10-01; ревью #529). */
-function decryptAttemptStatsRowOrNull(row: AttemptStatsRow): AttemptStatsInput | null {
-  try {
-    const { blocks, answers } = decryptRecord(row, EXAM_ATTEMPT_ENCRYPT_SCHEMA);
-    if (!Array.isArray(blocks) || !Array.isArray(answers)) {
-      throw new Error('blocks/answers — не массив');
-    }
-    return {
-      blocks: blocks as unknown as AttemptStatsInput['blocks'],
-      answers: answers as unknown as AttemptStatsInput['answers'],
-    };
-  } catch (err) {
-    logBrokenAttempt(row._id, err);
-    return null;
-  }
-}
 
 @Injectable()
 export class ExamItemStatsService {

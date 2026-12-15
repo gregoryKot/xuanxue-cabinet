@@ -102,4 +102,15 @@ describe('findExamItemsByIds', () => {
       find.mockRestore();
     }
   });
+
+  it('skipMissing: отсутствующий и кривой id пропускаются, найденные на месте (ADR-0202)', async () => {
+    const one = await createItem('первый');
+    const unknown = new Types.ObjectId().toString();
+
+    const byId = await findExamItemsByIds(ctx.itemModel, [one, unknown, 'не-id'], true, {
+      skipMissing: true,
+    });
+
+    expect([...byId.keys()]).toEqual([one]);
+  });
 });

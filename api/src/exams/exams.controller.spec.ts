@@ -6,6 +6,7 @@ import { DateTime } from 'luxon';
 import type { ExamDto } from '@xuanxue/shared';
 import type { UserLean } from '../users/users.service';
 import { ExamsController } from './exams.controller';
+import { ExamStatsService } from './exam-stats.service';
 import { ExamsService } from './exams.service';
 
 const USER: UserLean = {
@@ -32,10 +33,14 @@ const EXAM_DTO: ExamDto = {
 
 async function buildController(
   service: Partial<ExamsService> = {},
+  statsService: Partial<ExamStatsService> = {},
 ): Promise<ExamsController> {
   const module = await Test.createTestingModule({
     controllers: [ExamsController],
-    providers: [{ provide: ExamsService, useValue: service }],
+    providers: [
+      { provide: ExamsService, useValue: service },
+      { provide: ExamStatsService, useValue: statsService },
+    ],
   }).compile();
   return module.get(ExamsController);
 }
@@ -98,5 +103,14 @@ describe('ExamsController', () => {
     // Одно «сейчас» на весь запрос — одна отметка deletedAt у всей выборки.
     expect(new Set(remove.mock.calls.map(([, now]) => now)).size).toBe(1);
     expect(result).toEqual({ deletedIds: ['e1', 'e2'], failed: [] });
+  });
+
+  it('getStats() передаёт id в сервис статистики', async () => {
+    const stats = { examId: 'e1' } as Awaited<ReturnType<ExamStatsService['getStats']>>;
+    const getStats = jest.fn().mockResolvedValue(stats);
+    const controller = await buildController({}, { getStats });
+
+    await expect(controller.getStats('e1')).resolves.toBe(stats);
+    expect(getStats).toHaveBeenCalledWith('e1');
   });
 });
