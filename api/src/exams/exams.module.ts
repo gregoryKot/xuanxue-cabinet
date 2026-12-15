@@ -92,6 +92,7 @@ import { ExamItemStatsService } from './exam-item-stats.service';
 import { ExamItemRecord, ExamItemSchema } from './exam-item.schema';
 import { ExamItemsController } from './exam-items.controller';
 import { ExamItemsService } from './exam-items.service';
+import { ExamStatsService } from './exam-stats.service';
 import { ExamSeenMarkRecord, ExamSeenMarkSchema } from './exam-seen-mark.schema';
 import { ExamRecord, ExamSchema } from './exam.schema';
 import { ExamsController } from './exams.controller';
@@ -129,6 +130,7 @@ import { MyExamsService } from './my-exams.service';
   providers: [
     ExamItemsService,
     ExamItemStatsService,
+    ExamStatsService,
     ExamsService,
     ExamAttemptsService,
     ExamAttemptCountService,

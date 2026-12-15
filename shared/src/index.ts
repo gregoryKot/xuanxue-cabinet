@@ -399,6 +399,14 @@ export {
   MATERIAL_FILE_NOT_FOUND_MESSAGE,
 } from './material-files';
 export type { ExamItemStatsDto, ExamItemStatsSummaryDto } from './exam-item-stats';
+export type {
+  ExamStatsDto,
+  ExamStatsQuestionDto,
+  ExamStatsTrapDto,
+  ExamStatsMonthDto,
+  ExamStatsOutcomeCounts,
+} from './exam-stats';
+export { EXAM_STATS_QUESTIONS_LIMIT, EXAM_STATS_MONTHS_LIMIT } from './exam-stats';
 export type { MyExamDto, ListMyExamsQuery, MyExamAction } from './my-exams';
 export {
   myExamAttemptsLeft,

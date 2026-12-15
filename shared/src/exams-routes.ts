@@ -5,10 +5,13 @@
 // честный 204. Список зовёт экран «Экзамены» (useExams.ts).
 import type { CreateExamInput, ExamDto, ListExamsQuery, UpdateExamInput } from './exams';
 import type { BulkDeleteInput, BulkDeleteResult } from './bulk-delete';
+import type { ExamStatsDto } from './exam-stats';
 
 export interface ExamsRoutes {
   'GET /exams': { query: ListExamsQuery; body: undefined; response: ExamDto[] };
   'GET /exams/:id': { query: undefined; body: undefined; response: ExamDto };
+  // Статистика экзамена для штата (ADR-0202).
+  'GET /exams/:id/stats': { query: undefined; body: undefined; response: ExamStatsDto };
   'POST /exams': { query: undefined; body: CreateExamInput; response: ExamDto };
   'PATCH /exams/:id': { query: undefined; body: UpdateExamInput; response: ExamDto };
   'DELETE /exams/:id': { query: undefined; body: undefined; response: void };
@@ -22,6 +25,7 @@ export interface ExamsRoutes {
 export const EXAMS_ROUTE_KEYS: Record<keyof ExamsRoutes, true> = {
   'GET /exams': true,
   'GET /exams/:id': true,
+  'GET /exams/:id/stats': true,
   'POST /exams': true,
   'PATCH /exams/:id': true,
   'DELETE /exams/:id': true,
