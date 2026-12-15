@@ -51,7 +51,7 @@ const OUTCOME_RETAKE_LABELS: Record<GradingOutcome, string> = {
   failed: 'не сдали',
 };
 
-export function sumOutcomes(counts: ExamStatsOutcomeCounts): number {
+function sumOutcomes(counts: ExamStatsOutcomeCounts): number {
   return GRADING_OUTCOMES.reduce((sum, outcome) => sum + counts[outcome], 0);
 }
 
