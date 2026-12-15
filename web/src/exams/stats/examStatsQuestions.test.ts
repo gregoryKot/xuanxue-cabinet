@@ -3,15 +3,16 @@ import { makeQuestion, makeStats } from './examStatsFixtures';
 import {
   formatMonthLine,
   formatQuestionPrompt,
-  formatQuestionRate,
+  formatQuestionStat,
+  formatReasonLine,
+  formatVideoLine,
+  hasHiddenQuestions,
+  visibleQuestions,
   formatTrapLine,
   monthBarPercent,
   pickMonths,
-  pickQuestions,
   truncateText,
 } from './examStatsQuestions';
-
-const ids = (list: { itemId: string }[]) => list.map((question) => question.itemId);
 
 describe('truncateText', () => {
   it('короткий текст не трогает, длинный обрезает с «…» и схлопывает переносы', () => {
@@ -27,60 +28,37 @@ describe('truncateText', () => {
   });
 });
 
-describe('pickQuestions', () => {
-  it('меньше двух вопросов с достаточным числом ответов — блока нет', () => {
-    expect(pickQuestions([makeQuestion('a', 0.5)])).toBeNull();
-    expect(
-      pickQuestions([makeQuestion('a', 0.5), makeQuestion('b', 0.2, { askedCount: 2 })]),
-    ).toBeNull();
-    expect(
-      pickQuestions([makeQuestion('a', undefined), makeQuestion('b', 0.2)]),
-    ).toBeNull();
-  });
-
-  it('трудные — с наименьшей долей, лёгкие — с наибольшей, без пересечения', () => {
-    const questions = [
-      makeQuestion('q1', 0.9),
-      makeQuestion('q2', 0.1),
-      makeQuestion('q3', 0.5),
-      makeQuestion('q4', 0.3),
-      makeQuestion('q5', 0.7),
-    ];
-    const pick = pickQuestions(questions);
-    expect(ids(pick?.hard ?? [])).toEqual(['q2', 'q4', 'q3']);
-    expect(ids(pick?.easy ?? [])).toEqual(['q1', 'q5']);
-  });
-
-  it('два вопроса — по одному в каждой группе', () => {
-    const pick = pickQuestions([makeQuestion('a', 0.8), makeQuestion('b', 0.2)]);
-    expect(ids(pick?.hard ?? [])).toEqual(['b']);
-    expect(ids(pick?.easy ?? [])).toEqual(['a']);
-  });
-
-  it('на семи вопросах групп не больше трёх', () => {
-    const questions = [1, 2, 3, 4, 5, 6, 7].map((n) => makeQuestion(`q${n}`, n / 10));
-    const pick = pickQuestions(questions);
-    expect(pick?.hard).toHaveLength(3);
-    expect(pick?.easy).toHaveLength(3);
-  });
-
-  it('все ответили верно — «трудных» нет; все неверно — «лёгких» нет', () => {
-    const allRight = pickQuestions([makeQuestion('a', 1), makeQuestion('b', 1)]);
-    expect(allRight?.hard).toEqual([]);
-    expect(ids(allRight?.easy ?? [])).toEqual(['b']);
-    const allWrong = pickQuestions([makeQuestion('a', 0), makeQuestion('b', 0)]);
-    expect(allWrong?.easy).toEqual([]);
-    expect(pickQuestions([])).toBeNull();
-  });
-});
-
 describe('строки вопроса', () => {
-  it('доля верных — целые проценты', () => {
-    const question = {
-      ...makeQuestion('a', 2 / 3, { askedCount: 6 }),
-      correctRate: 2 / 3,
-    };
-    expect(formatQuestionRate(question)).toBe('Верно **67%**, ответов: 6');
+  it('доля верных — целые проценты, у текстового вопроса процента нет', () => {
+    expect(formatQuestionStat(makeQuestion('a', 2 / 3, { askedCount: 6 }))).toBe(
+      'Верно **67%**, ответов: 6',
+    );
+    expect(formatQuestionStat(makeQuestion('a', undefined, { askedCount: 4 }))).toBe(
+      'Ответов: 4',
+    );
+  });
+
+  it('мало ответов — помета вместо того, чтобы прятать вопрос', () => {
+    expect(formatQuestionStat(makeQuestion('a', 0.5, { askedCount: 2 }))).toBe(
+      'Верно **50%**, ответов: 2 · мало ответов',
+    );
+    expect(formatQuestionStat(makeQuestion('a', undefined, { askedCount: 1 }))).toBe(
+      'Ответов: 1 · мало ответов',
+    );
+  });
+
+  it('объяснение выбора и видео — только когда есть что показать', () => {
+    expect(formatReasonLine(makeQuestion('a', 1))).toBeNull();
+    expect(
+      formatReasonLine(makeQuestion('a', 1, { reasonCount: 0, reasonAnsweredCount: 0 })),
+    ).toBeNull();
+    expect(
+      formatReasonLine(makeQuestion('a', 1, { reasonCount: 2, reasonAnsweredCount: 5 })),
+    ).toBe('Объяснили выбор **2 из 5**');
+    expect(formatVideoLine(makeQuestion('a', 1))).toBeNull();
+    expect(formatVideoLine(makeQuestion('a', 1, { videoAnswerCount: 3 }))).toBe(
+      'Видео-ответов: **3**',
+    );
   });
 
   it('ловушка: текст варианта, число раз и склонение', () => {
@@ -90,6 +68,18 @@ describe('строки вопроса', () => {
     expect(trap('пять', 3)).toBe('Чаще всего ошибаются на «пять»: **3** раза');
     expect(trap('', 7)).toBe('Чаще всего ошибаются на «вариант без подписи»: **7** раз');
     expect(formatTrapLine(makeQuestion('a', 0.5))).toBeNull();
+  });
+});
+
+describe('сворачивание списка', () => {
+  const many = (count: number) =>
+    Array.from({ length: count }, (_, n) => makeQuestion(`q${n}`, 0.5));
+
+  it('до десяти — всё, больше — первые десять, пока не нажали «показать все»', () => {
+    expect(hasHiddenQuestions(many(10))).toBe(false);
+    expect(hasHiddenQuestions(many(11))).toBe(true);
+    expect(visibleQuestions(many(25), false)).toHaveLength(10);
+    expect(visibleQuestions(many(25), true)).toHaveLength(25);
   });
 });
 

@@ -14,10 +14,10 @@ import {
 const PROMPT_MAX_CHARS = 80;
 const TRAP_MAX_CHARS = 50;
 const PERCENT = 100;
-const GROUP_SIZE = 3;
 const TIMES_FORMS = { one: 'раз', few: 'раза', many: 'раз', other: 'раза' };
 const NO_LABEL_OPTION = 'вариант без подписи';
 const ELLIPSIS = '…';
+const FEW_ANSWERS_NOTE = 'мало ответов';
 
 /** Формулировку учитель пишет с переносами, ссылками и своими `**` — на
  * карточке нужна одна короткая строка, а чужой маркер акцента сломал бы
@@ -32,43 +32,41 @@ export function formatQuestionPrompt(question: ExamStatsQuestionDto): string {
   return truncateText(question.prompt, PROMPT_MAX_CHARS);
 }
 
-type RatedQuestion = ExamStatsQuestionDto & { correctRate: number };
+/** Сколько вопросов показываем до «Показать все». */
+const QUESTIONS_COLLAPSED_COUNT = 10;
 
-export interface ExamStatsQuestionPick {
-  hard: RatedQuestion[];
-  easy: RatedQuestion[];
-}
-
-/** До трёх самых трудных и до трёх самых лёгких среди вопросов, на которые
- * ответили хотя бы EXAM_STATS_MIN_ANSWERS раз. Группы не пересекаются:
- * вопросы делятся пополам, трудным достаётся лишняя при нечётном числе.
- * Меньше двух подходящих — `null`, блок не показываем. «Трудным» не
- * называем вопрос, на который все ответили верно, «лёгким» — на который
- * никто. */
-export function pickQuestions(
+export function visibleQuestions(
   questions: ExamStatsQuestionDto[],
-): ExamStatsQuestionPick | null {
-  const rated = questions.filter(
-    (question): question is RatedQuestion =>
-      question.correctRate !== undefined && question.askedCount >= EXAM_STATS_MIN_ANSWERS,
-  );
-  if (rated.length < 2) return null;
-  const sorted = [...rated].sort((a, b) => a.correctRate - b.correctRate);
-  const hardCount = Math.min(GROUP_SIZE, Math.ceil(sorted.length / 2));
-  const hard = sorted.slice(0, hardCount).filter((question) => question.correctRate < 1);
-  const easy = sorted
-    .slice(hardCount)
-    .reverse()
-    .slice(0, GROUP_SIZE)
-    .filter((question) => question.correctRate > 0);
-  // Обе группы пустыми быть не могут: нет «трудных» — значит, все доли
-  // равны 1, и «лёгкие» есть.
-  return { hard, easy };
+  showAll: boolean,
+): ExamStatsQuestionDto[] {
+  return showAll ? questions : questions.slice(0, QUESTIONS_COLLAPSED_COUNT);
 }
 
-export function formatQuestionRate(question: RatedQuestion): string {
-  const percent = Math.round(question.correctRate * PERCENT);
-  return `Верно **${percent}%**, ответов: ${question.askedCount}`;
+export function hasHiddenQuestions(questions: ExamStatsQuestionDto[]): boolean {
+  return questions.length > QUESTIONS_COLLAPSED_COUNT;
+}
+
+/** «Верно 67%, ответов: 6»; у вопроса без вариантов процента нет — «Ответов: 6».
+ * На малом числе ответов доля случайна — вопрос помечаем, а не прячем. */
+export function formatQuestionStat(question: ExamStatsQuestionDto): string {
+  const { correctRate, askedCount } = question;
+  const base =
+    correctRate === undefined
+      ? `Ответов: ${askedCount}`
+      : `Верно **${Math.round(correctRate * PERCENT)}%**, ответов: ${askedCount}`;
+  return askedCount < EXAM_STATS_MIN_ANSWERS ? `${base} · ${FEW_ANSWERS_NOTE}` : base;
+}
+
+/** «Объяснили выбор 2 из 5»; `null` — вопрос без объяснений или выбор никто не делал. */
+export function formatReasonLine(question: ExamStatsQuestionDto): string | null {
+  const { reasonCount, reasonAnsweredCount } = question;
+  if (reasonCount === undefined || !reasonAnsweredCount) return null;
+  return `Объяснили выбор **${reasonCount} из ${reasonAnsweredCount}**`;
+}
+
+export function formatVideoLine(question: ExamStatsQuestionDto): string | null {
+  if (question.videoAnswerCount <= 0) return null;
+  return `Видео-ответов: **${question.videoAnswerCount}**`;
 }
 
 /** Самая частая ошибка; `null` — неверные варианты никто не выбирал. */

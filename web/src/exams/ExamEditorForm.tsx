@@ -1,7 +1,9 @@
 // Редактор экзамена — страница с адресом, а не лист поверх списка (макет
 // Form.dc.html, ADR-0033). Сверху вниз: верх страницы (ссылка «назад»,
 // удаление, заголовок со статусом, «Сохранить» — ExamEditorHeader.tsx,
-// вынесен из-за храповика размера, ADR-0139), «О чём экзамен», «Как проходит
+// вынесен из-за храповика размера, ADR-0139), «Статистика» (свёрнута до
+// нажатия кнопки, ADR-0202; наверху — отзыв владельца 2026-12-15: «зачем
+// вниз листать»), «О чём экзамен», «Как проходит
 // экзамен», «Вопросы · N» с поиском и «Новый вопрос» (ADR-0040), подвал с
 // «Сохранить» ещё раз и предпросмотром. «Сохранить» и «Удалить» стоят и
 // наверху, и (первое —) внизу: без верхней пары их не находили сразу — на
@@ -88,6 +90,8 @@ export function ExamEditorForm({ exam, editor }: ExamEditorFormProps) {
           onRequestRemove={removeConfirm.requestRemove}
         />
 
+        {exam && <ExamStatsSection examId={exam.id} />}
+
         <FormDraftNote restored={form.draftRestored} onDiscard={form.discardDraft} />
 
         <ExamAboutFields
@@ -117,8 +121,6 @@ export function ExamEditorForm({ exam, editor }: ExamEditorFormProps) {
             examId={exam?.id}
           />
         </div>
-
-        {exam && <ExamStatsSection examId={exam.id} />}
 
         <FormServerError error={form.serverError} />
 

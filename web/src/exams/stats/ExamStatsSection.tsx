@@ -16,9 +16,10 @@ const SHOW_LABEL = 'Показать статистику';
 const HIDE_LABEL = 'Скрыть статистику';
 const sectionBodyStyle = {
   display: 'flex',
-  flexDirection: 'column',
+  flexWrap: 'wrap',
   gap: 12,
-  alignItems: 'flex-start',
+  alignItems: 'center',
+  justifyContent: 'space-between',
 } as const;
 
 export function ExamStatsSection({ examId }: { examId: string }) {

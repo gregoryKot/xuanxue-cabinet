@@ -39,7 +39,7 @@ const WORK_FORMS = { one: 'работа', few: 'работы', many: 'работ
 const OUTCOME_ORDER: readonly GradingOutcome[] = ['passed', 'needs_work', 'failed'];
 
 /** Подписи итогов — как у учителя на экране проверки (GRADING_OUTCOME_LABELS_RU),
- * только в кавычках и в нижнем регистре: строка читается фразой. */
+ * в нижнем регистре: строка читается фразой. */
 const OUTCOME_LINE_LABELS: Record<GradingOutcome, string> = {
   passed: 'сдан',
   needs_work: 'доработать',
@@ -93,16 +93,17 @@ function formatQueueLines(stats: ExamStatsDto): string[] {
   return lines;
 }
 
-/** Итоги проверки: доля от оценённых и сами числа. Показываем все три итога —
- * «не сдан 0%» тоже факт, а пропавшая строка читалась бы потерянной. */
+/** Итоги проверки одной строкой: три отдельные строки растягивали список
+ * фактов (отзыв владельца 2026-12-15, «думай об удобстве»). Все три итога —
+ * «не сдан 0%» тоже факт, а пропавший итог читался бы потерянным. */
 function formatOutcomeLines(stats: ExamStatsDto): string[] {
   const total = sumOutcomes(stats.outcomes);
   if (total === 0) return [];
-  return OUTCOME_ORDER.map((outcome) => {
-    const count = stats.outcomes[outcome];
-    const percent = Math.round((count / total) * PERCENT);
-    return `Итог «${OUTCOME_LINE_LABELS[outcome]}»: **${percent}%** (${count} из ${total})`;
+  const parts = OUTCOME_ORDER.map((outcome) => {
+    const percent = Math.round((stats.outcomes[outcome] / total) * PERCENT);
+    return `${OUTCOME_LINE_LABELS[outcome]} **${percent}%**`;
   });
+  return [`Оценки учителя: ${parts.join(' · ')} (из ${total})`];
 }
 
 function formatRetakeLines(stats: ExamStatsDto): string[] {
