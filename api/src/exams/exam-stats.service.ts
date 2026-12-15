@@ -105,7 +105,7 @@ export class ExamStatsService {
         status: row.status,
         startedAt: row.startedAt,
         ...(row.submittedAt ? { submittedAt: row.submittedAt } : {}),
-        expired: row.expired ?? false,
+        expired: row.expired === true,
       });
       // Работа «в процессе» в вопросах не в счёт (как у статистики вопроса).
       if (row.status === 'in_progress') continue;

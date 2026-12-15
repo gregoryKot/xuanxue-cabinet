@@ -25,11 +25,9 @@ export function medianOf(values: readonly number[]): number | undefined {
   if (values.length === 0) return undefined;
   const sorted = [...values].sort((a, b) => a - b);
   const mid = Math.floor(sorted.length / 2);
-  const upper = sorted[mid];
-  const lower = sorted[mid - 1];
-  if (upper === undefined) return undefined;
-  if (sorted.length % 2 === 1 || lower === undefined) return upper;
-  return (lower + upper) / 2;
+  // Середина — одно значение при нечётной длине, два — при чётной.
+  const middle = sorted.slice(sorted.length % 2 === 0 ? mid - 1 : mid, mid + 1);
+  return middle.reduce((sum, value) => sum + value, 0) / middle.length;
 }
 
 export function roundMinutes(value: number | undefined): number | undefined {

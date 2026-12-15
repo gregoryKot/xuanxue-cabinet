@@ -1,6 +1,7 @@
 // Против настоящей Mongo (mongodb-memory-server, CLAUDE.md «Тесты»): фильтр по
 // examId, снимок попытки, видео-ответы — запросы, которые мок модели пропустил
 // бы. Попытки собираются настоящим потоком сервисов (start/save/submit/grade).
+import { Logger } from '@nestjs/common';
 import { DateTime } from 'luxon';
 import { Types } from 'mongoose';
 import { AnswerVideoStatsService } from '../answer-videos/answer-video-stats.service';
@@ -115,6 +116,29 @@ describe('ExamStatsService', () => {
       months: [],
     });
     expect(stats.medianSolveMinutes).toBeUndefined();
+  });
+
+  it('работа в процессе считается в учениках, но не в вопросах; битая попытка пропускается с логом', async () => {
+    const { itemId, correct } = await createItem();
+    const examId = await createExam(itemId);
+    const broken = await submit(examId, USER_A, itemId, [correct]);
+    await ctx.service.start(examId, USER_B, NOW);
+    await ctx.attemptModel.updateOne(
+      { _id: broken },
+      { $set: { blocks: 'не blob и не массив' } },
+    );
+    const errorLog = jest
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+
+    const stats = await service.getStats(examId);
+
+    expect(stats.startedStudents).toBe(2);
+    expect(stats.submittedStudents).toBe(1);
+    expect(stats.attempts.inProgress).toBe(1);
+    expect(stats.questions).toEqual([]);
+    expect(errorLog).toHaveBeenCalledTimes(1);
+    errorLog.mockRestore();
   });
 
   it('несуществующий, кривой и удалённый экзамен — 404 как у остальных ручек', async () => {

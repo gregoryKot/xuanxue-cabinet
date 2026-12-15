@@ -255,6 +255,70 @@ describe('computeExamStats', () => {
     expect(stats.videoAnswerCount).toBe(2);
   });
 
+  it('вопрос без доли раньше в накопителе всё равно уходит в конец; ловушка с картинкой; объяснения выбора', () => {
+    const withImage: ExamItemOptionRecord[] = [
+      { id: 'ok', text: 'верно', correct: true },
+      { id: 'bad1', text: '', correct: false, imageId: 'img1' },
+    ];
+    const reasonItem: ExamStatsBankItem = {
+      ...BANK_ITEM,
+      options: withImage,
+      askReason: true,
+    };
+    const acc = accumulateAttemptStats([
+      {
+        ...snapshot('i1', ['bad1']),
+        answers: [{ itemId: 'i1', optionIds: ['bad1'], text: 'потому что' }],
+      },
+      snapshot('i1', ['ok']),
+    ]);
+    const text: ExamStatsBankItem = {
+      id: 'i3',
+      kind: 'text',
+      prompt: 'Текст',
+      options: [],
+    };
+
+    const stats = computeExamStats(
+      input({
+        accByItem: new Map([['i3', { ...emptyAccumulator(), askedCount: 1 }], ...acc]),
+        items: new Map([
+          ['i1', reasonItem],
+          ['i3', text],
+        ]),
+      }),
+    );
+
+    expect(stats.questions.map((q) => q.itemId)).toEqual(['i1', 'i3']);
+    expect(stats.questions[0]).toMatchObject({
+      trap: { text: '', chosenCount: 1, imageId: 'img1' },
+      reasonCount: 1,
+      reasonAnsweredCount: 2,
+    });
+    expect(stats.questions[1]).not.toHaveProperty('reasonCount');
+  });
+
+  it('сданная работа без submittedAt и оценка раньше сдачи не ломают месяцы и время ответа', () => {
+    const stats = computeExamStats(
+      input({
+        attempts: [
+          attempt({ id: 'a1', status: 'graded', submittedAt: undefined }),
+          attempt({ id: 'a2', userId: 'u2', status: 'graded' }),
+        ],
+        gradings: [
+          grading('a1', { outcome: 'failed' }),
+          // Оценка «раньше сдачи» — кривые данные, в медиану не идёт.
+          grading('a2', { outcome: 'failed', gradedAt: at('2026-09-01T09:00:00Z') }),
+        ],
+      }),
+    );
+
+    expect(stats.months).toHaveLength(1);
+    expect(stats.reviewSampleSize).toBe(0);
+    expect(stats.passedStudents).toBe(0);
+    expect(stats.outcomes.failed).toBe(2);
+  });
+
   it('вопросов больше лимита — режем до EXAM_STATS_QUESTIONS_LIMIT', () => {
     const total = EXAM_STATS_QUESTIONS_LIMIT + 5;
     const ids = Array.from({ length: total }, (_, i) => `q${i}`);
@@ -308,5 +372,7 @@ describe('medianOf', () => {
   it('пусто — undefined, одно значение — оно же', () => {
     expect(medianOf([])).toBeUndefined();
     expect(medianOf([7])).toBe(7);
+    expect(medianOf([4, 1, 9])).toBe(4);
+    expect(medianOf([4, 1, 9, 2])).toBe(3);
   });
 });
