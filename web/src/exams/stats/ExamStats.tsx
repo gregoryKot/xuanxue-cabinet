@@ -37,8 +37,10 @@ export function ExamStats({ examId }: { examId: string }) {
         </p>
       )}
       {emptyNote && <p style={{ ...statMutedStyle, fontSize: 15 }}>{emptyNote}</p>}
-      <ExamStatsFacts lines={formatFacts(stats)} />
+      {/* Автопроверка — сразу под главным числом: «сколько работ без ошибок»
+          владелец смотрит первым (отзыв 2026-12-15). */}
       <ExamStatsAutoCheck stats={stats} />
+      <ExamStatsFacts lines={formatFacts(stats)} />
       <ExamStatsQuestions questions={stats.questions} />
       <ExamStatsMonths stats={stats} />
     </div>
