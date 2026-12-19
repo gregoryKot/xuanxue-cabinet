@@ -11,8 +11,11 @@ coverage/
 .DS_Store
 # Личные настройки Claude Code (settings.local.json) не коммитим, а скилл
 # /collaborate — часть репозитория (ADR-0169): исключение возвращает его в git.
+# Общие настройки и описания субагентов — тоже в git (ADR-0203).
 .claude/*
 !.claude/skills/
+!.claude/agents/
+!.claude/settings.json
 
 # Реальные ссылки Zoom, пароли и токены каналов живут только локально
 api/seed/*.local.json

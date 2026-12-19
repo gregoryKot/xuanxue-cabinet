@@ -1,0 +1,6 @@
+{
+  "env": {
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-sonnet-5-5",
+    "BASH_MAX_OUTPUT_LENGTH": "15000"
+  }
+}
