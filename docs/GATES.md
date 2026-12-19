@@ -47,6 +47,10 @@
   `shared/src` и непарный маркер в `web/src` роняют CI сразу, без храповика: первый
   уехал бы в Telegram звёздочками, второй — на экран.
 - `check-name-collisions.mjs` — в каталоге нет имён, различающихся только регистром.
+- `check-gates-in-ci.mjs` — каждый скрипт из `npm run gates` стоит шагом в `ci.yml`. CI
+  перечисляет гейты по одному, и два из них (`check-name-collisions`,
+  `check-control-font-size`) жили только локально: 2026-12-18 в `main` уехали пары
+  `ExamStatsAutoCheck.tsx`/`examStatsAutoCheck.ts`, на macOS упали tsc и тесты.
 - `check-conflict-markers.mjs` — в отслеживаемых файлах нет маркеров конфликта
   слияния, в том числе переформатированных prettier в строку таблицы или цитату
   `> > > > > > >` (так они и уехали в `main` 2026-09-27, мимо всех гейтов).

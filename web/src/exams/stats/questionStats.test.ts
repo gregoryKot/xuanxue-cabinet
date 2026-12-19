@@ -12,7 +12,7 @@ import {
   monthBarPercent,
   pickMonths,
   truncateText,
-} from './examStatsQuestions';
+} from './questionStats';
 
 describe('truncateText', () => {
   it('короткий текст не трогает, длинный обрезает с «…» и схлопывает переносы', () => {
