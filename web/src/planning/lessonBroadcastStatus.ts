@@ -16,7 +16,9 @@ export const LESSON_BROADCAST_TEXT: Record<BroadcastStatus, string> = {
   scheduled: 'Ссылка ждёт отправки',
   sent: 'Ссылка ушла',
   failed: 'Ошибка отправки',
-  cancelled: 'Отменена',
+  // «Отменена» рядом с занятием читалась как «занятие отменено» (разбор экрана
+  // 2026-12-19): три подписи из четырёх говорят про ссылку, четвёртая тоже.
+  cancelled: 'Ссылка не ушла',
 };
 
 export const LESSON_BROADCAST_COLOR: Record<BroadcastStatus, string> = {

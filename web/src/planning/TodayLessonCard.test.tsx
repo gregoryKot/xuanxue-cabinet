@@ -98,10 +98,10 @@ describe('TodayLessonCard', () => {
     expect(screen.getByText('Ошибка отправки')).toBeInTheDocument();
   });
 
-  it('cancelled — «Отменена» и ссылка на «Журнал отправок»', () => {
+  it('cancelled — «Ссылка не ушла» и ссылка на «Журнал отправок»', () => {
     renderCard(makeLesson({ broadcast: { status: 'cancelled', kind: 'lesson_link' } }));
 
-    expect(screen.getByText('Отменена')).toBeInTheDocument();
+    expect(screen.getByText('Ссылка не ушла')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: /почему.*Журнале отправок/ }),
     ).toHaveAttribute('href', '/broadcasts');
