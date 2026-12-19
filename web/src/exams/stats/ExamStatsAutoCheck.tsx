@@ -11,7 +11,7 @@ import {
   formatAutoCheckMedian,
   formatAutoCheckPerfect,
   formatBucketLine,
-} from './examStatsAutoCheck';
+} from './autoCheckStats';
 import {
   statGroupStyle,
   statMutedStyle,

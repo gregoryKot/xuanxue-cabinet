@@ -14,7 +14,7 @@ import {
   formatVideoLine,
   hasHiddenQuestions,
   visibleQuestions,
-} from './examStatsQuestions';
+} from './questionStats';
 import {
   statGroupStyle,
   statMutedStyle,

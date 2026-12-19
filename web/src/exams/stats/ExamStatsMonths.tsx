@@ -4,7 +4,7 @@ import type { ExamStatsDto } from '@xuanxue/shared';
 import { RichText } from '../../components/RichText';
 import { oneCardListStyle } from '../../components/listCardStyles';
 import { ExamStatsBar } from './ExamStatsBar';
-import { formatMonthLine, monthBarPercent, pickMonths } from './examStatsQuestions';
+import { formatMonthLine, monthBarPercent, pickMonths } from './questionStats';
 import { statGroupStyle, statRowStyle, statSubheadingStyle } from './statRowStyles';
 
 const MONTHS_TITLE = 'Сданные работы по месяцам';

@@ -294,6 +294,12 @@ jobs:
           cache: npm
       - name: route collisions
         run: node scripts/check-route-collisions.mjs
+      - name: имена файлов не различаются одним регистром
+        run: node scripts/check-name-collisions.mjs
+      - name: кегль контролов — одно правило, без инлайна (ADR-0109)
+        run: node scripts/check-control-font-size.mjs
+      - name: каждый гейт из npm run gates запускается в CI
+        run: node scripts/check-gates-in-ci.mjs
       - name: списки карточек — промежуток между строками задан
         run: node scripts/check-card-list-gap.mjs
       - name: запись + перечитывание — новых мест сверх аллоу-листа нет (ADR-0087)

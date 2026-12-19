@@ -6,7 +6,7 @@ import {
   formatAutoCheckPerfect,
   formatBucketLabel,
   formatBucketLine,
-} from './examStatsAutoCheck';
+} from './autoCheckStats';
 
 describe('автопроверка: строки', () => {
   it('«Без ошибок» склоняет «работ» по общему числу: 1, 2, 5, 11, 21', () => {
