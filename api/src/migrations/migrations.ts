@@ -29,6 +29,7 @@ import { channelSwitchIntoLinks } from './0028-channel-switch-into-links.migrati
 import { groupRouting } from './0029-group-routing.migration';
 import { classGroupIds } from './0030-class-group-ids.migration';
 import { personalChatsForTelegramUsers } from './0031-personal-chats-for-telegram-users.migration';
+import { readGradedAttemptNotifications } from './0032-read-graded-attempt-notifications.migration';
 
 // `mongo` — реэкспорт того же драйвера, что использует mongoose внутри
 // (mongoose.mongo === require('mongodb')), поэтому тип `Db` совпадает
@@ -85,4 +86,5 @@ export const MIGRATIONS: Migration[] = [
   groupRouting,
   classGroupIds,
   personalChatsForTelegramUsers,
+  readGradedAttemptNotifications,
 ];

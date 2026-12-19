@@ -178,6 +178,34 @@ describe('InAppExamNotifier', () => {
   });
 
   describe('notifyExamGraded', () => {
+    it('сдал → непрочитано у двух учителей → проверили → прочитано у обоих, у ученика выключен exam_result', async () => {
+      const first = await createUser('Учитель', ['teacher']);
+      const second = await createUser('Помощник', ['teacher']);
+      const studentId = await createUser('Ученик', []);
+      await notificationPrefsModel.create({
+        userId: studentId,
+        overrides: [{ kind: 'exam_result', enabled: false }],
+      });
+      await notifier.notifyAttemptSubmitted(
+        { ...ATTEMPT_CONTEXT, userId: studentId },
+        NOW,
+      );
+      const unread = (id: string) =>
+        notificationModel.countDocuments({
+          userId: id,
+          kind: 'attempt_submitted',
+          readAt: null,
+        });
+      expect([await unread(first), await unread(second)]).toEqual([1, 1]);
+
+      await notifier.notifyExamGraded(
+        { ...ATTEMPT_CONTEXT, userId: studentId, outcome: 'passed', comment: undefined },
+        NOW,
+      );
+
+      expect([await unread(first), await unread(second)]).toEqual([0, 0]);
+    });
+
     it('ученик существует, вид включён (дефолт) — запись легла с outcome', async () => {
       const studentId = await createUser('Ученик', []);
 
