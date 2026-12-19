@@ -32,6 +32,7 @@ import { staffWriteDeps, writeNotificationRow, writeToStaff } from './in-app-sta
 import { NotificationPrefsService } from './notification-prefs.service';
 import { NotificationRecord } from './notification.schema';
 import { findNotifiedUser } from './notified-user';
+import { markAttemptSubmittedRead } from './read-attempt-submitted';
 
 const ATTEMPT_SUBMITTED_KIND: NotificationKind = 'attempt_submitted';
 const EXAM_RESULT_KIND: NotificationKind = 'exam_result';
@@ -71,13 +72,13 @@ export class InAppExamNotifier implements ExamNotifier {
     return staffWriteDeps(this.usersService, this.notificationPrefsService, this.model);
   }
 
-  // `_now` не используется — параметр остаётся ради интерфейса ExamNotifier
-  // и вызывающих сервисов (тот же приём, что у TelegramExamNotifier.notifyExamGraded):
-  // запись несёт своё время через timestamps: true, второго источника «сейчас» не нужно.
+  // `now` нужен только отметке «прочитано» у штата; сама запись `exam_result` несёт
+  // своё время через timestamps: true.
   async notifyExamGraded(
     context: ExamGradedContext,
-    _now: DateTime,
+    now: DateTime,
   ): Promise<ExamNotifyResult> {
+    await this.readSubmittedNotices(context.attemptId, now);
     try {
       const user = await findNotifiedUser(this.deps(), context.userId, EXAM_RESULT_KIND);
       if (!user) return { recipients: 0 };
@@ -96,6 +97,18 @@ export class InAppExamNotifier implements ExamNotifier {
         attemptId: context.attemptId,
       });
       return { recipients: 0 };
+    }
+  }
+
+  // До выбора получателя и без зависимости от настроек ученика: сбой отметки не
+  // мешает записать ученику «работу проверили» (и наоборот).
+  private async readSubmittedNotices(attemptId: string, now: DateTime): Promise<void> {
+    try {
+      await markAttemptSubmittedRead(this.model, attemptId, now);
+    } catch (err) {
+      this.logger.warn(`exam.readSubmittedNotices (кабинет): ${errorMessage(err)}`, {
+        attemptId,
+      });
     }
   }
 
