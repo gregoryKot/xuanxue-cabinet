@@ -18,6 +18,7 @@ import { formatTime } from '../lib/formatDate';
 import { lessonCountdownLabel } from '../lib/lessonCountdown';
 import { ClassPlace } from '../schedule/ClassPlace';
 import { CancelledBroadcastLink, LessonBroadcastBadge } from './LessonBroadcastBadge';
+import { visibleLessonBroadcast } from './lessonBroadcastStatus';
 import type { LessonClass } from './LessonCard';
 
 const cardStyle: CSSProperties = {
@@ -70,7 +71,7 @@ export function TodayLessonCard({
 }: TodayLessonCardProps) {
   const now = nowIso ?? new Date().toISOString();
   const cancelled = lesson.status === 'cancelled';
-  const broadcast = lesson.broadcast;
+  const broadcast = visibleLessonBroadcast(lesson.broadcast, cls?.format);
 
   const day = capitalize(relativeDayLabel(lesson.startsAt, now, timeZone));
   const time = formatTime(lesson.startsAt, timeZone);

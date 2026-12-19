@@ -19,6 +19,7 @@ import { TagPillLinks } from '../components/TagPillLinks';
 import { formatTime } from '../lib/formatDate';
 import { ClassPlace } from '../schedule/ClassPlace';
 import { CancelledBroadcastLink, LessonBroadcastBadge } from './LessonBroadcastBadge';
+import { visibleLessonBroadcast } from './lessonBroadcastStatus';
 
 const TAGS_GROUP_LABEL = 'Теги занятия';
 const TIME_COLUMN_WIDTH_PX = 56;
@@ -86,7 +87,7 @@ interface LessonCardProps {
 
 export function LessonCard({ lesson, cls, onSelect, isLast = false }: LessonCardProps) {
   const cancelled = lesson.status === 'cancelled';
-  const broadcast = lesson.broadcast;
+  const broadcast = visibleLessonBroadcast(lesson.broadcast, cls?.format);
 
   return (
     <li
