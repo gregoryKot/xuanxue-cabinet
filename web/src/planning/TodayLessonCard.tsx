@@ -18,6 +18,7 @@ import { formatTime } from '../lib/formatDate';
 import { lessonCountdownLabel } from '../lib/lessonCountdown';
 import { ClassPlace } from '../schedule/ClassPlace';
 import { CancelledBroadcastLink, LessonBroadcastBadge } from './LessonBroadcastBadge';
+import { visibleLessonBroadcast } from './lessonBroadcastStatus';
 import type { LessonClass } from './LessonCard';
 
 const cardStyle: CSSProperties = {
@@ -57,6 +58,10 @@ interface TodayLessonCardProps {
   nowIso?: string;
 }
 
+// Ссылка «почему» — подпись под карточкой: отступ сверху отделяет её от края
+// карточки, слева — выравнивает с текстом внутри неё.
+const whyLinkStyle: CSSProperties = { padding: '8px 4px 0' };
+
 export function TodayLessonCard({
   lesson,
   cls,
@@ -66,7 +71,7 @@ export function TodayLessonCard({
 }: TodayLessonCardProps) {
   const now = nowIso ?? new Date().toISOString();
   const cancelled = lesson.status === 'cancelled';
-  const broadcast = lesson.broadcast;
+  const broadcast = visibleLessonBroadcast(lesson.broadcast, cls?.format);
 
   const day = capitalize(relativeDayLabel(lesson.startsAt, now, timeZone));
   const time = formatTime(lesson.startsAt, timeZone);
@@ -90,7 +95,9 @@ export function TodayLessonCard({
         </span>
         <LessonBroadcastBadge broadcast={broadcast} style={statusStyle} />
       </button>
-      {broadcast?.status === 'cancelled' && <CancelledBroadcastLink />}
+      {broadcast?.status === 'cancelled' && (
+        <CancelledBroadcastLink style={whyLinkStyle} />
+      )}
     </div>
   );
 }

@@ -19,17 +19,20 @@ import { TagPillLinks } from '../components/TagPillLinks';
 import { formatTime } from '../lib/formatDate';
 import { ClassPlace } from '../schedule/ClassPlace';
 import { CancelledBroadcastLink, LessonBroadcastBadge } from './LessonBroadcastBadge';
+import { visibleLessonBroadcast } from './lessonBroadcastStatus';
 
 const TAGS_GROUP_LABEL = 'Теги занятия';
 const TIME_COLUMN_WIDTH_PX = 56;
+const ROW_PADDING_X_PX = 20;
+const ROW_GAP_PX = 18;
 
 const rowButtonStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
-  gap: 18,
+  gap: ROW_GAP_PX,
   width: '100%',
   minHeight: 44,
-  padding: '16px 20px',
+  padding: `16px ${ROW_PADDING_X_PX}px`,
   border: 'none',
   background: 'transparent',
   font: 'inherit',
@@ -62,6 +65,12 @@ const contentStyle: CSSProperties = {
 const titleStyle: CSSProperties = { fontFamily: 'var(--font-display)', fontSize: 22 };
 const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 const statusStyle: CSSProperties = { flexShrink: 0, fontSize: 13 };
+// Ссылка «почему» стоит под текстом занятия: левый край — поля строки, колонка
+// времени и промежуток (те же числа, что у rowButtonStyle и timeStyle).
+const whyLinkStyle: CSSProperties = {
+  padding: `0 ${ROW_PADDING_X_PX}px 14px ${ROW_PADDING_X_PX + TIME_COLUMN_WIDTH_PX + ROW_GAP_PX}px`,
+  marginTop: -8,
+};
 
 /** Занятие расписания, к которому относится дата: название с группой и
  * место. Нет — класс не загрузился или удалён, строка пишет «—». */
@@ -78,7 +87,7 @@ interface LessonCardProps {
 
 export function LessonCard({ lesson, cls, onSelect, isLast = false }: LessonCardProps) {
   const cancelled = lesson.status === 'cancelled';
-  const broadcast = lesson.broadcast;
+  const broadcast = visibleLessonBroadcast(lesson.broadcast, cls?.format);
 
   return (
     <li
@@ -104,7 +113,9 @@ export function LessonCard({ lesson, cls, onSelect, isLast = false }: LessonCard
         <LessonBroadcastBadge broadcast={broadcast} style={statusStyle} />
       </button>
       <TagPillLinks tags={lesson.tags} groupLabel={TAGS_GROUP_LABEL} />
-      {broadcast?.status === 'cancelled' && <CancelledBroadcastLink />}
+      {broadcast?.status === 'cancelled' && (
+        <CancelledBroadcastLink style={whyLinkStyle} />
+      )}
     </li>
   );
 }

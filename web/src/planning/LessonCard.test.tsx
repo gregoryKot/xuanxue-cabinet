@@ -103,7 +103,21 @@ describe('LessonCard', () => {
     expect(screen.getByRole('link', { name: 'начинающие' })).toBeInTheDocument();
   });
 
-  it('cancelled — «Отменена» и ссылка на «Журнал отправок», клик по ссылке не всплывает до кнопки', () => {
+  it('очное занятие с отменённой рассылкой — ни подписи, ни ссылки «почему»', () => {
+    render(
+      <MemoryRouter>
+        <LessonCard
+          lesson={makeLesson({ broadcast: { status: 'cancelled', kind: 'lesson_link' } })}
+          cls={{ ...ONLINE_CLASS, format: 'offline' }}
+          onSelect={vi.fn()}
+        />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Ссылка не ушла')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /почему/ })).not.toBeInTheDocument();
+  });
+
+  it('cancelled — «Ссылка не ушла» и ссылка на «Журнал отправок», клик по ссылке не всплывает до кнопки', () => {
     const onSelect = vi.fn();
     render(
       <MemoryRouter>
@@ -114,7 +128,7 @@ describe('LessonCard', () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByText('Отменена')).toBeInTheDocument();
+    expect(screen.getByText('Ссылка не ушла')).toBeInTheDocument();
     const link = screen.getByRole('link', { name: /почему.*Журнале отправок/ });
     expect(link).toHaveAttribute('href', '/broadcasts');
     expect(onSelect).not.toHaveBeenCalled();

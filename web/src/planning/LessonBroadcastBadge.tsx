@@ -16,8 +16,6 @@ import { LESSON_BROADCAST_COLOR, LESSON_BROADCAST_TEXT } from './lessonBroadcast
 
 const cancelledLinkStyle: CSSProperties = {
   ...textLinkStyle,
-  display: 'inline-block',
-  marginTop: 2,
   fontSize: 13,
   color: 'var(--ink-soft)',
 };
@@ -38,10 +36,20 @@ export function LessonBroadcastBadge({ broadcast, style }: LessonBroadcastBadgeP
   );
 }
 
-export function CancelledBroadcastLink() {
+interface CancelledBroadcastLinkProps {
+  /** Отступы обёртки — у каждого места свои: в строке дня ссылка встаёт под
+   * текст занятия внутри строки, у карточки «Сегодня» — под карточку. Без них
+   * подчёркивание ложилось на разделитель строк и на нижний край карточки
+   * (разбор экрана 2026-12-19). */
+  style: CSSProperties;
+}
+
+export function CancelledBroadcastLink({ style }: CancelledBroadcastLinkProps) {
   return (
-    <Link to="/broadcasts" style={cancelledLinkStyle}>
-      почему — в «Журнале отправок»
-    </Link>
+    <div style={style}>
+      <Link to="/broadcasts" style={cancelledLinkStyle}>
+        почему — в «Журнале отправок»
+      </Link>
+    </div>
   );
 }
