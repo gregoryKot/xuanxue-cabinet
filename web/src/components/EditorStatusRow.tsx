@@ -66,8 +66,8 @@ export function EditorStatusRow({
         <span className="xuanxue-status-label" style={{ color: 'var(--ink)' }}>
           {DRAFT_PUBLISHED_ARCHIVED_LABELS_RU[status]}
         </span>{' '}
-        {/* Через RichText (ADR-0124) — акцент в объяснении статуса. */}
-        · <RichText text={explanations[status]} />
+        {/* Через RichText (ADR-0124) — акцент в объяснении статуса. */}·{' '}
+        <RichText text={explanations[status]} />
       </span>
       <span style={actionsStyle}>
         {statusActions(status).map((action) => (
