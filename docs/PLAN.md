@@ -1055,7 +1055,9 @@ classes.leaderId`, одно чтение `UsersService.findById()` на заня
   рассылка не найдена, текст не расшифровался) — сразу `failed` без повтора +
   `TeacherNotifier.notifyDeliveryFailed()` — `TelegramTeacherNotifier`
   (`api/src/telegram/telegram-teacher-notifier.ts`) шлёт DM каждому чату из
-  `PersonalChats`, ни одного подключённого — `error` в лог. `broadcast.status`
+  `PersonalChats`, ни одного подключённого — `error` в лог. Необработанное
+  исключение при самой отправке (`settleCrash`) — неудачная попытка с теми же
+  повторами и общим текстом учителю, а не вечный `sending`. `broadcast.status`
   пересчитывается по своим доставкам: хоть одна `failed` → `failed`; все `sent`
   (`cancelled`-доставки не мешают, если отменены не все) → `sent`, с `sentAt`;
   отменены все → `cancelled`; иначе остаётся `scheduled` — `manual`-доставка
