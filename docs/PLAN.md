@@ -1063,7 +1063,7 @@ classes.leaderId`, одно чтение `UsersService.findById()` на заня
   отправленным» (`POST /deliveries/:id/mark-sent`, PLAN §6 «Рассылки»), до
   этого `broadcast` ждёт её так же, как незавершённой доставки в другой канал.
 - Один интерфейс `ChannelAdapter { send(message, config) }`, реализации —
-  `api/src/channels/` (telegram, manual реализованы; vk — следующий этап). Тесты доставки — с фейковым адаптером, реальные вызовы не идут.
+  `api/src/channels/` (telegram, vk, manual — все три в реестре адаптеров). Тесты доставки — с фейковым адаптером, реальные вызовы не идут.
 
 ### API
 

@@ -34,11 +34,16 @@ import { VkAdapter } from './vk.adapter';
     { provide: TELEGRAM_CLIENT_FACTORY, useValue: createTelegramClient },
     {
       provide: CHANNEL_ADAPTERS,
-      useFactory: (telegram: TelegramAdapter, manual: ManualAdapter) => [
+      // Все три типа из CHANNEL_TYPES. VkAdapter был написан и объявлен
+      // провайдером, но сюда не попал: канал ВК создавался в интерфейсе, а
+      // рассылка в него падала «тип пока не поддерживается» (прод 2026-12-20).
+      // Полноту списка держит api/test/channel-adapters.e2e-spec.ts.
+      useFactory: (telegram: TelegramAdapter, vk: VkAdapter, manual: ManualAdapter) => [
         telegram,
+        vk,
         manual,
       ],
-      inject: [TelegramAdapter, ManualAdapter],
+      inject: [TelegramAdapter, VkAdapter, ManualAdapter],
     },
   ],
   // ChannelAdapterRegistry — тоже наружу: DeliveryRunnerService
