@@ -1055,7 +1055,9 @@ classes.leaderId`, одно чтение `UsersService.findById()` на заня
   рассылка не найдена, текст не расшифровался) — сразу `failed` без повтора +
   `TeacherNotifier.notifyDeliveryFailed()` — `TelegramTeacherNotifier`
   (`api/src/telegram/telegram-teacher-notifier.ts`) шлёт DM каждому чату из
-  `PersonalChats`, ни одного подключённого — `error` в лог. `broadcast.status`
+  `PersonalChats`, ни одного подключённого — `error` в лог. Необработанное
+  исключение при самой отправке (`settleCrash`) — неудачная попытка с теми же
+  повторами и общим текстом учителю, а не вечный `sending`. `broadcast.status`
   пересчитывается по своим доставкам: хоть одна `failed` → `failed`; все `sent`
   (`cancelled`-доставки не мешают, если отменены не все) → `sent`, с `sentAt`;
   отменены все → `cancelled`; иначе остаётся `scheduled` — `manual`-доставка
@@ -1063,7 +1065,7 @@ classes.leaderId`, одно чтение `UsersService.findById()` на заня
   отправленным» (`POST /deliveries/:id/mark-sent`, PLAN §6 «Рассылки»), до
   этого `broadcast` ждёт её так же, как незавершённой доставки в другой канал.
 - Один интерфейс `ChannelAdapter { send(message, config) }`, реализации —
-  `api/src/channels/` (telegram, manual реализованы; vk — следующий этап). Тесты доставки — с фейковым адаптером, реальные вызовы не идут.
+  `api/src/channels/` (telegram, vk, manual — все три в реестре адаптеров). Тесты доставки — с фейковым адаптером, реальные вызовы не идут.
 
 ### API
 

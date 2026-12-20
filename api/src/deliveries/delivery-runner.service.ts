@@ -17,12 +17,11 @@ import { LessonRecord } from '../lessons/lesson.schema';
 import { nextDeliveryOutcome } from './delivery-runner.outcome';
 import { runPreflight, type PreflightDeps } from './delivery-runner.preflight';
 import {
-  applyOutcome,
   claimDelivery,
   findClaimable,
   type ClaimedDelivery,
 } from './delivery-runner.queries';
-import { refreshBroadcastStatus } from './delivery-runner.status';
+import { settleCrash, settleOutcome, type SettleDeps } from './delivery-runner.settle';
 import { DeliveryRecord } from './delivery.schema';
 import { TEACHER_NOTIFIER, type TeacherNotifier } from './teacher-notifier';
 
@@ -60,13 +59,13 @@ export class DeliveryRunnerService {
         if (result === 'sent') sent += 1;
         if (result === 'failed') failed += 1;
       } catch (err) {
-        // Зависание в 'sending' недопустимо (RUNBOOK §8.1): любой необработанный
-        // сбой ниже этой строки — брак, а не ожидаемый исход; доставку
-        // подберёт по DELIVERY_STALE_LOCK_MIN следующий тик.
+        // Зависание в 'sending' недопустимо (RUNBOOK §8.1): необработанный сбой
+        // — брак, но для учителя это неудачная попытка, как любая другая.
         this.logger.error(
           `доставка ${claimed._id.toString()} упала вне адаптера: ${errorMessage(err)}`,
           errorStack(err),
         );
+        failed += await this.settleCrashed(claimed, now);
       }
     }
     return { sent, failed };
@@ -97,28 +96,32 @@ export class DeliveryRunnerService {
         : result;
 
     const outcome = nextDeliveryOutcome(scrubbed, delivery.attempts, now);
-    await applyOutcome(this.deliveryModel, delivery._id, outcome);
-    if (outcome.status === 'failed' && outcome.notifyTeacher) {
-      await this.notifier.notifyDeliveryFailed(
-        {
-          deliveryId: delivery._id.toString(),
-          broadcastId: delivery.broadcastId.toString(),
-          channelId: delivery.channelId.toString(),
-          error: outcome.error,
-        },
-        now,
-      );
-    }
-    await refreshBroadcastStatus(
-      this.deliveryModel,
-      this.broadcastModel,
-      delivery.broadcastId,
-      now,
-    );
+    await settleOutcome(this.settleDeps(), delivery, outcome, now);
 
     if (outcome.status === 'sent') return 'sent';
     if (outcome.status === 'failed') return 'failed';
     return 'other';
+  }
+
+  /** 1 — доставка окончательно не ушла. Сбой самой записи исхода не роняет
+   * тик: доставку подберёт следующий по DELIVERY_STALE_LOCK_MIN. */
+  private async settleCrashed(claimed: ClaimedDelivery, now: DateTime): Promise<number> {
+    try {
+      await settleCrash(this.settleDeps(), claimed, now);
+      const stored = await this.deliveryModel.findById(claimed._id, { status: 1 }).lean();
+      return stored?.status === 'failed' ? 1 : 0;
+    } catch (err) {
+      this.logger.error(`исход сбоя не записан: ${errorMessage(err)}`, errorStack(err));
+      return 0;
+    }
+  }
+
+  private settleDeps(): SettleDeps {
+    return {
+      deliveryModel: this.deliveryModel,
+      broadcastModel: this.broadcastModel,
+      notifier: this.notifier,
+    };
   }
 
   private preflightDeps(): PreflightDeps {
