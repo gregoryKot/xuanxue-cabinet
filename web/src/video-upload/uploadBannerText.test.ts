@@ -43,7 +43,7 @@ describe('describeUploadBanner', () => {
       to: '/planning/l1',
       valueText: 'Запись «Тайцзи, вт 19:00» загружается — 42 %',
       announcement: 'Загружено 25 %',
-      resumeKey: null,
+      resumeKeys: [],
       openLabel: null,
     });
   });
@@ -58,7 +58,11 @@ describe('describeUploadBanner', () => {
     const view = describeUploadBanner([item('l1', { phase: 'waiting' })], '/schedule');
 
     expect(text(view)).toBe('Связь пропала — продолжим сами, как только она вернётся');
-    expect(view).toMatchObject({ resumeKey: 'l1', resumeLabel: 'Продолжить сейчас' });
+    expect(view).toMatchObject({
+      resumeKeys: ['l1'],
+      resumeLabel: 'Продолжить сейчас',
+      announcement: 'Связь пропала, загрузка продолжится сама',
+    });
   });
 
   it('сбой: процент принятых байт и ссылка на занятие', () => {
@@ -68,7 +72,13 @@ describe('describeUploadBanner', () => {
     );
 
     expect(text(view)).toBe('Загрузка записи остановилась на **62 %**');
-    expect(view).toMatchObject({ openLabel: 'Открыть занятие', resumeKey: null });
+    expect(view).toMatchObject({
+      openLabel: 'Открыть занятие',
+      resumeKeys: [],
+      dismissKey: 'l1',
+      dismissLabel: 'Убрать',
+      announcement: 'Загрузка записи остановилась',
+    });
   });
 
   it('готово, итог ждёт экран занятия', () => {
@@ -130,5 +140,24 @@ describe('describeUploadBanner', () => {
 
     expect(describeUploadBanner([running, ready, failed], '/x')?.to).toBe('/planning/f');
     expect(describeUploadBanner([running, ready], '/x')?.to).toBe('/planning/w');
+  });
+
+  it('все идущие стоят без связи — пауза и кнопка на все; одна идёт — общий текст', () => {
+    const a = item('a', { phase: 'waiting' });
+    const b = item('b', { phase: 'waiting' });
+
+    const paused = describeUploadBanner([a, b], '/schedule');
+    expect(text(paused)).toBe('Связь пропала — продолжим сами, как только она вернётся');
+    expect(paused?.resumeKeys).toEqual(['a', 'b']);
+
+    const mixed = describeUploadBanner([a, item('c', {})], '/schedule');
+    expect(text(mixed)).toContain('**2 записи**');
+    expect(mixed?.resumeKeys).toEqual([]);
+  });
+
+  it('у «готово» есть «Убрать» для своей записи', () => {
+    const ready = item('w', { phase: 'done' }, { isResultWaiting: true });
+
+    expect(describeUploadBanner([ready], '/x')).toMatchObject({ dismissKey: 'w' });
   });
 });

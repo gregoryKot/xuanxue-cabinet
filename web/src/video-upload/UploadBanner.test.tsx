@@ -16,8 +16,10 @@ import {
 import { compressVideo } from './compressVideo';
 import { UploadBanner } from './UploadBanner';
 import { startVideoUpload } from './startVideoUpload';
+import { getBannerVideoUploads } from './videoUploadBannerSource';
 import {
   cancelVideoUpload,
+  countVideoUploadEntries,
   discardVideoUpload,
   watchVideoUpload,
 } from './videoUploadStore';
@@ -34,22 +36,23 @@ type Transport = ReturnType<typeof makeFakeTransport>;
 function start(
   key: string,
   transport: Transport,
-  meta: { label?: string; returnTo?: string } = {
+  meta: { label?: string; returnTo?: string; maxBytes?: number } = {
     label: 'Тайцзи, вт 19:00',
     returnTo: `/planning/${key}`,
   },
 ) {
+  const { maxBytes = LESSON_VIDEO_LIMITS.maxBytes, ...labels } = meta;
   startVideoUpload<FakeUploadResult>(key, {
     file: new File([new Uint8Array(20)], 'a.mp4'),
     createTransport: () => transport,
     onDone: () => {},
-    maxBytes: LESSON_VIDEO_LIMITS.maxBytes,
+    maxBytes,
     tooLargeMessage: 'слишком большой',
     sleep: NEVER,
     canCompress: false,
     compress: compressVideo,
     isKeyed: true,
-    ...meta,
+    ...labels,
   });
 }
 
@@ -145,6 +148,50 @@ describe('UploadBanner', () => {
     act(() => discardVideoUpload('l1'));
 
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('«Убрать» у сбоя сбрасывает запись: плашки нет, стор пуст', async () => {
+    start(
+      'l1',
+      makeFakeTransport({
+        uploadPart: () =>
+          Promise.reject(new ApiError('Файл не подходит.', 400, 'invalid_input')),
+      }),
+    );
+    renderAt('/schedule');
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Убрать' }));
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(countVideoUploadEntries()).toBe(0);
+  });
+
+  it('отказ до отправки (файл больше потолка) плашки не оставляет', () => {
+    start('l1', running(), {
+      label: 'Тайцзи, вт 19:00',
+      returnTo: '/planning/l1',
+      maxBytes: 5,
+    });
+
+    renderAt('/schedule');
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+  });
+
+  it('«Убрать» у «готово» убирает плашку', async () => {
+    start('l1', makeFakeTransport());
+    renderAt('/schedule');
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Убрать' }));
+
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    expect(countVideoUploadEntries()).toBe(0);
+  });
+
+  it('чужая загрузка (без подписи) не меняет снимок плашки', () => {
+    const before = getBannerVideoUploads();
+
+    start('q1', running(), {});
+
+    expect(getBannerVideoUploads()).toBe(before);
   });
 
   it('готово, а экран занятия итог не принял: плашка зовёт добавить запись в занятие', async () => {

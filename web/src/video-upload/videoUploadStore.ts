@@ -8,21 +8,12 @@ import type { VideoUploadState } from './videoUploadState';
 import {
   emit,
   entries,
-  getVersion,
   handlers,
   listeners,
   setEntryState,
   stopRun,
   type ResultHandler,
-  type VideoUploadMeta,
 } from './videoUploadRegistry';
-
-export interface ActiveVideoUpload extends VideoUploadMeta {
-  key: string;
-  state: VideoUploadState;
-}
-
-let activeSnapshot: { version: number; list: ActiveVideoUpload[] } | null = null;
 
 export function subscribeVideoUploads(listener: () => void): () => void {
   listeners.add(listener);
@@ -121,15 +112,4 @@ export function hasActiveVideoUploads(keyPrefix = ''): boolean {
 /** Сколько записей держит реестр — для проверки «без утечки» в тестах. */
 export function countVideoUploadEntries(): number {
   return entries.size;
-}
-
-export function getActiveVideoUploads(): ActiveVideoUpload[] {
-  const version = getVersion();
-  if (activeSnapshot?.version !== version) {
-    const list = [...entries]
-      .filter(([, entry]) => isVideoUploadActive(entry.state))
-      .map(([key, { state, label, returnTo }]) => ({ key, state, label, returnTo }));
-    activeSnapshot = { version, list };
-  }
-  return activeSnapshot.list;
 }

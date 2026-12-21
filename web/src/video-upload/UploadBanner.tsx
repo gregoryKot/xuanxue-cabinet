@@ -9,9 +9,14 @@ import { Link, useLocation } from 'react-router-dom';
 import { RichText } from '../components/RichText';
 import { Button } from '../components/Button';
 import { shellBannerStyle } from '../components/shellBannerStyle';
+import { UploadProgressTrack } from './UploadProgressTrack';
 import { describeUploadBanner } from './uploadBannerText';
 import { getBannerVideoUploads } from './videoUploadBannerSource';
-import { resumeVideoUpload, subscribeVideoUploads } from './videoUploadStore';
+import {
+  discardVideoUpload,
+  resumeVideoUpload,
+  subscribeVideoUploads,
+} from './videoUploadStore';
 
 const BANNER_HEIGHT_PX = 44;
 const BAR_HEIGHT_PX = 3;
@@ -19,7 +24,8 @@ const BAR_HEIGHT_PX = 3;
 const bannerStyle: CSSProperties = {
   ...shellBannerStyle,
   position: 'relative',
-  flexWrap: 'nowrap',
+  // Строка без подписи занятия переносится: на 360 px процент и кнопки не срезаются.
+  flexWrap: 'wrap',
   minHeight: BANNER_HEIGHT_PX,
   padding: `0 16px ${BAR_HEIGHT_PX}px`,
 };
@@ -35,6 +41,14 @@ const linkStyle: CSSProperties = {
   whiteSpace: 'nowrap',
 };
 // Усекается подпись занятия, а начало и процент остаются на виду (360 px).
+// Без подписи занятия текст целиком, в несколько строк, если не влезает.
+const wrappingLinkStyle: CSSProperties = {
+  ...linkStyle,
+  flexWrap: 'wrap',
+  flexBasis: 200,
+  padding: '6px 0',
+  whiteSpace: 'normal',
+};
 const shrinkStyle: CSSProperties = { overflow: 'hidden', textOverflow: 'ellipsis' };
 const fixedStyle: CSSProperties = { flexShrink: 0 };
 const openStyle: CSSProperties = {
@@ -52,9 +66,9 @@ const trackStyle: CSSProperties = {
   background: 'var(--line)',
 };
 
-function ResumeButton({ uploadKey, label }: { uploadKey: string; label: string }) {
+function DismissButton({ uploadKey, label }: { uploadKey: string; label: string }) {
   return (
-    <Button variant="secondary" onClick={() => resumeVideoUpload(uploadKey)}>
+    <Button variant="secondary" onClick={() => discardVideoUpload(uploadKey)}>
       {label}
     </Button>
   );
@@ -72,8 +86,8 @@ export function UploadBanner() {
       </p>
       {view && (
         <div style={bannerStyle}>
-          <Link to={view.to} style={linkStyle}>
-            <span style={view.label === null ? shrinkStyle : fixedStyle}>
+          <Link to={view.to} style={view.label === null ? wrappingLinkStyle : linkStyle}>
+            <span style={view.label === null ? undefined : fixedStyle}>
               <RichText text={view.lead} />
             </span>
             {view.label !== null && (
@@ -86,28 +100,23 @@ export function UploadBanner() {
             )}
             {view.openLabel && <span style={openStyle}>{view.openLabel}</span>}
           </Link>
-          {view.resumeKey !== null && (
-            <ResumeButton uploadKey={view.resumeKey} label={view.resumeLabel} />
+          {view.resumeKeys.length > 0 && (
+            <Button
+              variant="secondary"
+              onClick={() => view.resumeKeys.forEach(resumeVideoUpload)}
+            >
+              {view.resumeLabel}
+            </Button>
           )}
-          <div
-            role="progressbar"
-            aria-label={view.barLabel}
-            aria-valuenow={view.percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuetext={view.valueText}
+          {view.dismissKey !== null && (
+            <DismissButton uploadKey={view.dismissKey} label={view.dismissLabel} />
+          )}
+          <UploadProgressTrack
+            label={view.barLabel}
+            percent={view.percent}
+            valueText={view.valueText}
             style={trackStyle}
-          >
-            <div
-              style={{
-                height: '100%',
-                width: `${view.percent}%`,
-                background: 'var(--terracotta)',
-                // Глушится глобальным правилом prefers-reduced-motion (index.css).
-                transition: 'width 0.4s linear',
-              }}
-            />
-          </div>
+          />
         </div>
       )}
     </>

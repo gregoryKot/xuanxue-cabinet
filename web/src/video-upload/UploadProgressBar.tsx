@@ -6,6 +6,7 @@
 // только на 25, 50 и 75 % (progressAnnouncement).
 import type { CSSProperties } from 'react';
 import { RichText } from '../components/RichText';
+import { UploadProgressTrack } from './UploadProgressTrack';
 import { plainProgressText, progressAnnouncement } from './uploadProgressText';
 
 const progressTrackStyle: CSSProperties = {
@@ -37,26 +38,14 @@ export function UploadProgressBar({
   text,
   announcedPercent,
 }: UploadProgressBarProps) {
-  const fillStyle: CSSProperties = {
-    height: '100%',
-    width: `${percent}%`,
-    background: 'var(--terracotta)',
-    // Глушится глобальным правилом prefers-reduced-motion (index.css).
-    transition: 'width 0.4s linear',
-  };
   return (
     <>
-      <div
-        role="progressbar"
-        aria-valuenow={percent}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuetext={plainProgressText(text)}
-        aria-label={label}
+      <UploadProgressTrack
+        label={label}
+        percent={percent}
+        valueText={plainProgressText(text)}
         style={progressTrackStyle}
-      >
-        <div style={fillStyle} />
-      </div>
+      />
       <p style={progressTextStyle}>
         <RichText text={text} />
       </p>
