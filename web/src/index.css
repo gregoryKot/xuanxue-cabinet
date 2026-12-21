@@ -98,6 +98,13 @@
   --stage: #171a13;
   --on-stage: var(--ink-contrast);
   --stage-veil: linear-gradient(to top, rgba(23, 26, 19, 0.78), rgba(23, 26, 19, 0));
+  /* Слои шкалы на сцене: оттенки --line (#e0dbd1) с прозрачностью, чтобы
+     дорожка читалась на любом кадре под вуалью, а загруженное отличалось
+     от пустого. Просмотренное — --terracotta. */
+  --stage-track: rgba(224, 219, 209, 0.35);
+  --stage-track-loaded: rgba(224, 219, 209, 0.7);
+  /* Подложка-пилюля под текстом на кадре: длительность, «Загружаем…», время. */
+  --stage-pill: rgba(23, 26, 19, 0.78);
   --motion-fast: 160ms;
 
   /* Старые имена токенов — их ещё читают не переехавшие на новые компоненты
@@ -680,7 +687,7 @@ main[tabindex='-1']:focus {
   z-index: 1;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(23, 26, 19, 0.78);
+  background: var(--stage-pill);
   font-size: 15px;
   font-weight: 500;
 }
@@ -733,7 +740,7 @@ main[tabindex='-1']:focus {
   max-width: calc(100% - 28px);
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(23, 26, 19, 0.78);
+  background: var(--stage-pill);
   white-space: nowrap;
   text-align: center;
   font-size: 15px;
@@ -744,6 +751,204 @@ main[tabindex='-1']:focus {
   to {
     opacity: 1;
   }
+}
+
+/* Свои кнопки поверх видео (video-player/PlayerChrome.tsx, ADR-0208). Скрытая
+   панель только прозрачна и не ловит нажатия: из дерева доступности и порядка
+   Tab она не уходит, фокус возвращает её на экран. Анимируется только opacity.
+   Кнопки — тёмные полупрозрачные круги со светлым значком, центральная —
+   терракотовая, как «Смотреть» на кадре. Фокус — двойное кольцо: светлое
+   внутри и --focus снаружи, различимое на кадре любого тона (WCAG 1.4.11). */
+.xuanxue-player-wrap:fullscreen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+}
+.xuanxue-player-wrap:fullscreen video {
+  height: 100% !important; /* перебивает инлайновый потолок высоты записи */
+  max-height: 100% !important;
+  border-radius: 0 !important;
+  object-fit: contain;
+}
+.xuanxue-player-chrome {
+  position: absolute;
+  inset: 0;
+  color: var(--on-stage);
+  font-family: var(--font-text);
+}
+.xuanxue-player-surface {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.xuanxue-player-controls {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity var(--motion-fast);
+}
+.xuanxue-player-controls::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 120px;
+  background: var(--stage-veil);
+}
+.xuanxue-player-controls button,
+.xuanxue-player-scrub {
+  pointer-events: auto;
+}
+.xuanxue-player-chrome[data-visible='false'] .xuanxue-player-controls {
+  opacity: 0;
+}
+.xuanxue-player-chrome[data-visible='false'] .xuanxue-player-controls button,
+.xuanxue-player-chrome[data-visible='false'] .xuanxue-player-scrub {
+  pointer-events: none;
+}
+.xuanxue-player-centre {
+  position: absolute;
+  inset: 0 0 44px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.xuanxue-player-skip,
+.xuanxue-player-small {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(23, 26, 19, 0.64);
+  color: var(--on-stage);
+  cursor: pointer;
+}
+.xuanxue-player-small {
+  width: 44px;
+  height: 44px;
+}
+.xuanxue-player-chrome button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--on-stage);
+}
+.xuanxue-player-bottom {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column-reverse;
+  padding: 0 12px;
+}
+.xuanxue-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.xuanxue-player-clock {
+  /* Своя подложка: вуаль у этой высоты уже почти прозрачна, на светлом кадре
+     текст без неё не набирал AA. */
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--stage-pill);
+  font-size: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Шкала перемотки (video-player/ScrubBar.tsx): зона нажатия 44 px, дорожка
+   4 px, при касании и фокусе 6; touch-action: none только здесь, чтобы
+   прокрутка страницы пальцем по видео не ломалась. Фокус слайдера — то же
+   двойное кольцо, что у кнопок. */
+.xuanxue-player-scrub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 8px;
+}
+.xuanxue-player-scrub:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--on-stage);
+}
+.xuanxue-player-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--stage-track);
+}
+.xuanxue-player-scrub:hover .xuanxue-player-track,
+.xuanxue-player-scrub:focus-visible .xuanxue-player-track,
+.xuanxue-player-scrub[data-dragging='true'] .xuanxue-player-track {
+  height: 6px;
+}
+.xuanxue-player-loaded,
+.xuanxue-player-played {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.xuanxue-player-loaded {
+  background: var(--stage-track-loaded);
+}
+.xuanxue-player-played {
+  background: var(--terracotta);
+}
+.xuanxue-player-thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--on-stage);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.xuanxue-player-bubble {
+  position: absolute;
+  bottom: 100%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(23, 26, 19, 0.88);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+/* Единственная область для «Загружаем…» и «Интернет медленный»: пустая — не
+   видна, но остаётся в дереве, чтобы скринридер объявил появившийся текст. */
+.xuanxue-player-note {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  max-width: calc(100% - 16px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--stage-pill);
+  text-align: center;
+  font-size: 15px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.xuanxue-player-note[data-empty='true'] {
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,14 +7,16 @@
 // перезагружает элемент сам и возвращает секунду. Плашка нужна, когда три
 // попытки подряд не помогли или браузер не открывает формат: без неё человеку
 // осталась бы перезагрузка страницы.
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useRef, type CSSProperties } from 'react';
 import type { PlaybackSender } from '../api/playbackReport';
-import { useLatest } from '../hooks/useLatest';
+import { ChromeSlot } from '../video-player/ChromeSlot';
 import { PlayerPoster } from '../video-player/PlayerPoster';
 import { coveredVideoStyle, coveredWrapStyle } from '../video-player/coverStyles';
+import { useChromeReady } from '../video-player/useChromeReady';
 import { useCoverStart } from '../video-player/useCoverStart';
 import { VideoFailureOverlay } from './VideoFailureOverlay';
 import { VIDEO_MAX_HEIGHT, type VideoFileSize } from './videoFileSize';
+import { useFailureNotice } from './useFailureNotice';
 import { usePlaybackReport } from './usePlaybackReport';
 import { useVideoRecovery } from './useVideoRecovery';
 
@@ -74,15 +76,14 @@ export function VideoFilePlayer({
   durationSeconds,
 }: VideoFilePlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const hasPlayedRef = useRef(false);
   const posterUrl = poster === undefined ? `${src}/poster` : poster;
   const cover = useCoverStart({ videoRef, isEnabled: hasCover, posterUrl });
+  const { isChromeReady, onChromeReady } = useChromeReady(hasCover);
   const { failure, retry } = useVideoRecovery(videoRef, src);
   const playback = usePlaybackReport(reportPlayback, failure);
-  const onFailureRef = useLatest(onFailure);
-  useEffect(() => {
-    if (failure) onFailureRef.current?.();
-  }, [failure, onFailureRef]);
+  useFailureNotice(failure, onFailure);
 
   function handlePlaying(): void {
     cover.onPlaying();
@@ -94,6 +95,8 @@ export function VideoFilePlayer({
 
   return (
     <div
+      ref={wrapRef}
+      className={hasCover ? 'xuanxue-player-wrap' : undefined}
       style={{
         ...wrapStyle,
         height: size === 'tile' ? '100%' : undefined,
@@ -101,15 +104,14 @@ export function VideoFilePlayer({
       }}
     >
       {/* Кадр-превью отдаёт сервер с теми же правами, что и видео (ADR-0165). У
-          старого видео кадра нет — ответ 404, браузер молча рисует чёрный
-          прямоугольник, как раньше; отдельной проверки «есть ли кадр» нет. */}
+          старого видео кадра нет: 404, чёрный прямоугольник, как раньше. */}
       {/* Субтитров нет: у видео вопроса это короткий клип движения без речи
           (ADR-0133, «Контекст» — «референс учителя»), у видео-ответа —
           снятая учеником форма, тоже без слов (ADR-0137), не запись занятия. */}
       {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <video
         ref={videoRef}
-        controls={!cover.isCovered}
+        controls={!cover.isCovered && !isChromeReady}
         preload={cover.preload}
         playsInline
         poster={hasCover ? undefined : (posterUrl ?? undefined)}
@@ -136,6 +138,9 @@ export function VideoFilePlayer({
           onPosterLoad={cover.onPosterLoad}
           onPosterError={cover.onPosterError}
         />
+      )}
+      {hasCover && !cover.isCovered && !failure && (
+        <ChromeSlot videoRef={videoRef} containerRef={wrapRef} onReady={onChromeReady} />
       )}
       {failure && (
         <VideoFailureOverlay failure={failure} src={src} size={size} onRetry={retry} />
