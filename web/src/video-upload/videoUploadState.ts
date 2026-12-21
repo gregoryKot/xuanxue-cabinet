@@ -17,6 +17,10 @@ export interface VideoUploadState {
    * api/uploadBlob.ts): процент считается по ним, а не по числу частей. */
   confirmedBytes: number;
   inFlightBytes: number;
+  /** Наибольший процент за эту загрузку: по нему объявляется скринридеру
+   * (откат 76 → 74 не повторяет объявление, докачка с 60 % не проходит круг
+   * заново). Новая загрузка начинает с нуля. */
+  peakPercent: number;
   /** Оценка «осталось, секунд» (uploadEta.ts); `null` — оценки пока нет. */
   etaSeconds: number | null;
   /** Только `phase: 'compressing'` — доля готовности сжатия 0..1 (ADR-0165). */
@@ -38,6 +42,7 @@ export const IDLE_VIDEO_UPLOAD_STATE: VideoUploadState = {
   partBytes: 0,
   confirmedBytes: 0,
   inFlightBytes: 0,
+  peakPercent: 0,
   etaSeconds: null,
   compressProgress: 0,
   canSkipCompression: false,
@@ -55,4 +60,10 @@ export function isVideoUploadActive(state: VideoUploadState): boolean {
     state.phase === 'uploading' ||
     state.phase === 'waiting'
   );
+}
+
+/** Пауза перед повтором: оборванная часть на экране не показывается — только
+ * принятые байты, без «осталось» (после возобновления часть идёт с нуля). */
+export function toWaitingState(prev: VideoUploadState): VideoUploadState {
+  return { ...prev, phase: 'waiting', inFlightBytes: 0, etaSeconds: null };
 }

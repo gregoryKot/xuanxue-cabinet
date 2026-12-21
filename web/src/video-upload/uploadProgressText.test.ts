@@ -4,7 +4,6 @@ import {
   isAssemblingFile,
   plainProgressText,
   progressAnnouncement,
-  uploadFraction,
   uploadPercent,
   uploadProgressText,
 } from './uploadProgressText';
@@ -28,9 +27,13 @@ describe('uploadPercent', () => {
   });
 
   it('«в полёте» не выходит за остаток файла; пустой файл — 0, без деления на ноль', () => {
-    expect(uploadFraction(bytes(90, 50))).toBe(1);
+    expect(uploadPercent(bytes(90, 50))).toBe(99);
     expect(uploadPercent(bytes(0, 0, 0))).toBe(0);
     expect(uploadPercent(bytes(-5, -5))).toBe(0);
+  });
+
+  it('без ошибки округления: 580 из 1000 — ровно 58', () => {
+    expect(uploadPercent(bytes(500, 80, 1000))).toBe(58);
   });
 
   it('до ответа complete потолок 99 %', () => {

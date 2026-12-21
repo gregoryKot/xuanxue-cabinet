@@ -81,7 +81,12 @@ describe('VideoUploadProgress — uploading', () => {
   });
 
   it('скринридеру объявляется только четверть: на 40 % — «Загружено 25 %»', () => {
-    renderProgress({ ...stateIn('uploading', 0), confirmedBytes: 13, totalBytes: 32 });
+    renderProgress({
+      ...stateIn('uploading', 0),
+      confirmedBytes: 13,
+      totalBytes: 32,
+      peakPercent: 40,
+    });
 
     const live = document.querySelector('[aria-live="polite"]');
     expect(live).toHaveTextContent('Загружено 25 %');
@@ -178,6 +183,13 @@ describe('VideoUploadProgress — просьба не закрывать стр�
 });
 
 describe('VideoUploadProgress — waiting', () => {
+  it('«осталось» на паузе не показывается, даже если значения ещё в состоянии', () => {
+    renderProgress({ ...stateIn('waiting', 1), inFlightBytes: 3, etaSeconds: 300 });
+
+    expect(screen.queryByText(/осталось/)).not.toBeInTheDocument();
+    expect(screen.getByText(/Связь пропала/)).toBeInTheDocument();
+  });
+
   it('тихая строка про пропавшую связь и «Продолжить сейчас»', async () => {
     const { onResume } = renderProgress(stateIn('waiting', 2));
     const user = userEvent.setup();
@@ -205,5 +217,20 @@ describe('VideoUploadProgress — cancelled/failed', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent('Файл, кажется, изменился');
     expect(screen.queryByText(/продолжится с места остановки/)).not.toBeInTheDocument();
+  });
+});
+
+describe('VideoUploadProgress — объявления идут по пику', () => {
+  it('текущий процент упал, пик 76 — объявление «75 %» не меняется', () => {
+    renderProgress({
+      ...stateIn('uploading', 0),
+      confirmedBytes: 24,
+      totalBytes: 32,
+      peakPercent: 76,
+    });
+
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
+      'Загружено 75 %',
+    );
   });
 });

@@ -7,7 +7,7 @@ import type { VideoCodec } from '@xuanxue/shared';
 import type { Dispatch, SetStateAction } from 'react';
 import { captureVideoPoster } from './captureVideoPoster';
 import { checkVideoFileSize } from './videoUploadParts';
-import { UploadEtaEstimator } from './uploadEta';
+import { createProgressTracker } from './uploadProgressTracker';
 import { runVideoUpload } from './videoUploadRunner';
 import { IDLE_VIDEO_UPLOAD_STATE, type VideoUploadState } from './videoUploadState';
 import type { VideoUploadTransport } from './videoUploadTypes';
@@ -35,7 +35,8 @@ export function beginVideoUpload<TResult extends object>(
 ): void {
   const { prepared, setState, maxBytes, tooLargeMessage } = params;
   const nowMs = params.nowMs ?? Date.now;
-  const eta = new UploadEtaEstimator();
+  const tracker = createProgressTracker({ totalBytes: prepared.size, setState, nowMs });
+  params.signal.addEventListener('abort', tracker.stop, { once: true });
   const sizeError = checkVideoFileSize(prepared.size, maxBytes, tooLargeMessage);
   if (sizeError) {
     setState({
@@ -57,28 +58,18 @@ export function beginVideoUpload<TResult extends object>(
     transport: params.transport,
     signal: params.signal,
     isCancelled: params.isCancelled,
-    onProgress: (progress) => {
-      const confirmedBytes = Math.min(
-        progress.sentParts * progress.partBytes,
-        prepared.size,
-      );
-      const sentBytes = confirmedBytes + progress.inFlightBytes;
-      eta.add(nowMs(), sentBytes);
-      setState({
-        ...IDLE_VIDEO_UPLOAD_STATE,
-        ...progress,
-        confirmedBytes,
-        etaSeconds: eta.secondsLeft(prepared.size - sentBytes),
-        phase: 'uploading',
-        totalBytes: prepared.size,
-      });
+    onProgress: tracker.update,
+    waitForResume: (delaySec) => {
+      tracker.stop();
+      return params.waitForResume(delaySec);
     },
-    waitForResume: params.waitForResume,
     capturePoster: () => captureVideoPoster(prepared, { signal: params.signal }),
     onFailed: (error) => {
+      tracker.stop();
       setState((prev) => ({ ...prev, phase: 'failed', error }));
     },
     onDone: (result) => {
+      tracker.stop();
       params.onDone(result);
       setState({ ...IDLE_VIDEO_UPLOAD_STATE, phase: 'done' });
     },

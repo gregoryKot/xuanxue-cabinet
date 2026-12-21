@@ -23,22 +23,18 @@ export interface UploadBytes {
   totalBytes: number;
 }
 
-/** Доля 0..1 по байтам. «В полёте» не может превысить остаток файла, а при
- * повторе части возвращается к принятому: ниже принятого не падает никогда. */
-export function uploadFraction({
-  confirmedBytes,
-  inFlightBytes,
-  totalBytes,
-}: UploadBytes): number {
-  if (totalBytes <= 0) return 0;
+/** Сколько байт показывать: «в полёте» не может превысить остаток файла, а при
+ * повторе части возвращается к принятому — ниже принятого не падает никогда. */
+function shownBytes({ confirmedBytes, inFlightBytes, totalBytes }: UploadBytes): number {
   const confirmed = Math.min(Math.max(confirmedBytes, 0), totalBytes);
-  const inFlight = Math.min(Math.max(inFlightBytes, 0), totalBytes - confirmed);
-  return (confirmed + inFlight) / totalBytes;
+  return confirmed + Math.min(Math.max(inFlightBytes, 0), totalBytes - confirmed);
 }
 
-/** Целый процент, не выше 99 до ответа `complete`. */
+/** Целый процент, не выше 99 до ответа `complete`. Целочисленное деление:
+ * 580 / 1000 * 100 в числах с плавающей точкой даёт 57.999…, и процент терялся. */
 export function uploadPercent(bytes: UploadBytes): number {
-  const percent = Math.floor(uploadFraction(bytes) * PERCENT_SCALE);
+  if (bytes.totalBytes <= 0) return 0;
+  const percent = Math.floor((shownBytes(bytes) * PERCENT_SCALE) / bytes.totalBytes);
   return Math.min(percent, MAX_PERCENT_BEFORE_DONE);
 }
 

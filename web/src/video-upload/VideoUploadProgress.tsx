@@ -64,12 +64,16 @@ export function VideoUploadProgress({
   onSkipCompression,
 }: VideoUploadProgressProps) {
   const isCompressing = state.phase === 'compressing';
+  // На паузе оборванная часть и оценка не показываются, даже если остались в
+  // состоянии: считается только принятое.
+  const isWaiting = state.phase === 'waiting';
+  const bytes = isWaiting ? { ...state, inFlightBytes: 0 } : state;
   const percent = isCompressing
     ? Math.round(state.compressProgress * 100)
-    : uploadPercent(state);
+    : uploadPercent(bytes);
   const text = isCompressing
     ? `Сжимаем видео — **${percent}%**`
-    : uploadProgressText(state, state.etaSeconds);
+    : uploadProgressText(bytes, isWaiting ? null : state.etaSeconds);
 
   return (
     <>
@@ -79,7 +83,7 @@ export function VideoUploadProgress({
             label={isCompressing ? COMPRESS_BAR_LABEL : UPLOAD_BAR_LABEL}
             percent={percent}
             text={text}
-            isAnnounced={!isCompressing}
+            announcedPercent={isCompressing ? undefined : state.peakPercent}
           />
           {isCompressing && state.canSkipCompression && (
             <>

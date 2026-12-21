@@ -26,15 +26,16 @@ interface UploadProgressBarProps {
   percent: number;
   /** Подпись под полосой, с `**` для акцентов. */
   text: string;
-  /** Объявлять ли четверти скринридеру: у сжатия — нет, оно короткое. */
-  isAnnounced?: boolean;
+  /** Наибольший процент за загрузку (state.peakPercent): по нему объявляются
+   * четверти. `undefined` — не объявлять (сжатие короткое). */
+  announcedPercent?: number;
 }
 
 export function UploadProgressBar({
   label,
   percent,
   text,
-  isAnnounced = false,
+  announcedPercent,
 }: UploadProgressBarProps) {
   const fillStyle: CSSProperties = {
     height: '100%',
@@ -59,9 +60,9 @@ export function UploadProgressBar({
       <p style={progressTextStyle}>
         <RichText text={text} />
       </p>
-      {isAnnounced && (
+      {announcedPercent !== undefined && (
         <p className="xuanxue-sr-only" aria-live="polite">
-          {progressAnnouncement(percent)}
+          {progressAnnouncement(announcedPercent)}
         </p>
       )}
     </>

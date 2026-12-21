@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react';
 import {
   IDLE_VIDEO_UPLOAD_STATE,
   isVideoUploadActive,
+  toWaitingState,
   type VideoUploadState,
 } from './videoUploadState';
 import type { VideoUploadTransport } from './videoUploadTypes';
@@ -70,10 +71,7 @@ export function useVideoUpload<TResult extends object>({
   const controllerRef = useRef<AbortController | null>(null);
   const skipRef = useRef<(() => void) | null>(null);
 
-  const markWaiting = useCallback(
-    () => setState((prev) => ({ ...prev, phase: 'waiting' })),
-    [],
-  );
+  const markWaiting = useCallback(() => setState(toWaitingState), []);
   // Размонтирование загрузку не обрывает (аудит 2026-10-01, F04): «Отправить»
   // переключает экран, части идут дальше, результат придёт через onDone.
   const { waitForResume, release } = useUploadPause(sleep, markWaiting);
