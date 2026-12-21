@@ -6,7 +6,7 @@
 // прямоугольник без первого кадра хуже лишнего запроса. «Пока грузится» тоже
 // `none`: картинка всегда приходит позже первой отрисовки, и `metadata` на это
 // время уже отправил бы запрос к хранилищу, который потом не отменить.
-import { useReducer, useState, type RefObject } from 'react';
+import { useEffect, useReducer, useRef, useState, type RefObject } from 'react';
 import { isCoverVisible, reducePlayerStatus, type PlayerStatus } from './playerStatus';
 
 type PosterResult = 'loaded' | 'missing';
@@ -42,6 +42,8 @@ export function useCoverStart({
     url: string | null;
     result: PosterResult;
   } | null>(null);
+  // Фокус стоял на кнопке сцены: сцена уйдёт, и он упал бы на body.
+  const refocusRef = useRef(false);
   const knownResult = posterResult?.url === posterUrl ? posterResult.result : null;
   const result = posterUrl === null ? 'missing' : knownResult;
 
@@ -49,12 +51,46 @@ export function useCoverStart({
     setPosterResult({ url: posterUrl, result: next });
   }
 
+  // `load()` из useVideoRecovery отклоняет ожидающий play() с AbortError, но
+  // запуск при этом не сорван: восстановление вернёт воспроизведение само.
+  // Кнопку возвращаем только за настоящий отказ; «пошло не туда» после
+  // перезагрузки ловит эффект ниже.
+  useEffect(() => {
+    if (status !== 'starting') return;
+    // `starting` бывает только после нажатия на кнопку, а она живёт рядом с
+    // уже смонтированным `<video>`.
+    const video = videoRef.current as HTMLVideoElement;
+    const onLoadedData = () => {
+      if (video.paused) dispatch('rejected');
+    };
+    video.addEventListener('loadeddata', onLoadedData);
+    return () => video.removeEventListener('loadeddata', onLoadedData);
+  }, [status, videoRef]);
+
+  // Нативные controls появляются только после первого кадра, поэтому фокус
+  // переводим на видео уже после перерисовки.
+  useEffect(() => {
+    if (status !== 'playing' || !refocusRef.current) return;
+    refocusRef.current = false;
+    videoRef.current?.focus({ preventScroll: true });
+  }, [status, videoRef]);
+
+  function rememberFocus(): void {
+    const video = videoRef.current;
+    const active = document.activeElement;
+    refocusRef.current =
+      !!video && active !== video && !!video.parentElement?.contains(active);
+  }
+
   function press(): void {
     if (status === 'starting') return;
     dispatch('press');
     // Синхронно, до любого await. Отказ (политика автозапуска, прерванная
     // загрузка) возвращает кадр с кнопкой, а не вечную «Загрузку».
-    Promise.resolve(videoRef.current?.play()).catch(() => dispatch('rejected'));
+    Promise.resolve(videoRef.current?.play()).catch((error: unknown) => {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+      dispatch('rejected');
+    });
   }
 
   return {
@@ -63,7 +99,10 @@ export function useCoverStart({
     coverPoster: result === 'missing' ? null : posterUrl,
     preload: isEnabled && result !== 'missing' ? 'none' : 'metadata',
     press,
-    onPlaying: () => dispatch('playing'),
+    onPlaying: () => {
+      rememberFocus();
+      dispatch('playing');
+    },
     onPosterLoad: () => setResult('loaded'),
     onPosterError: () => setResult('missing'),
   };

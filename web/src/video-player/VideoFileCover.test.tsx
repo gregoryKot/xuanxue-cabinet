@@ -101,6 +101,49 @@ describe('VideoFilePlayer с кадром', () => {
     expect(screen.queryByRole('button', { name: PLAY_LABEL })).toBeNull();
   });
 
+  it('AbortError от перезагрузки не сбрасывает «Загружаем…»', async () => {
+    const { play, video } = setup();
+    play.mockRejectedValueOnce(new DOMException('load', 'AbortError'));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: PLAY_LABEL }));
+      await Promise.resolve();
+    });
+
+    expect(screen.getByText(LOADING_TEXT)).toBeInTheDocument();
+    // Видео догрузилось и играет по команде восстановления: подпись остаётся.
+    Object.defineProperty(video, 'paused', { value: false, configurable: true });
+    fireEvent(video, new Event('loadeddata'));
+    expect(screen.getByText(LOADING_TEXT)).toBeInTheDocument();
+    // Видео догрузилось, а запуск после перезагрузки отказан: кнопка вернётся.
+    Object.defineProperty(video, 'paused', { value: true, configurable: true });
+    fireEvent(video, new Event('loadeddata'));
+    expect(screen.queryByText(LOADING_TEXT)).toBeNull();
+  });
+
+  it('отказ плеера: плашка есть, кнопки сцены под ней нет', () => {
+    const { video } = setup();
+    fireEvent.click(screen.getByRole('button', { name: PLAY_LABEL }));
+    Object.defineProperty(video, 'error', { value: { code: 4 } });
+
+    fireEvent.error(video);
+    fireEvent.error(video);
+
+    expect(screen.queryByRole('button', { name: PLAY_LABEL })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Скачать' })).toBeInTheDocument();
+  });
+
+  it('фокус с кнопки уходит на видео, когда оно пошло', () => {
+    const { video } = setup();
+    const button = screen.getByRole('button', { name: PLAY_LABEL });
+    button.focus();
+    fireEvent.click(button);
+
+    fireEvent.playing(video);
+
+    expect(document.activeElement).toBe(video);
+  });
+
   it('замер «до первого кадра» идёт от нажатия и отправляется один раз', async () => {
     let clock = 1000;
     vi.spyOn(performance, 'now').mockImplementation(() => clock);

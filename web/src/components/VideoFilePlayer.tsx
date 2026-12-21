@@ -115,6 +115,7 @@ export function VideoFilePlayer({
         poster={hasCover ? undefined : (posterUrl ?? undefined)}
         src={src}
         aria-label={title}
+        tabIndex={hasCover ? -1 : undefined}
         onPlay={playback.play}
         onPause={playback.pause}
         onPlaying={handlePlaying}
@@ -126,7 +127,7 @@ export function VideoFilePlayer({
           ...(cover.isCovered ? coveredVideoStyle : null),
         }}
       />
-      {cover.isCovered && (
+      {cover.isCovered && !failure && (
         <PlayerPoster
           status={cover.status}
           posterUrl={cover.coverPoster}

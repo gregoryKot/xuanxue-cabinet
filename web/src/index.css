@@ -656,6 +656,7 @@ main[tabindex='-1']:focus {
   background: var(--stage);
   color: var(--on-stage);
   font-family: var(--font-text);
+  isolation: isolate;
 }
 .xuanxue-player-stage::after {
   content: '';
@@ -677,7 +678,10 @@ main[tabindex='-1']:focus {
   left: 14px;
   bottom: 12px;
   z-index: 1;
-  font-size: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(23, 26, 19, 0.78);
+  font-size: 15px;
   font-weight: 500;
 }
 .xuanxue-player-play {
@@ -722,13 +726,17 @@ main[tabindex='-1']:focus {
    «Загружаем…» мелькало бы без пользы. */
 .xuanxue-player-hint {
   position: absolute;
-  left: 0;
-  right: 0;
+  left: 50%;
   top: calc(50% + 52px);
   z-index: 1;
+  transform: translateX(-50%);
+  max-width: calc(100% - 28px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(23, 26, 19, 0.78);
+  white-space: nowrap;
   text-align: center;
   font-size: 15px;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
   opacity: 0;
   animation: xuanxue-fade-in var(--motion-fast) 700ms forwards;
 }
