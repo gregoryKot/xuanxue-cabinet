@@ -54,6 +54,21 @@ function renderAt(token: string) {
   );
 }
 
+// Плеер подписывается на ошибки видео в эффекте, а `findBy…` может вернуться раньше него:
+// testing-library ждёт `setTimeout(0)`, React гасит эффекты через `setImmediate`, порядок
+// между ними не гарантирован. Под нагрузкой CI ошибка уходила в пустоту, и тест мигал на
+// main (прогоны 50891021702 и 50911554827, 2026-12-21). Шлём ошибку, пока плеер не сдастся:
+// от того, когда встала подписка, результат больше не зависит.
+async function failPlayerUntil(
+  video: HTMLVideoElement,
+  assertion: () => void,
+): Promise<void> {
+  await waitFor(() => {
+    fireEvent.error(video);
+    assertion();
+  });
+}
+
 describe('PublicRecordingScreen', () => {
   it('готовая запись: заголовок, тема, дата в поясе зрителя и плеер файла', async () => {
     mockApiByPath({ [RECORDING_PATH]: RECORDING });
@@ -175,14 +190,11 @@ describe('PublicRecordingScreen', () => {
     Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true });
     video.load = vi.fn();
 
-    fireEvent.error(video);
-    fireEvent.error(video);
-
-    expect(
-      await screen.findByRole('heading', {
-        name: 'Запись по этой ссылке не открывается',
-      }),
-    ).toBeInTheDocument();
+    await failPlayerUntil(video, () =>
+      expect(
+        screen.getByRole('heading', { name: 'Запись по этой ссылке не открывается' }),
+      ).toBeInTheDocument(),
+    );
     expect(container.querySelector('video')).not.toBeInTheDocument();
   });
 
@@ -196,10 +208,10 @@ describe('PublicRecordingScreen', () => {
     Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true });
     video.load = vi.fn();
 
+    await failPlayerUntil(video, () => expect(mockedApiFetch).toHaveBeenCalledTimes(2));
+    // Перепроверка ссылки одна: лишние ошибки сдавшегося плеера её не повторяют.
     fireEvent.error(video);
-    fireEvent.error(video);
-
-    await waitFor(() => expect(mockedApiFetch).toHaveBeenCalledTimes(2));
+    expect(mockedApiFetch).toHaveBeenCalledTimes(2);
     expect(
       screen.getByRole('heading', { name: 'Тайцзи для начинающих' }),
     ).toBeInTheDocument();
