@@ -10,7 +10,10 @@ import {
 } from '@xuanxue/shared';
 
 const DAYS_IN_WEEK = 7;
-const PERCENT_FULL = 100;
+const PERCENT_SCALE = 100;
+// Как на экране занятия (web uploadProgressText): пока сервер не собрал файл, «100 %» не
+// пишем — иначе бот и карточка в кабинете показали бы про одну загрузку разные числа.
+const MAX_PERCENT_BEFORE_DONE = 99;
 
 export interface LabelClass {
   title: string;
@@ -25,9 +28,14 @@ export function recordingUploadLabel(cls: LabelClass, startsAt: Date): string {
   return `${classDisplayName(cls)}, ${weekday.toLowerCase()} ${local.toFormat('HH:mm')}`;
 }
 
-/** Сколько процентов файла уже принято; целое, вниз: «62 %», а не «62,5 %». */
+/** Сколько процентов файла уже принято: по байтам принятых частей, как на экране
+ * занятия; целое, вниз: «62 %», а не «62,5 %», и не выше 99 до сборки файла. */
 export function uploadPercent(receivedParts: number, sizeBytes: number): number {
-  const partCount = Math.ceil(sizeBytes / ANSWER_VIDEO_LIMITS.partBytes);
-  if (partCount <= 0) return 0;
-  return Math.min(PERCENT_FULL, Math.floor((receivedParts / partCount) * PERCENT_FULL));
+  if (sizeBytes <= 0) return 0;
+  const receivedBytes = Math.min(
+    receivedParts * ANSWER_VIDEO_LIMITS.partBytes,
+    sizeBytes,
+  );
+  const percent = Math.floor((receivedBytes * PERCENT_SCALE) / sizeBytes);
+  return Math.min(percent, MAX_PERCENT_BEFORE_DONE);
 }

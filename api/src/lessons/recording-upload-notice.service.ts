@@ -62,47 +62,73 @@ export class RecordingUploadNoticeService {
 
   async announce(now: DateTime): Promise<RecordingUploadNoticeResult> {
     const noChat = new Set<string>();
-    const ready = await this.announceReady(now, noChat);
-    const stalled = await this.announceStalled(now, noChat);
+    const ready = await this.eachVideo(findReadyUploads, now, (video, lesson) =>
+      this.announceReady(video, lesson, now, noChat),
+    );
+    const stalled = await this.eachVideo(findStalledUploads, now, (video, lesson) =>
+      this.announceStalled(video, lesson, now, noChat),
+    );
     return { notified: ready + stalled };
   }
 
-  private async announceReady(now: DateTime, noChat: Set<string>): Promise<number> {
-    const videos = await findReadyUploads(this.videoModel, now);
-    const lessons = await this.lessonsOf(videos);
-    let notified = 0;
-    for (const video of videos) {
-      const lesson = lessons.get(video.lessonId.toString());
-      // Видео ещё не стоит в записях занятия (страховочная привязка придёт позже) —
-      // «встала в занятие» пока неправда.
-      if (!lesson?.recordings.some((r) => r.videoId === video._id.toString())) continue;
-      const target = await this.targetOf(video, lesson);
-      if (!target) continue;
-      const startsInFuture = lesson.startsAt > now.toJSDate();
-      const sent = await this.deliver(video, 'readyNoticeAt', now, noChat, () =>
-        this.notifier.notifyReady(target, startsInFuture),
-      );
-      if (sent) notified += 1;
-    }
-    return notified;
-  }
-
-  private async announceStalled(now: DateTime, noChat: Set<string>): Promise<number> {
-    const videos = await findStalledUploads(this.videoModel, now);
+  /** Сбой одной загрузки (Mongo, битый пояс класса) не обрывает остальные и не мешает
+   * второму шагу: иначе одна плохая запись молчала бы за всех до конца окна повторов.
+   * Сбой самой выборки, наоборот, летит наружу — его логирует тик. */
+  private async eachVideo(
+    find: (
+      model: Model<LessonVideoRecord>,
+      now: DateTime,
+    ) => Promise<UploadNoticeVideo[]>,
+    now: DateTime,
+    announce: (video: UploadNoticeVideo, lesson: NoticeLesson) => Promise<boolean>,
+  ): Promise<number> {
+    const videos = await find(this.videoModel, now);
     const lessons = await this.lessonsOf(videos);
     let notified = 0;
     for (const video of videos) {
       const lesson = lessons.get(video.lessonId.toString());
       if (!lesson) continue; // занятие удалили: открывать нечего
-      const target = await this.targetOf(video, lesson);
-      if (!target) continue;
-      const percent = uploadPercent(video.parts.length, video.sizeBytes);
-      const sent = await this.deliver(video, 'stalledNoticeAt', now, noChat, () =>
-        this.notifier.notifyStalled(target, percent),
-      );
-      if (sent) notified += 1;
+      try {
+        if (await announce(video, lesson)) notified += 1;
+      } catch (error) {
+        this.logger.error(
+          `итог загрузки записи ${video._id.toString()} не обработан: ${errorMessage(error)}`,
+          errorStack(error),
+        );
+      }
     }
     return notified;
+  }
+
+  private async announceReady(
+    video: UploadNoticeVideo,
+    lesson: NoticeLesson,
+    now: DateTime,
+    noChat: Set<string>,
+  ): Promise<boolean> {
+    // Видео ещё не стоит в записях занятия (страховочная привязка придёт позже) —
+    // «встала в занятие» пока неправда.
+    if (!lesson.recordings.some((r) => r.videoId === video._id.toString())) return false;
+    const target = await this.targetOf(video, lesson);
+    if (!target) return false;
+    const startsInFuture = lesson.startsAt > now.toJSDate();
+    return this.deliver(video, 'readyNoticeAt', now, noChat, () =>
+      this.notifier.notifyReady(target, startsInFuture),
+    );
+  }
+
+  private async announceStalled(
+    video: UploadNoticeVideo,
+    lesson: NoticeLesson,
+    now: DateTime,
+    noChat: Set<string>,
+  ): Promise<boolean> {
+    const target = await this.targetOf(video, lesson);
+    if (!target) return false;
+    const percent = uploadPercent(video.parts.length, video.sizeBytes);
+    return this.deliver(video, 'stalledNoticeAt', now, noChat, () =>
+      this.notifier.notifyStalled(target, percent),
+    );
   }
 
   /** Отметка → отправка → при неудаче отметка снимается. `false` — не отправлено. */

@@ -51,7 +51,7 @@ describe('recordingUploadLabel', () => {
 describe('uploadPercent', () => {
   const PART = ANSWER_VIDEO_LIMITS.partBytes;
 
-  it('считает принятые части от общего числа, вниз до целого', () => {
+  it('считает принятые байты от общего размера, вниз до целого', () => {
     expect(uploadPercent(5, 8 * PART)).toBe(62);
   });
 
@@ -59,9 +59,14 @@ describe('uploadPercent', () => {
     expect(uploadPercent(0, 8 * PART)).toBe(0);
   });
 
-  it('все части — сто, лишних больше ста не даёт', () => {
-    expect(uploadPercent(8, 8 * PART)).toBe(100);
-    expect(uploadPercent(9, 8 * PART)).toBe(100);
+  it('все части приняты, файл не собран — 99, как на экране занятия', () => {
+    expect(uploadPercent(8, 8 * PART)).toBe(99);
+    expect(uploadPercent(9, 8 * PART)).toBe(99);
+  });
+
+  it('короткий хвост считается байтами, а не долей части: 12 из 13 частей — 96 %', () => {
+    // 12 частей по partBytes и хвост в полчасти: часть от числа частей дала бы 92 %.
+    expect(uploadPercent(12, 12.5 * PART)).toBe(96);
   });
 
   it('размер ноль — ноль, а не NaN', () => {

@@ -3,6 +3,7 @@
 // сказать за сутки, уже не новость, и тик не перебирает такие документы вечно.
 import { Duration, type DateTime } from 'luxon';
 import type { Model, Types } from 'mongoose';
+import { LIST_LIMIT_MAX } from '@xuanxue/shared';
 import type { LessonVideoRecord } from '../lesson-videos/lesson-video.schema';
 import { noticeWindowStart } from './lesson-notice-queries';
 
@@ -10,8 +11,11 @@ import { noticeWindowStart } from './lesson-notice-queries';
 const LONG_UPLOAD_MINUTES = 2;
 /** Без новых частей столько — загрузка «остановилась». */
 const STALLED_AFTER_MINUTES = 30;
-// Пачка на тик: учителей единицы, а ждать следующей минуты не страшно.
-const NOTICE_BATCH_LIMIT = 20;
+// Пачка не «20»: документы, которым сообщение не положено (у учителя нет бота или вид
+// выключен, занятие удалено, запись не встала в занятие), отметки не получают и остаются
+// в выборке до конца окна. Пачка в 20 застревала бы на них и не доходила до загрузок
+// других учителей (та же ловушка, что в lesson-notice-queries.ts).
+const NOTICE_BATCH_LIMIT = LIST_LIMIT_MAX;
 
 export interface UploadNoticeVideo {
   _id: Types.ObjectId;

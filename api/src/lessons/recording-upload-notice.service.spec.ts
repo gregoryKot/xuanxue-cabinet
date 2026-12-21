@@ -4,6 +4,7 @@
 import { Logger } from '@nestjs/common';
 import { DateTime } from 'luxon';
 import { Types } from 'mongoose';
+import { LIST_LIMIT_MAX } from '@xuanxue/shared';
 import {
   openLessonVideoDb,
   type LessonVideoDb,
@@ -402,6 +403,49 @@ describe('RecordingUploadNoticeService', () => {
         expect.any(String),
       );
       expect((await stored(failed.id))?.readyNoticeAt).toBeUndefined();
+    });
+
+    it('битый пояс у класса одной загрузки не глушит остальные и второй шаг', async () => {
+      const broken = await readyInLesson({ completedMinutesAgo: 10 });
+      const lesson = await db.lessonModel.findById(broken.lessonId).lean();
+      await db.classModel.collection.updateOne(
+        { _id: lesson?.classId },
+        { $set: { tz: 'Нет/Такого' } },
+      );
+      const healthy = await readyInLesson({ completedMinutesAgo: 1 });
+      const { lessonId } = await bound();
+      const stalledId = await seedVideo(lessonId, { status: 'uploading' });
+
+      const result = await service.announce(NOW);
+
+      expect(result).toEqual({ notified: 2 });
+      expect(errorLog).toHaveBeenCalledWith(
+        expect.stringContaining(broken.id.toString()),
+        expect.any(String),
+      );
+      expect((await stored(healthy.id))?.readyNoticeAt).toBeInstanceOf(Date);
+      expect((await stored(stalledId))?.stalledNoticeAt).toBeInstanceOf(Date);
+    });
+
+    it('загрузки без чата не вытесняют из пачки загрузку учителя с ботом', async () => {
+      hasChat.mockImplementation((userId: string) =>
+        Promise.resolve(userId === OWNER.toString()),
+      );
+      const completedAt = NOW.minus({ hours: 10 }).toJSDate();
+      const silent = Array.from({ length: LIST_LIMIT_MAX - 1 }, () => ({
+        status: 'ready',
+        createdBy: OTHER_OWNER,
+        lessonId: new Types.ObjectId(),
+        createdAt: NOW.minus({ hours: 11 }).toJSDate(),
+        completedAt,
+      }));
+      await db.model.collection.insertMany(silent);
+      const { id } = await readyInLesson({ completedMinutesAgo: 1 });
+
+      const result = await service.announce(NOW);
+
+      expect(result).toEqual({ notified: 1 });
+      expect((await stored(id))?.readyNoticeAt).toBeInstanceOf(Date);
     });
 
     it('не удалось узнать про чат: логируем и идём дальше', async () => {
