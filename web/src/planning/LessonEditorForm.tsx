@@ -7,7 +7,7 @@
 // она снимает занятие с рассылки, случайное касание не должно её вызывать.
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import type { AddRecordingInput, ClassDto, LessonDto } from '@xuanxue/shared';
+import type { ClassDto, LessonDto } from '@xuanxue/shared';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { FormDraftNote } from '../components/FormDraftNote';
 import { FormServerError } from '../components/FormServerError';
@@ -52,8 +52,8 @@ export function LessonEditorForm({ lesson, classes, editor }: LessonEditorFormPr
   const form = useLessonForm(lesson, classes, editor.create, editor.update);
   const teachersState = useTeachers();
   const cancelConfirm = useConfirmedRemove(form.cancelLesson, goToList);
-  // Записи живут в состоянии страницы: ответ POST /lessons/:id/recording —
-  // занятие целиком, из него и берётся новый список (useLessonEditor.ts).
+  // Записи живут в состоянии страницы: ответ загрузки и ответ POST /lessons/:id/recording —
+  // занятие целиком, из него и берётся новый список (useRecordingForm.ts).
   const [recordings, setRecordings] = useState(lesson?.recordings ?? []);
   const cancelled = lesson?.status === 'cancelled';
   // Ни одного занятия в расписании — LessonFormFields показывает объяснение
@@ -67,10 +67,6 @@ export function LessonEditorForm({ lesson, classes, editor }: LessonEditorFormPr
 
   async function handleRestore() {
     if (await form.restoreLesson()) goToList();
-  }
-
-  async function handleAddRecording(id: string, input: AddRecordingInput) {
-    setRecordings((await editor.addRecording(id, input)).recordings);
   }
 
   return (
@@ -126,7 +122,7 @@ export function LessonEditorForm({ lesson, classes, editor }: LessonEditorFormPr
           <LessonRecordingsSection
             lessonId={lesson.id}
             recordings={recordings}
-            onAdd={handleAddRecording}
+            onRecordings={setRecordings}
             uploadLabel={lessonUploadLabel(lesson, classes)}
           />
         )}

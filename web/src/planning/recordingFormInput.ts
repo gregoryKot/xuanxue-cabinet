@@ -30,3 +30,16 @@ export function toAddRecordingInput(
     videoId,
   };
 }
+
+/** Название и ссылка, которые уйдут вместе с загружаемым файлом. Ссылка, не прошедшая
+ * проверку, не уходит: ошибка на поле уже показана, а файл на два гигабайта не должен
+ * стоять из-за опечатки. */
+export interface RecordingFields {
+  title?: string;
+  url?: string;
+}
+
+export function toRecordingFields(title: string, url: string): RecordingFields {
+  const link = validateRecordingForm(url, true) === null ? url.trim() : '';
+  return { title: title.trim() || undefined, url: link || undefined };
+}

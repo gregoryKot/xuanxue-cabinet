@@ -1,6 +1,6 @@
 // Тексты и выбор плашки загрузки (ADR-0205), чистые функции без DOM. Плашка одна на
 // всю оболочку: если загрузок несколько, показываем самую требовательную — сбой, потом
-// «осталось добавить в занятие»; идущие, когда их две и больше, сливаются в одну
+// «загружена» (ждёт, пока занятие откроют); идущие, когда их две и больше, сливаются в одну
 // строку со средним процентом по байтам (проще, чем список из двух строк, и не
 // растёт вместе с числом загрузок).
 import { pluralRu } from '@xuanxue/shared';
@@ -16,7 +16,6 @@ import { isVideoUploadActive } from './videoUploadState';
 
 const WAITING_TEXT = 'Связь пропала — продолжим сами, как только она вернётся';
 const WAITING_ANNOUNCEMENT = 'Связь пропала, загрузка продолжится сама';
-const READY_TEXT = 'Запись загружена — осталось **добавить её в занятие**';
 const READY_ANNOUNCEMENT = 'Запись загружена';
 const FAILED_ANNOUNCEMENT = 'Загрузка записи остановилась';
 const RECORDING_FORMS = {
@@ -32,10 +31,11 @@ const isWaiting = (item: BannerVideoUpload) => item.state.phase === 'waiting';
 function singleView(item: BannerVideoUpload): UploadBannerView {
   const { state, label, returnTo: to } = item;
   if (item.isResultWaiting) {
+    // Запись уже стоит в занятии (ADR-0207): плашка только сообщает и ведёт к нему.
     return buildBannerView({
-      lead: READY_TEXT,
-      label: null,
-      tail: '',
+      lead: 'Запись «',
+      label,
+      tail: '» загружена',
       to,
       percent: 100,
       announcement: READY_ANNOUNCEMENT,

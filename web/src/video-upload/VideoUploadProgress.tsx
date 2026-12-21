@@ -55,6 +55,8 @@ interface VideoUploadProgressProps {
   onCancel: () => void;
   onResume: () => void;
   onSkipCompression: () => void;
+  /** Своя просьба вместо «Не закрывайте страницу…» — у записи занятия она мягче. */
+  stayHint?: string;
 }
 
 export function VideoUploadProgress({
@@ -62,6 +64,7 @@ export function VideoUploadProgress({
   onCancel,
   onResume,
   onSkipCompression,
+  stayHint = STAY_ON_PAGE_HINT,
 }: VideoUploadProgressProps) {
   const isCompressing = state.phase === 'compressing';
   // На паузе оборванная часть и оценка не показываются, даже если остались в
@@ -102,7 +105,7 @@ export function VideoUploadProgress({
             </div>
           )}
           <p style={progressTextStyle}>
-            <RichText text={STAY_ON_PAGE_HINT} />
+            <RichText text={stayHint} />
           </p>
           <TextLinkButton onClick={onCancel} danger>
             {CANCEL_LABEL}
