@@ -35,8 +35,9 @@ export function useShareLinkFeedback(
   useEffect(() => {
     if (isDialogOpen || requestRef.current === null) return;
     const target = requestRef.current === 'field' ? fieldRef : openButtonRef;
-    if (!target.current) return;
-    target.current.focus();
+    // Запрос выдаётся только после успешного действия, когда нужный элемент уже
+    // в разметке; если его всё же нет, фокус пропускаем, а не ждём вечно.
+    target.current?.focus();
     requestRef.current = null;
   });
 

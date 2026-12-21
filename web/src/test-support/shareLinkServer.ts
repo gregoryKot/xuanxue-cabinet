@@ -3,7 +3,7 @@
 // `mockResolvedValueOnce` на apiFetch запрещена гейтом check-once-mock-ratchet
 // (шапка test-support/apiFetchMock.ts). Сбой включается полем `faults` и
 // выключается им же — например, чтобы «Повторить» увидел уже живой сервер.
-import { mockedApiFetch } from '../test-support/apiFetchMock';
+import { mockedApiFetch } from './apiFetchMock';
 
 export const SHARE_LINK_PATH = '/lesson-videos/v1/share-link';
 

@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as HttpModule from '../api/http';
 import { resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
-import { serveShareLink } from './shareLinkServer';
+import { serveShareLink } from '../test-support/shareLinkServer';
 import { RecordingShareLink } from './RecordingShareLink';
 
 vi.mock('../api/http', async () => {
@@ -131,5 +131,35 @@ describe('RecordingShareLink', () => {
     expect(
       await screen.findByRole('button', { name: 'Открыть доступ по ссылке' }),
     ).toBeInTheDocument();
+  });
+
+  it('сбой открытия: текст сбоя, ссылка закрыта, объявления «открыт» и фокуса на поле нет', async () => {
+    const server = serveShareLink({ token: null, views: 0 });
+    server.faults.post = new Error('сеть');
+    renderBlock();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Открыть доступ по ссылке' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Не удалось открыть доступ',
+    );
+    expect(screen.queryByText('Доступ по ссылке открыт')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Ссылка без входа')).not.toBeInTheDocument();
+  });
+
+  it('буфер недоступен: показан текст сбоя копирования', async () => {
+    serveShareLink({ token: TOKEN, views: 0 });
+    writeText.mockRejectedValue(new Error('нет доступа'));
+    Object.defineProperty(document, 'execCommand', {
+      value: vi.fn(() => false),
+      configurable: true,
+    });
+    renderBlock();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Скопировать' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось скопировать');
   });
 });

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as HttpModule from '../api/http';
 import { ApiError } from '../api/http';
 import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
-import { SHARE_LINK_PATH, serveShareLink } from './shareLinkServer';
+import { SHARE_LINK_PATH, serveShareLink } from '../test-support/shareLinkServer';
 import { useRecordingShareLink } from './useRecordingShareLink';
 
 vi.mock('../api/http', async () => {
@@ -93,5 +93,17 @@ describe('useRecordingShareLink', () => {
       'Не удалось закрыть доступ. Попробуйте ещё раз.',
     );
     expect(result.current.share?.token).toBe(TOKEN);
+  });
+
+  it('close до того, как пришло состояние: ссылка закрыта, число запусков — 0', async () => {
+    // GET никогда не отвечает: состояния нет, а DELETE проходит.
+    mockedApiFetch.mockImplementation((_path: string, init?: { method?: string }) =>
+      init?.method === 'DELETE' ? Promise.resolve(undefined) : new Promise(() => {}),
+    );
+    const { result } = renderShare();
+
+    await act(() => result.current.close());
+
+    expect(result.current.share).toEqual({ token: null, views: 0 });
   });
 });
