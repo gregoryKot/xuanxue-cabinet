@@ -60,6 +60,21 @@ export class LessonVideoRecord extends VideoUploadRecord {
 
   @Prop({ type: Number, required: false })
   firstFrameSamples?: number;
+
+  // Занятие, в которое загрузка встанет сама, когда её завершат (ADR-0207). Нет поля —
+  // загрузка старым путём `POST /lesson-videos/uploads`, запись в занятие ставит экран.
+  // Хранится как есть: занятие могли удалить, тогда `complete` отвечает 404, а файл
+  // уберёт уборщик сирот. Срок: живёт с документом.
+  @Prop({ type: SchemaTypes.ObjectId, required: false })
+  lessonId?: Types.ObjectId;
+
+  // Название и ссылка будущей записи занятия (ADR-0207): с первого запроса, чтобы
+  // `complete` поставил запись без участия экрана. Как `lessons.recordings.title/url`.
+  @Prop({ type: String, required: false })
+  title?: string;
+
+  @Prop({ type: String, required: false })
+  url?: string;
 }
 
 export const LessonVideoSchema = SchemaFactory.createForClass(LessonVideoRecord);
@@ -68,6 +83,8 @@ export const LessonVideoSchema = SchemaFactory.createForClass(LessonVideoRecord)
 LessonVideoSchema.index({ createdAt: 1, _id: 1 });
 // Продолжение загрузки (ADR-0165): незаконченная загрузка того же учителя с тем же файлом.
 LessonVideoSchema.index({ createdBy: 1, status: 1 });
+// Незаконченные и готовые загрузки занятия (ADR-0207): число и страховочная привязка.
+LessonVideoSchema.index({ lessonId: 1, status: 1 });
 // Уборщик брошенных загрузок (`status: 'uploading'` старше недели).
 LessonVideoSchema.index({ status: 1, updatedAt: 1 });
 
@@ -85,4 +102,7 @@ export const LESSON_VIDEO_FIELD_POLICY: FieldPolicy = {
   // По токену ищем запросом к индексу, шифртекст этого не позволил бы. Риск тот же,
   // что у recordings.url (SECURITY §11): утечка базы раскрывает ссылки, а не людей.
   shareToken: plain('по нему ищем; риск как у recordings.url, SECURITY §11'),
+  // Те же поля, что у записи занятия, и то же решение: публикуются в посте канала.
+  title: plain('публикуется в посте, как lessons.recordings.title'),
+  url: plain('ссылка на запись, принятый риск SECURITY §11, как lessons.recordings.url'),
 };

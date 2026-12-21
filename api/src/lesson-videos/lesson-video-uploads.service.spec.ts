@@ -204,4 +204,81 @@ describe('LessonVideoUploadsService', () => {
       expect(readPoster(doc ?? {})?.equals(JPEG)).toBe(true);
     });
   });
+
+  // Загрузка с занятием (ADR-0207): занятие, название и ссылка — на самой загрузке.
+  describe('загрузка с занятием', () => {
+    const LESSON = new Types.ObjectId().toString();
+    const OTHER_LESSON = new Types.ObjectId().toString();
+    const startFor = (lessonId: string, fields: { title?: string; url?: string } = {}) =>
+      service.start(TEACHER, { sizeBytes: SIZE_BYTES, fingerprint: 'f1' }, NOW, {
+        lessonId,
+        ...fields,
+      });
+
+    it('новая загрузка хранит занятие, название и ссылку', async () => {
+      const dto = await startFor(LESSON, { title: 'Запись', url: 'https://a.example/r' });
+
+      const doc = await model.findById(dto.id).lean();
+      expect(doc?.lessonId?.toString()).toBe(LESSON);
+      expect(doc).toMatchObject({ title: 'Запись', url: 'https://a.example/r' });
+    });
+
+    it('тот же файл в то же занятие продолжается, название и ссылка берутся из последнего запроса', async () => {
+      const first = await startFor(LESSON, {
+        title: 'Старое',
+        url: 'https://a.example/1',
+      });
+
+      const again = await startFor(LESSON, { title: 'Новое' });
+
+      expect(again.id).toBe(first.id);
+      const doc = await model.findById(first.id).lean();
+      expect(doc?.title).toBe('Новое');
+      expect(doc?.url).toBeUndefined();
+    });
+
+    it('тот же файл в другое занятие или без занятия — новая загрузка', async () => {
+      const first = await startFor(LESSON);
+
+      const otherLesson = await startFor(OTHER_LESSON);
+      const noLesson = await start();
+
+      expect(new Set([first.id, otherLesson.id, noLesson.id]).size).toBe(3);
+      // Прежний путь не подхватывает загрузку занятия и наоборот.
+      await expect(start()).resolves.toMatchObject({ id: noLesson.id });
+      await expect(startFor(LESSON)).resolves.toMatchObject({ id: first.id });
+    });
+
+    it('completeForLesson собирает файл и отдаёт занятие, название, ссылку; повтор — то же', async () => {
+      const upload = await startFor(LESSON, {
+        title: 'Запись',
+        url: 'https://a.example/r',
+      });
+      await service.uploadPart(upload.id, TEACHER, 1, MP4_PART, NOW);
+
+      const first = await service.completeForLesson(upload.id, TEACHER, NOW);
+      const again = await service.completeForLesson(upload.id, TEACHER, NOW);
+
+      expect(first).toEqual({
+        lessonId: LESSON,
+        title: 'Запись',
+        url: 'https://a.example/r',
+      });
+      expect(again).toEqual(first);
+      expect(multipart.completeMultipartUpload).toHaveBeenCalledTimes(1);
+    });
+
+    it('completeForLesson: чужая загрузка и загрузка без занятия — 404', async () => {
+      const bound = await startFor(LESSON);
+      const unbound = await uploaded();
+      const notFound = new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
+
+      await expect(
+        service.completeForLesson(bound.id, OTHER_TEACHER, NOW),
+      ).rejects.toThrow(notFound);
+      await expect(service.completeForLesson(unbound.id, TEACHER, NOW)).rejects.toThrow(
+        notFound,
+      );
+    });
+  });
 });

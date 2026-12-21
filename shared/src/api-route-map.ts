@@ -47,6 +47,10 @@ import {
   type PublicRecordingsRoutes,
 } from './public-recordings-routes';
 import {
+  RECORDING_UPLOADS_ROUTE_KEYS,
+  type RecordingUploadsRoutes,
+} from './recording-uploads-routes';
+import {
   SCHOOL_EVENTS_ROUTE_KEYS,
   type SchoolEventsRoutes,
 } from './school-events-routes';
@@ -80,6 +84,7 @@ export type ApiRouteMap = AnalyticsRoutes &
   PaymentsRoutes &
   PublicLessonsRoutes &
   PublicRecordingsRoutes &
+  RecordingUploadsRoutes &
   SchoolEventsRoutes &
   SettingsRoutes &
   TagsRoutes &
@@ -112,6 +117,7 @@ export const API_ROUTE_KEY_SET: Record<keyof ApiRouteMap, true> = {
   ...PAYMENTS_ROUTE_KEYS,
   ...PUBLIC_LESSONS_ROUTE_KEYS,
   ...PUBLIC_RECORDINGS_ROUTE_KEYS,
+  ...RECORDING_UPLOADS_ROUTE_KEYS,
   ...SCHOOL_EVENTS_ROUTE_KEYS,
   ...SETTINGS_ROUTE_KEYS,
   ...TAGS_ROUTE_KEYS,
