@@ -98,6 +98,11 @@
   --stage: #171a13;
   --on-stage: var(--ink-contrast);
   --stage-veil: linear-gradient(to top, rgba(23, 26, 19, 0.78), rgba(23, 26, 19, 0));
+  /* Слои шкалы на сцене: оттенки --line (#e0dbd1) с прозрачностью, чтобы
+     дорожка читалась на любом кадре под вуалью, а загруженное отличалось
+     от пустого. Просмотренное — --terracotta. */
+  --stage-track: rgba(224, 219, 209, 0.35);
+  --stage-track-loaded: rgba(224, 219, 209, 0.7);
   --motion-fast: 160ms;
 
   /* Старые имена токенов — их ещё читают не переехавшие на новые компоненты
@@ -793,13 +798,15 @@ main[tabindex='-1']:focus {
   height: 120px;
   background: var(--stage-veil);
 }
-.xuanxue-player-controls button {
+.xuanxue-player-controls button,
+.xuanxue-player-scrub {
   pointer-events: auto;
 }
 .xuanxue-player-chrome[data-visible='false'] .xuanxue-player-controls {
   opacity: 0;
 }
-.xuanxue-player-chrome[data-visible='false'] .xuanxue-player-controls button {
+.xuanxue-player-chrome[data-visible='false'] .xuanxue-player-controls button,
+.xuanxue-player-chrome[data-visible='false'] .xuanxue-player-scrub {
   pointer-events: none;
 }
 .xuanxue-player-centre {
@@ -851,6 +858,72 @@ main[tabindex='-1']:focus {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+/* Шкала перемотки (video-player/ScrubBar.tsx): зона нажатия 44 px, дорожка
+   4 px, при касании и фокусе 6; touch-action: none только здесь, чтобы
+   прокрутка страницы пальцем по видео не ломалась. Фокус слайдера — то же
+   двойное кольцо, что у кнопок. */
+.xuanxue-player-scrub {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 44px;
+  cursor: pointer;
+  touch-action: none;
+  border-radius: 8px;
+}
+.xuanxue-player-scrub:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--on-stage);
+}
+.xuanxue-player-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--stage-track);
+}
+.xuanxue-player-scrub:hover .xuanxue-player-track,
+.xuanxue-player-scrub:focus-visible .xuanxue-player-track,
+.xuanxue-player-scrub[data-dragging='true'] .xuanxue-player-track {
+  height: 6px;
+}
+.xuanxue-player-loaded,
+.xuanxue-player-played {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.xuanxue-player-loaded {
+  background: var(--stage-track-loaded);
+}
+.xuanxue-player-played {
+  background: var(--terracotta);
+}
+.xuanxue-player-thumb {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--on-stage);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.xuanxue-player-bubble {
+  position: absolute;
+  bottom: 100%;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(23, 26, 19, 0.88);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 /* Единственная область для «Загружаем…» и «Интернет медленный»: пустая — не
    видна, но остаётся в дереве, чтобы скринридер объявил появившийся текст. */

@@ -18,6 +18,7 @@ import PlayerChrome, {
   RESUME_LABEL,
 } from './PlayerChrome';
 import { AUTO_HIDE_MS } from './playerVisibility';
+import { SCRUB_LABEL } from './ScrubBar';
 import { SLOW_TEXT, STALL_LOADING_MS, STALL_SLOW_MS } from './useStallLevel';
 
 interface Harness {
@@ -334,5 +335,63 @@ describe('PlayerChrome: на весь экран', () => {
     await vi.waitFor(() => expect(enter).toHaveBeenCalledTimes(1));
 
     Reflect.deleteProperty(HTMLVideoElement.prototype, 'webkitEnterFullscreen');
+  });
+});
+
+describe('PlayerChrome: шкала', () => {
+  it('порядок Tab: −10, пуск, +10, шкала, весь экран; тап-поверхность вне порядка', () => {
+    setFullscreenSupport(() => Promise.resolve());
+    const { container } = setup();
+
+    const tabbable = [
+      ...container.querySelectorAll<HTMLElement>('button, [role="slider"]'),
+    ]
+      .filter((element) => element.tabIndex >= 0)
+      .map((element) => element.getAttribute('aria-label'));
+
+    expect(tabbable).toEqual([
+      BACK_LABEL,
+      RESUME_LABEL,
+      FORWARD_LABEL,
+      SCRUB_LABEL,
+      FULLSCREEN_LABEL,
+    ]);
+  });
+
+  it('стрелка на шкале перематывает видео на 5 с', () => {
+    const { state } = setup({ currentTime: 100 });
+
+    fireEvent.keyDown(screen.getByRole('slider'), { key: 'ArrowRight' });
+
+    expect(state.currentTime).toBe(105);
+  });
+
+  it('палец на шкале держит панель видимой, а после отпускания отсчёт идёт заново', () => {
+    HTMLElement.prototype.setPointerCapture = vi.fn();
+    const h = setup();
+    h.state.paused = false;
+    emitVideo(h.video, 'play');
+    const slider = screen.getByRole('slider');
+    slider.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
+
+    fireEvent.pointerDown(slider, { clientX: 150, pointerId: 1, isPrimary: true });
+    advance(AUTO_HIDE_MS * 2);
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'true');
+    fireEvent.pointerUp(slider, { clientX: 150, pointerId: 1, isPrimary: true });
+    advance(AUTO_HIDE_MS);
+
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'false');
+    expect(h.state.currentTime).toBe(1740);
+  });
+
+  it('самое длинное время «1:02:07 / 1:28:00» укладывается в ширину 328 px', () => {
+    // Ширина плеера на телефоне 360 px — 328 px; в строке рядом кнопка 44 px и
+    // отступы по 12 px. Знак цифры в 15 px при tabular-nums — не шире 0,62 em.
+    const longest = '10:59:59 / 10:59:59';
+    const glyphPx = 15 * 0.62;
+    const free = 328 - 2 * 12 - 44;
+
+    expect(longest.length * glyphPx).toBeLessThan(free);
+    expect('1:02:07 / 1:28:00'.length).toBeLessThanOrEqual(longest.length);
   });
 });

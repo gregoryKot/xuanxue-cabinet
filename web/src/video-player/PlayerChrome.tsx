@@ -3,7 +3,7 @@
 // чанком (ChromeSlot.tsx); пока его нет или он упал, остаются нативные controls.
 // Тап по самому видео только показывает и прячет панель, паузу не ставит:
 // человек тянется к телефону издалека и промахивается.
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { LOADING_TEXT } from './PlayerPoster';
 import {
   FullscreenExitIcon,
@@ -15,6 +15,7 @@ import {
   SkipForwardIcon,
 } from './playerIcons';
 import { formatClock } from './playerTime';
+import { ScrubBar } from './ScrubBar';
 import { SKIP_SECONDS, usePlayerActions } from './usePlayerActions';
 import { useChromeVisibility } from './useChromeVisibility';
 import { useFullscreen } from './useFullscreen';
@@ -48,7 +49,8 @@ export default function PlayerChrome({
   const state = usePlayerState(videoRef);
   const actions = usePlayerActions(videoRef);
   const fullscreen = useFullscreen(containerRef, videoRef);
-  const visibility = useChromeVisibility(state.isPlaying, state.isWaiting);
+  const [isHolding, setHolding] = useState(false);
+  const visibility = useChromeVisibility(state.isPlaying, state.isWaiting, isHolding);
   const stall = useStallLevel(state.isWaiting);
   useEffect(() => {
     onReady(true);
@@ -111,6 +113,13 @@ export default function PlayerChrome({
           </button>
         </div>
         <div className="xuanxue-player-bottom">
+          <ScrubBar
+            currentTime={state.currentTime}
+            duration={state.duration}
+            bufferedEnd={state.bufferedEnd}
+            onSeek={actions.seekTo}
+            onHold={setHolding}
+          />
           <div className="xuanxue-player-row">
             <span className="xuanxue-player-clock">
               {formatClock(state.currentTime)} / {total}

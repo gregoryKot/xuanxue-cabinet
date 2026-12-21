@@ -29,6 +29,7 @@ interface ChromeVisibility {
 export function useChromeVisibility(
   isPlaying: boolean,
   isWaiting: boolean,
+  isHolding: boolean,
 ): ChromeVisibility {
   const [isAwake, setAwake] = useState(true);
   // Каждое касание перезапускает отсчёт, даже если панель уже «не спит».
@@ -55,7 +56,8 @@ export function useChromeVisibility(
   const isVisible = isChromeVisible({
     isPlaying,
     isWaiting,
-    hasFocus,
+    // Палец на шкале держит панель так же, как фокус клавиатуры.
+    hasFocus: hasFocus || isHolding,
     isHovered,
     isAwake,
   });
