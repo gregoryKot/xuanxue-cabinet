@@ -18,6 +18,7 @@ import {
   Put,
   Req,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { DateTime } from 'luxon';
 import type {
   LessonVideoDto,
@@ -32,6 +33,7 @@ import type { UserLean } from '../users/users.service';
 import { CompleteVideoUploadDto } from '../video-uploads/complete-video-upload.dto';
 import { OpenShareLinkDto } from './dto/open-share-link.dto';
 import { VideoPlaybackEventDto } from './dto/video-playback-event.dto';
+import { PLAY_EVENTS_THROTTLE } from './play-events-throttle';
 import { StartLessonVideoDto } from './dto/start-lesson-video.dto';
 import { LessonVideoPlaybackService } from './lesson-video-playback.service';
 import { LessonVideoShareService } from './lesson-video-share.service';
@@ -124,6 +126,7 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
   @Post(':id/play-events')
   @ApiRoute('POST /lesson-videos/:id/play-events')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle(PLAY_EVENTS_THROTTLE)
   recordPlayback(
     @Param('id') id: string,
     @Body() body: VideoPlaybackEventDto,

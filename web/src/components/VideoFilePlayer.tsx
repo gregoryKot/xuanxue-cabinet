@@ -96,6 +96,7 @@ export function VideoFilePlayer({
         src={src}
         aria-label={title}
         onPlay={playback.play}
+        onPause={playback.pause}
         onPlaying={handlePlaying}
         style={{
           ...baseStyle,

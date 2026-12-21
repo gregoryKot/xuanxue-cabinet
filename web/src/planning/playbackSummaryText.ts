@@ -39,6 +39,9 @@ export function formatPlaybackSummary(summary: LessonRecordingSummaryDto): strin
     if (lessonsPast === 0) return '';
     return `Записи, загруженные за ${period}, пока никто не запускал.`;
   }
+  if (plays === 0) {
+    return `Записи, загруженные за ${period}, ни разу не запустились: **${playFailures} ${pluralRu(playFailures, TIME_FORMS)}** видео не открылось.`;
+  }
   const failures =
     playFailures === 0
       ? ''

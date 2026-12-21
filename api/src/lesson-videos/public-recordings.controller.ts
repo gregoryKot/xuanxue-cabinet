@@ -27,6 +27,7 @@ import {
   setVideoRedirect,
   type RedirectResponseLike,
 } from '../common/video-redirect';
+import { PLAY_EVENTS_THROTTLE } from './play-events-throttle';
 import { VideoPlaybackEventDto } from './dto/video-playback-event.dto';
 import { LessonVideoPlaybackService } from './lesson-video-playback.service';
 import { PublicRecordingsService } from './public-recordings.service';
@@ -35,9 +36,6 @@ import { PublicRecordingsService } from './public-recordings.service';
 // client-errors и join/check. Просмотров с одного адреса в минуту нужно немного: плеер
 // шлёт запрос один раз на запуск.
 const VIEWS_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
-// Сообщения плеера (ADR-0205): запуск и сбой — два на просмотр, но за минуту с одного
-// адреса (общий вайфай класса, NAT) их может прийти больше, чем просмотров.
-const PLAY_EVENTS_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 
 // Адреса `:token/video` и `:token/video/poster` — под VideoFilePlayer (кадр
 // `${src}/poster`); литералами, чтобы их читал check-route-collisions.

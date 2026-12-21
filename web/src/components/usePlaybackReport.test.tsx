@@ -45,7 +45,7 @@ describe('createPlaybackReporter', () => {
     expect(sent).toEqual([{ kind: 'started', firstFrameMs: 0 }]);
   });
 
-  it('сбой — один раз; «Загрузить снова» после него меряет время заново', async () => {
+  it('сбой после «пуск» — один раз; «Загрузить снова» после него меряет время заново', async () => {
     const { sent, clock, reporter } = setup();
 
     reporter.play();
@@ -58,6 +58,39 @@ describe('createPlaybackReporter', () => {
     await flush();
 
     expect(sent).toEqual([{ kind: 'failed' }, { kind: 'started', firstFrameMs: 700 }]);
+  });
+
+  it('отказ без нажатия «пуск» и после первого кадра не отчитывается', async () => {
+    const { sent, reporter } = setup();
+
+    reporter.failed(); // предзагрузка метаданных сдалась сама
+    reporter.play();
+    reporter.playing();
+    reporter.pause();
+    reporter.play(); // пуск после старта отсчёт заново не начинает
+    reporter.failed(); // связь оборвалась посреди просмотра
+    await flush();
+
+    expect(sent).toEqual([{ kind: 'started', firstFrameMs: 0 }]);
+  });
+
+  it('пауза и фоновая вкладка во время ожидания в замер не входят', async () => {
+    const { sent, clock, reporter } = setup();
+
+    reporter.play(); // 1000
+    clock.now = 1500;
+    reporter.pause(); // 500 активных
+    clock.now = 301500;
+    reporter.play(); // пять минут паузы не считаем
+    clock.now = 302000;
+    reporter.hidden(); // ещё 500
+    clock.now = 600000;
+    reporter.visible();
+    clock.now = 600300;
+    reporter.playing(); // ещё 300
+    await flush();
+
+    expect(sent).toEqual([{ kind: 'started', firstFrameMs: 1300 }]);
   });
 
   it('отказ сети и синхронный сбой отправителя не всплывают необработанной ошибкой', async () => {
@@ -102,16 +135,34 @@ describe('usePlaybackReport', () => {
     result.current.play();
     rerender({ send: sendB, failure: null });
     nowMs = 400;
-    result.current.playing();
     rerender({ send: sendB, failure: 'network' });
     rerender({ send: sendB, failure: 'network' });
     await flush();
 
     expect(sendA).not.toHaveBeenCalled();
-    expect(sendB.mock.calls).toEqual([
-      [{ kind: 'started', firstFrameMs: 300 }],
-      [{ kind: 'failed' }],
-    ]);
+    expect(sendB.mock.calls).toEqual([[{ kind: 'failed' }]]);
+  });
+
+  it('уход вкладки в фон и возврат останавливают и продолжают отсчёт', async () => {
+    let nowMs = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => nowMs);
+    const send = vi.fn(() => Promise.resolve());
+    const { result } = renderHook(() => usePlaybackReport(send, null));
+    const setHidden = (value: boolean): void => {
+      Object.defineProperty(document, 'hidden', { value, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    };
+
+    result.current.play();
+    nowMs = 200;
+    setHidden(true);
+    nowMs = 9000;
+    setHidden(false);
+    nowMs = 9100;
+    result.current.playing();
+    await flush();
+
+    expect(send).toHaveBeenCalledWith({ kind: 'started', firstFrameMs: 300 });
   });
 
   it('без отправителя ничего не отправляется и ничего не падает', async () => {
@@ -146,7 +197,7 @@ describe('VideoFilePlayer — отчёты о воспроизведении', (
     });
   });
 
-  it('формат не открывается — один отчёт «не открылось»', async () => {
+  it('формат не открывается после «пуск» — один отчёт «не открылось»', async () => {
     const send = vi.fn(() => Promise.resolve());
     const { container } = render(
       <VideoFilePlayer src="/api/x" size="full" reportPlayback={send} />,
@@ -156,10 +207,28 @@ describe('VideoFilePlayer — отчёты о воспроизведении', (
     Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true });
     video.load = vi.fn();
 
+    fireEvent.play(video);
     fireEvent.error(video);
     fireEvent.error(video);
     await flush();
 
     expect(send.mock.calls).toEqual([[{ kind: 'failed' }]]);
+  });
+
+  it('пауза уходит в замер времени', async () => {
+    const send = vi.fn(() => Promise.resolve());
+    const { container } = render(
+      <VideoFilePlayer src="/api/x" size="full" reportPlayback={send} />,
+    );
+    const video = container.querySelector('video');
+    if (!video) throw new Error('нет video');
+
+    fireEvent.play(video);
+    fireEvent.pause(video);
+    fireEvent.play(video);
+    fireEvent.playing(video);
+    await flush();
+
+    expect(send).toHaveBeenCalledTimes(1);
   });
 });
