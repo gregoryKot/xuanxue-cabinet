@@ -1,5 +1,6 @@
 import { renderHook } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { stubVideo } from '../test-support/fakeVideoElement';
 import { clampSeek, usePlayerActions } from './usePlayerActions';
 
 describe('clampSeek', () => {
@@ -26,5 +27,20 @@ describe('usePlayerActions без элемента', () => {
       result.current.seekBy(10);
       result.current.togglePlay();
     }).not.toThrow();
+  });
+});
+
+describe('usePlayerActions: отказ play()', () => {
+  it('молчит: обрыв или перезагрузка не роняют страницу', async () => {
+    const video = document.createElement('video');
+    stubVideo(video);
+    const play = vi.fn(() => Promise.reject(new Error('AbortError')));
+    video.play = play;
+    const { result } = renderHook(() => usePlayerActions({ current: video }));
+
+    result.current.togglePlay();
+    await Promise.resolve();
+
+    expect(play).toHaveBeenCalledTimes(1);
   });
 });

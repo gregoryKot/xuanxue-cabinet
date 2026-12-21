@@ -393,6 +393,25 @@ describe('PlayerChrome: на весь экран', () => {
     Reflect.deleteProperty(document, 'fullscreenElement');
   });
 
+  it('отказ выхода из полного экрана молчит', async () => {
+    setFullscreenSupport(() => Promise.resolve());
+    const { container } = setup();
+    Object.defineProperty(document, 'fullscreenElement', {
+      configurable: true,
+      get: () => container,
+    });
+    const exit = vi.fn(() => Promise.reject(new Error('уже вышли')));
+    document.exitFullscreen = exit;
+    vi.useRealTimers();
+
+    fireEvent.click(screen.getByRole('button', { name: FULLSCREEN_LABEL }));
+    // Отказ проглочен: иначе тест упал бы на необработанном отклонении.
+    await vi.waitFor(() => expect(exit).toHaveBeenCalledTimes(1));
+    await Promise.resolve();
+
+    Reflect.deleteProperty(document, 'fullscreenElement');
+  });
+
   it('iPhone: у контейнера нет requestFullscreen — системный плеер видео', () => {
     const enter = vi.fn();
     Object.defineProperty(HTMLVideoElement.prototype, 'webkitEnterFullscreen', {

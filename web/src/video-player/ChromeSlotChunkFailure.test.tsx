@@ -4,7 +4,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { reportClientError } from '../errors/reportClientError';
-import { ChromeSlot } from './ChromeSlot';
+import { ChromeSlot, preloadChrome } from './ChromeSlot';
 
 vi.mock('./PlayerChrome', () => {
   throw new Error('Failed to fetch dynamically imported module');
@@ -29,6 +29,13 @@ describe('чанк со своими кнопками не загрузился'
 
     expect(container).toBeEmptyDOMElement();
     expect(onReady).not.toHaveBeenCalled();
+    expect(reportClientError).not.toHaveBeenCalled();
+  });
+
+  it('предзагрузка с тем же сбоем молчит', async () => {
+    preloadChrome();
+    await Promise.resolve();
+
     expect(reportClientError).not.toHaveBeenCalled();
   });
 });
