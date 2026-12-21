@@ -9,6 +9,7 @@ import { lessonVideoSrc } from '../api/examVideoPaths';
 import { textLinkStyle } from '../components/screenLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { VideoFilePlayer } from '../components/VideoFilePlayer';
+import { RecordingShareLink } from './RecordingShareLink';
 
 const DEFAULT_LABEL = 'Запись';
 const LINK_LABEL = 'Открыть по ссылке';
@@ -28,7 +29,20 @@ function recordingLabel(recording: RecordingDto): string {
   return recording.title || DEFAULT_LABEL;
 }
 
-function RecordingItem({ recording }: { recording: RecordingDto }) {
+interface RecordingListProps {
+  recordings: RecordingDto[];
+  /** Нужен для ссылки без входа (ADR-0204): её открывают на паре «видео + занятие».
+   * Нет занятия — блока ссылки нет. */
+  lessonId?: string;
+}
+
+function RecordingItem({
+  recording,
+  lessonId,
+}: {
+  recording: RecordingDto;
+  lessonId?: string;
+}) {
   const label = recordingLabel(recording);
   const { url, videoId } = recording;
 
@@ -40,6 +54,7 @@ function RecordingItem({ recording }: { recording: RecordingDto }) {
           <div style={playerWrapStyle}>
             <VideoFilePlayer src={lessonVideoSrc(videoId)} title={label} size="full" />
           </div>
+          {lessonId && <RecordingShareLink videoId={videoId} lessonId={lessonId} />}
         </>
       ) : null}
       {url ? (
@@ -56,12 +71,12 @@ function RecordingItem({ recording }: { recording: RecordingDto }) {
   );
 }
 
-export function RecordingList({ recordings }: { recordings: RecordingDto[] }) {
+export function RecordingList({ recordings, lessonId }: RecordingListProps) {
   if (recordings.length === 0) return null;
   return (
     <ul style={listStyle}>
       {recordings.map((recording) => (
-        <RecordingItem key={recording.id} recording={recording} />
+        <RecordingItem key={recording.id} recording={recording} lessonId={lessonId} />
       ))}
     </ul>
   );

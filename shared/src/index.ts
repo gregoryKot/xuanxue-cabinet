@@ -56,6 +56,7 @@ export type { TemplateKind } from './default-templates';
 export { TEMPLATE_KINDS, DEFAULT_TEMPLATES } from './default-templates';
 export { formatDurationRu } from './format-duration';
 export { type PluralForms, formatDaysRu, formatYearsRu, pluralRu } from './plural-ru';
+export { formatShareViews } from './share-views';
 export {
   type BulkDeleteFailure,
   type BulkDeleteInput,
@@ -480,6 +481,7 @@ export {
   PUBLIC_RECORDING_PATH_PREFIX,
   PUBLIC_RECORDING_TOKEN_BYTES,
   PUBLIC_RECORDING_TOKEN_PATTERN,
+  publicRecordingPath,
   publicRecordingVideoSrc,
 } from './public-recordings';
 export type {

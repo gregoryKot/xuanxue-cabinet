@@ -55,6 +55,11 @@ export const PUBLIC_RECORDING_BAD_ADDRESS_MESSAGE =
  * маске токена в логах api. */
 export const PUBLIC_RECORDING_PATH_PREFIX = '/r';
 
+/** Путь страницы записи без origin сайта: `/r/<токен>`. */
+export function publicRecordingPath(token: string): string {
+  return `${PUBLIC_RECORDING_PATH_PREFIX}/${token}`;
+}
+
 /** Адрес файла записи для `<video src>`: сервер отвечает 302 на подписанную ссылку R2
  * (ADR-0204). Кадр-превью — `<этот адрес>/poster`, как у остальных видео кабинета. */
 export function publicRecordingVideoSrc(token: string): string {

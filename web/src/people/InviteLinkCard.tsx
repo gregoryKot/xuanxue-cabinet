@@ -13,6 +13,7 @@
 // способ раздать ссылку, которого макет просто не касался.
 import { useState, type CSSProperties } from 'react';
 import { Button } from '../components/Button';
+import { CopyButton } from '../components/CopyButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { LoadErrorBanner } from '../components/LoadErrorBanner';
 import { Skeleton } from '../components/Skeleton';
@@ -22,8 +23,6 @@ import { useInviteLink } from './useInviteLink';
 
 const EXPLANATION = 'Отправьте ссылку ученику или опубликуйте в канале.';
 const CREATE_LABEL = 'Создать ссылку';
-const COPY_LABEL = 'Скопировать';
-const COPIED_LABEL = 'Скопировано';
 const UPDATE_LABEL = 'Обновить';
 const ROTATE_CONFIRM_TITLE = 'Обновить ссылку?';
 const ROTATE_CONFIRM_MESSAGE = 'Прежняя ссылка перестанет работать. Обновить?';
@@ -106,9 +105,11 @@ export function InviteLinkCard() {
 
         {!error && link?.url && (
           <div style={buttonsRowStyle}>
-            <Button onClick={() => void siteCopy.copy(link.url ?? '')}>
-              {siteCopy.copied ? COPIED_LABEL : COPY_LABEL}
-            </Button>
+            <CopyButton
+              copied={siteCopy.copied}
+              onCopy={() => siteCopy.copy(link.url ?? '')}
+              variant="primary"
+            />
             <Button
               variant="secondary"
               pending={rotating}

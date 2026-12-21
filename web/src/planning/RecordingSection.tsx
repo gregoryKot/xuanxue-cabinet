@@ -43,7 +43,7 @@ export function RecordingSection({ lessonId, recordings, onAdd }: RecordingSecti
     <section style={rowStyle}>
       <h3 style={{ margin: 0, fontSize: 15 }}>Запись</h3>
 
-      <RecordingList recordings={recordings} />
+      <RecordingList recordings={recordings} lessonId={lessonId} />
 
       <p style={hintStyle}>
         <RichText text={FILE_HINT} />
