@@ -20,12 +20,15 @@ export function usePlayerPrefs() {
 }
 
 /** Ставит сохранённую скорость на `<video>` и отдаёт, зеркалить ли кадр.
+ * Зеркало только при своих кнопках: пока их нет, у `<video>` включены нативные
+ * controls, и `scaleX(-1)` отразил бы и их (шкала справа налево, зеркальное время).
  * `video.load()` автопочинки (useVideoRecovery) сбрасывает `playbackRate` к
  * `defaultPlaybackRate`, поэтому задаём обе величины и повторяем на `loadstart`
  * и `loadedmetadata` для браузеров, которые сбрасывают позже. */
 export function useAppliedPrefs(
   videoRef: RefObject<HTMLVideoElement | null>,
   isEnabled: boolean,
+  isChromeReady: boolean,
 ): { isMirrored: boolean } {
   const { rate, isMirrored } = usePlayerPrefs();
   useEffect(() => {
@@ -43,5 +46,5 @@ export function useAppliedPrefs(
       video.removeEventListener('loadedmetadata', apply);
     };
   }, [videoRef, isEnabled, rate]);
-  return { isMirrored: isEnabled && isMirrored };
+  return { isMirrored: isEnabled && isChromeReady && isMirrored };
 }

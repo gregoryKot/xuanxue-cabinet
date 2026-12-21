@@ -793,16 +793,31 @@ main[tabindex='-1']:focus {
   color: var(--on-stage);
   box-shadow: 0 0 0 2px var(--on-stage);
 }
-.xuanxue-player-resume:focus-visible,
+/* Фокус — светлая обводка с тёмной прослойкой между ней и кнопкой, как у
+   «Смотреть»: на светлом кадре одна светлая обводка сливается с картинкой. */
+.xuanxue-player-resume:focus-visible {
+  outline: 3px solid var(--on-stage);
+  outline-offset: 6px;
+  box-shadow:
+    0 0 0 3px var(--on-stage),
+    0 0 0 6px var(--stage);
+}
 .xuanxue-player-restart:focus-visible {
   outline: 3px solid var(--on-stage);
   outline-offset: 5px;
+  box-shadow:
+    0 0 0 2px var(--on-stage),
+    0 0 0 5px var(--stage);
 }
 .xuanxue-player-choice[data-starting='true'] .xuanxue-player-restart {
   opacity: 0.5;
 }
+/* Блок из двух кнопок (112 px) стоит по центру кадра 185 px и занимает почти всю
+   высоту: плашка уходит под него, к нижнему краю, а не на верх главной кнопки. */
 .xuanxue-player-hint[data-pair='true'] {
-  top: 12px;
+  top: auto;
+  bottom: 4px;
+  padding-block: 4px;
 }
 @keyframes xuanxue-fade-in {
   to {

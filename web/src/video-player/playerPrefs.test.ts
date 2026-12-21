@@ -93,4 +93,23 @@ describe('updatePrefs', () => {
 
     expect(parsePrefs(readRawPrefs()).rate).toBe(1.25);
   });
+
+  it('хранилище не принимает запись, но читается — новое значение всё равно видно', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+
+    try {
+      updatePrefs({ rate: 0.75, isMirrored: true });
+      const prefs = parsePrefs(readRawPrefs());
+
+      expect(prefs.rate).toBe(0.75);
+      expect(prefs.isMirrored).toBe(true);
+    } finally {
+      vi.restoreAllMocks();
+      // удачная запись снимает копию в памяти, чтобы она не текла в другие тесты
+      updatePrefs(DEFAULT_PREFS);
+    }
+    expect(parsePrefs(readRawPrefs())).toEqual(DEFAULT_PREFS);
+  });
 });

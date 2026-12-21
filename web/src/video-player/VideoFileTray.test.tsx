@@ -1,6 +1,6 @@
 // Пульт под видео (ADR-0208, шаг 14): скорость и зеркало общие на устройство,
 // скорость переживает перезагрузку источника автопочинкой.
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { VideoFilePlayer } from '../components/VideoFilePlayer';
 import { parsePrefs, readRawPrefs, updatePrefs } from './playerPrefs';
@@ -53,13 +53,16 @@ describe('пульт под видео', () => {
     expect(video.playbackRate).toBe(1);
   });
 
-  it('второй плеер на странице сразу берёт скорость и зеркало, общие для устройства', () => {
+  it('второй плеер на странице сразу берёт скорость, а зеркало — вместе со своими кнопками', async () => {
     updatePrefs({ rate: 0.5, isMirrored: true });
 
     const { video } = setup();
-
     expect(video.playbackRate).toBe(0.5);
-    expect(video.style.transform).toBe('scaleX(-1)');
+
+    fireEvent.click(screen.getByRole('button', { name: PLAY_LABEL }));
+    fireEvent.playing(video);
+    await waitFor(() => expect(video.style.transform).toBe('scaleX(-1)'));
+    expect(video.controls).toBe(false);
   });
 
   it('автопочинка сбросила скорость — на loadstart и loadedmetadata она возвращается', () => {

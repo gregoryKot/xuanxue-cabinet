@@ -69,8 +69,8 @@ export function VideoFilePlayer({
     isEnabled: hasCover,
     start: cover.press,
   });
-  const { isMirrored } = useAppliedPrefs(videoRef, hasCover);
   const { isChromeReady, onChromeReady } = useChromeReady(hasCover);
+  const { isMirrored } = useAppliedPrefs(videoRef, hasCover, isChromeReady);
   const { failure, retry } = useVideoRecovery(videoRef, src);
   const playback = usePlaybackReport(reportPlayback, failure);
   useFailureNotice(failure, onFailure);

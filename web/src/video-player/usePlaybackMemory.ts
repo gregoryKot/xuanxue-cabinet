@@ -2,7 +2,7 @@
 // идёт раз в SAVE_INTERVAL_MS и сразу на паузе, в конце, при сворачивании
 // вкладки, закрытии страницы и уходе с экрана: iOS выгружает вкладку без
 // предупреждения, и последние минуты места иначе пропали бы.
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   SAVE_INTERVAL_MS,
   clearPlace,
@@ -23,19 +23,23 @@ interface PlaybackMemoryOptions {
 /** Перемотка до загрузки метаданных. Большинство браузеров держат её как место
  * старта; остальным помогает `loadedmetadata`. Если к тому времени место уже
  * не нулевое, его выставила автопочинка (useVideoRecovery) — её не перебиваем. */
-function seekBeforeLoad(video: HTMLVideoElement, position: number): void {
+function setPositionSafely(video: HTMLVideoElement, position: number): void {
   try {
     video.currentTime = position;
   } catch {
     // старые браузеры бросают до метаданных — тогда сработает слушатель ниже
   }
-  video.addEventListener(
-    'loadedmetadata',
-    () => {
-      if (video.currentTime === 0) video.currentTime = position;
-    },
-    { once: true },
-  );
+}
+
+/** Возвращает отмену слушателя: «С начала» после несостоявшегося «Продолжить»
+ * не должно снова перематывать на старое место. */
+function seekBeforeLoad(video: HTMLVideoElement, position: number): () => void {
+  setPositionSafely(video, position);
+  const onLoaded = () => {
+    if (video.currentTime === 0) video.currentTime = position;
+  };
+  video.addEventListener('loadedmetadata', onLoaded, { once: true });
+  return () => video.removeEventListener('loadedmetadata', onLoaded);
 }
 
 export function usePlaybackMemory({
@@ -51,6 +55,7 @@ export function usePlaybackMemory({
   }));
   // Другое видео в том же компоненте — своё место (состояние от пропсов).
   if (stored.key !== key) setStored({ key, place: isEnabled ? readPlace(key) : null });
+  const cancelSeekRef = useRef<(() => void) | null>(null);
   const resumeAt = stored.key === key ? stored.place : null;
 
   useEffect(() => {
@@ -88,11 +93,18 @@ export function usePlaybackMemory({
 
   function resume(): void {
     const video = videoRef.current;
-    if (video && resumeAt !== null) seekBeforeLoad(video, resumeAt);
+    cancelSeekRef.current?.();
+    if (video && resumeAt !== null) {
+      cancelSeekRef.current = seekBeforeLoad(video, resumeAt);
+    }
     start();
   }
 
   function restart(): void {
+    cancelSeekRef.current?.();
+    cancelSeekRef.current = null;
+    const video = videoRef.current;
+    if (video) setPositionSafely(video, 0);
     clearPlace(key);
     setStored({ key, place: null });
     start();

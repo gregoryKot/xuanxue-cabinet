@@ -53,12 +53,15 @@ export function parsePrefs(raw: string | null): PlayerPrefs {
   };
 }
 
-// Запасная копия на случай, когда localStorage бросает: настройка держится до
-// перезагрузки страницы, а не пропадает с первого нажатия.
+// Запасная копия на случай, когда localStorage не принимает запись (переполнен,
+// старый приватный режим Safari: `getItem` при этом работает и вернул бы прежнее
+// значение): настройка держится до перезагрузки страницы, а не пропадает с
+// первого нажатия. Пока запись удаётся, копии нет.
 let fallbackRaw: string | null = null;
 const listeners = new Set<() => void>();
 
 export function readRawPrefs(): string | null {
+  if (fallbackRaw !== null) return fallbackRaw;
   try {
     return localStorage.getItem(STORAGE_KEY);
   } catch {
@@ -68,11 +71,12 @@ export function readRawPrefs(): string | null {
 
 export function updatePrefs(patch: Partial<PlayerPrefs>): void {
   const raw = JSON.stringify({ ...parsePrefs(readRawPrefs()), ...patch });
-  fallbackRaw = raw;
   try {
     localStorage.setItem(STORAGE_KEY, raw);
+    fallbackRaw = null;
   } catch {
     // переполнено или недоступно — остаётся копия в памяти
+    fallbackRaw = raw;
   }
   listeners.forEach((listener) => listener());
 }

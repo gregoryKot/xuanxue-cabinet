@@ -92,6 +92,36 @@ describe('кадр с запомненным местом', () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 
+  it('«С начала» после несостоявшегося «Продолжить» не возвращает старое место', () => {
+    savePlace(KEY, RESUME_AT, 1);
+    const { video, state } = setup();
+    fireEvent.click(screen.getByRole('button', { name: RESUME_LABEL }));
+    expect(state.currentTime).toBe(RESUME_AT);
+    // запуск не состоялся: кадр с двумя кнопками вернулся
+    fireEvent(video, new Event('loadeddata'));
+
+    fireEvent.click(screen.getByRole('button', { name: 'С начала' }));
+    expect(state.currentTime).toBe(0);
+    fireEvent(video, new Event('loadedmetadata'));
+
+    expect(state.currentTime).toBe(0);
+  });
+
+  it('фокус с «С начала» уходит на видео, как и с «Продолжить»', () => {
+    for (const name of ['С начала', RESUME_LABEL]) {
+      savePlace(KEY, RESUME_AT, 1);
+      const { video, unmount } = setup();
+      const button = screen.getByRole('button', { name });
+      button.focus();
+
+      fireEvent.click(button);
+      fireEvent.playing(video);
+
+      expect(document.activeElement).toBe(video);
+      unmount();
+    }
+  });
+
   it('при запуске обе кнопки на месте, повторные нажатия не дублируют запуск', () => {
     savePlace(KEY, RESUME_AT, 1);
     const { play } = setup();
