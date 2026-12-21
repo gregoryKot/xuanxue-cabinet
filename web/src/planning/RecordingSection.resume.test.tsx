@@ -147,6 +147,22 @@ describe('RecordingSection — загрузка остановилась', () =>
 
     expect(await screen.findByLabelText('Выбрать файл записи')).toBeInTheDocument();
     expect(callsOf('DELETE')).toHaveLength(1);
+    expect(screen.queryByText(/Загрузка записи остановилась на/)).not.toBeInTheDocument();
+  });
+
+  it('после «Убрать загрузку» список не перечитывается (ADR-0087)', async () => {
+    // Сервер «забыл» удалить: если бы список перечитывался, карточка вернулась бы.
+    serverRoutes([PENDING], { 'DELETE /recording-uploads/u1': undefined });
+    const { user } = renderSection();
+    await screen.findByText(/Загрузка записи остановилась на/);
+    const isListGet = ([path, init]: (typeof mockedApiFetch.mock.calls)[number]) =>
+      path.startsWith('/recording-uploads?') && !init?.method;
+    const getsBefore = mockedApiFetch.mock.calls.filter(isListGet).length;
+
+    await user.click(screen.getByRole('button', { name: 'Убрать загрузку' }));
+
+    expect(await screen.findByLabelText('Выбрать файл записи')).toBeInTheDocument();
+    expect(mockedApiFetch.mock.calls.filter(isListGet)).toHaveLength(getsBefore);
   });
 
   it('сбой «Убрать загрузку» — понятный текст; 404 (уже убрана) — без шума', async () => {
@@ -160,6 +176,7 @@ describe('RecordingSection — загрузка остановилась', () =>
     expect(
       await screen.findByText('Не удалось убрать загрузку. Попробуйте ещё раз.'),
     ).toBeInTheDocument();
+    expect(screen.getByText(/Загрузка записи остановилась на/)).toBeInTheDocument();
 
     serverRoutes([PENDING], {
       'DELETE /recording-uploads/u1': new ApiError('Нет.', 404, 'not_found'),
@@ -170,6 +187,7 @@ describe('RecordingSection — загрузка остановилась', () =>
         screen.queryByText('Не удалось убрать загрузку. Попробуйте ещё раз.'),
       ).not.toBeInTheDocument(),
     );
+    expect(await screen.findByLabelText('Выбрать файл записи')).toBeInTheDocument();
   });
 
   it('загрузку ведёт другая вкладка — только текст, без кнопок, которые её сломают', async () => {

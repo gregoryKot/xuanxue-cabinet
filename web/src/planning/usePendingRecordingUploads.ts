@@ -15,7 +15,7 @@ const REMOVE_ERROR_MESSAGE = 'Не удалось убрать загрузку.
 const NOT_FOUND_STATUS = 404;
 
 export function usePendingRecordingUploads(lessonId: string) {
-  const { data, reload } = useAbortableFetch(
+  const { data, reload, applyData } = useAbortableFetch(
     (signal) => apiRoute('GET /recording-uploads', { query: { lessonId }, signal }),
     LOAD_ERROR_MESSAGE,
   );
@@ -62,13 +62,17 @@ export function usePendingRecordingUploads(lessonId: string) {
       try {
         await apiRoute('DELETE /recording-uploads/:videoId', { params: { videoId } });
       } catch (err) {
-        // 404: загрузку уже убрали или она успела собраться — списку всё равно нужен свежий вид.
+        // 404: загрузку уже убрали или она успела собраться — из списка она всё равно уходит.
         const isGone = err instanceof ApiError && err.status === NOT_FOUND_STATUS;
-        if (!isGone) setRemoveError(REMOVE_ERROR_MESSAGE);
+        if (!isGone) {
+          setRemoveError(REMOVE_ERROR_MESSAGE);
+          return;
+        }
       }
-      await reload();
+      // ADR-0087: убранную загрузку вычёркиваем локально, второй GET списка не нужен.
+      applyData((prev) => prev?.filter((item) => item.id !== videoId) ?? prev);
     },
-    [reload],
+    [applyData],
   );
 
   return {
