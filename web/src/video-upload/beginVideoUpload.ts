@@ -7,6 +7,7 @@ import type { VideoCodec } from '@xuanxue/shared';
 import type { Dispatch, SetStateAction } from 'react';
 import { captureVideoPoster } from './captureVideoPoster';
 import { checkVideoFileSize } from './videoUploadParts';
+import { UploadEtaEstimator } from './uploadEta';
 import { runVideoUpload } from './videoUploadRunner';
 import { IDLE_VIDEO_UPLOAD_STATE, type VideoUploadState } from './videoUploadState';
 import type { VideoUploadTransport } from './videoUploadTypes';
@@ -25,12 +26,16 @@ export interface BeginVideoUploadParams<TResult extends object> {
   /** Потолок размера и текст отказа у каждого вида видео свой. */
   maxBytes: number;
   tooLargeMessage: string;
+  /** Часы для оценки времени; подмена в тестах (CLAUDE.md «Детерминизм»). */
+  nowMs?: () => number;
 }
 
 export function beginVideoUpload<TResult extends object>(
   params: BeginVideoUploadParams<TResult>,
 ): void {
   const { prepared, setState, maxBytes, tooLargeMessage } = params;
+  const nowMs = params.nowMs ?? Date.now;
+  const eta = new UploadEtaEstimator();
   const sizeError = checkVideoFileSize(prepared.size, maxBytes, tooLargeMessage);
   if (sizeError) {
     setState({
@@ -53,9 +58,17 @@ export function beginVideoUpload<TResult extends object>(
     signal: params.signal,
     isCancelled: params.isCancelled,
     onProgress: (progress) => {
+      const confirmedBytes = Math.min(
+        progress.sentParts * progress.partBytes,
+        prepared.size,
+      );
+      const sentBytes = confirmedBytes + progress.inFlightBytes;
+      eta.add(nowMs(), sentBytes);
       setState({
         ...IDLE_VIDEO_UPLOAD_STATE,
         ...progress,
+        confirmedBytes,
+        etaSeconds: eta.secondsLeft(prepared.size - sentBytes),
         phase: 'uploading',
         totalBytes: prepared.size,
       });

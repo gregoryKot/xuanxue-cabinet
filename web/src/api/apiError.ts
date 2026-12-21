@@ -45,7 +45,21 @@ function parseRetryAfter(header: string | null): number | undefined {
 /** Конверт ошибки бэкенда (тип общий с api через shared); поля могут отсутствовать у прокси/CDN. */
 export type ErrorEnvelope = Partial<ApiErrorBody>;
 
-export const UNKNOWN_ERROR_MESSAGE = 'Сервер не ответил. Попробуйте ещё раз.';
+const UNKNOWN_ERROR_MESSAGE = 'Сервер не ответил. Попробуйте ещё раз.';
+
+// Текст по docs/VOICE.md. Отдельно от NETWORK_ERROR_MESSAGE: вызывающий код
+// (useAbortableFetch и т.п.) различает «сети нет» и «сервер не отвечает»,
+// хотя оба приходят как ApiError со status 0 и code 'network'. Живут здесь, а
+// не в http.ts, чтобы uploadBlob.ts не зависел от http.ts (цикл импортов);
+// http.ts реэкспортирует их — остальной код берёт обе строки оттуда.
+export const TIMEOUT_ERROR_MESSAGE =
+  'Сервер долго не отвечает. Проверьте интернет и попробуйте ещё раз.';
+
+// Экспортирован: тот же текст нужен экранам, которые сами ловят сетевой сбой
+// вне apiFetch (LoginScreen, RequireAuth, экран входа по email) — общий
+// модуль вместо третьего литерала (CLAUDE.md «Без магических чисел и строк»).
+export const NETWORK_ERROR_MESSAGE =
+  'Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.';
 const UNAUTHORIZED_STATUS = 401;
 
 // Сессия протухла/отозвана посреди работы (не только при первой загрузке) —
@@ -62,7 +76,7 @@ export function setUnauthorizedListener(listener: UnauthorizedListener | null): 
 
 /** Строит `ApiError` из конверта и будит `unauthorizedListener` на 401 —
  * хвост apiFetch после разбора не-2xx ответа. */
-export function errorFromEnvelope(
+function errorFromEnvelope(
   envelope: ErrorEnvelope,
   responseStatus: number,
   retryAfterHeader: string | null = null,
@@ -77,4 +91,27 @@ export function errorFromEnvelope(
     envelope.requestId,
     parseRetryAfter(retryAfterHeader),
   );
+}
+
+/** Разбор не-2xx ответа в `ApiError`, общий для fetch и XHR (http.ts,
+ * fetchBlob.ts, uploadBlob.ts): тело не разобралось в конверт (`null`) —
+ * «Сервер не ответил» с кодом `unknown`, без побудки 401-слушателя. */
+export function failureFromEnvelope(
+  envelope: ErrorEnvelope | null,
+  status: number,
+  retryAfterHeader: string | null = null,
+): ApiError {
+  if (envelope === null || typeof envelope !== 'object') {
+    return new ApiError(UNKNOWN_ERROR_MESSAGE, status, 'unknown');
+  }
+  return errorFromEnvelope(envelope, status, retryAfterHeader);
+}
+
+/** Тело ответа как конверт; не JSON — `null` (как отказ `response.json()`). */
+export function parseEnvelope(text: string): ErrorEnvelope | null {
+  try {
+    return JSON.parse(text) as ErrorEnvelope | null;
+  } catch {
+    return null;
+  }
 }

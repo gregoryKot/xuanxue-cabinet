@@ -4,12 +4,7 @@
 // сюда. Те же правила, что у apiFetch, — свой таймер и отмена вызывающего,
 // ошибка сервера в `ApiError` (по статусу видно «нет доступа»).
 import { combineAbortSignals } from './abortSignals';
-import {
-  errorFromEnvelope,
-  UNKNOWN_ERROR_MESSAGE,
-  type ErrorEnvelope,
-  ApiError,
-} from './apiError';
+import { ApiError, failureFromEnvelope, type ErrorEnvelope } from './apiError';
 import { NETWORK_ERROR_MESSAGE, TIMEOUT_ERROR_MESSAGE } from './http';
 
 export interface FetchBlobOptions {
@@ -20,12 +15,11 @@ export interface FetchBlobOptions {
 }
 
 async function failureFrom(response: Response): Promise<ApiError> {
-  try {
-    const envelope = (await response.json()) as ErrorEnvelope;
-    return errorFromEnvelope(envelope, response.status);
-  } catch {
-    return new ApiError(UNKNOWN_ERROR_MESSAGE, response.status, 'unknown');
-  }
+  const envelope = await response.json().then(
+    (parsed: ErrorEnvelope) => parsed,
+    () => null,
+  );
+  return failureFromEnvelope(envelope, response.status);
 }
 
 /** `path` — полный адрес вместе с `/api` (например, `examVideoBytesSrc`). */

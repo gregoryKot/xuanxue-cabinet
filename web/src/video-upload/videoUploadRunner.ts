@@ -45,11 +45,15 @@ export interface RunVideoUploadParams<TResult extends object> {
   codec?: VideoCodec;
 }
 
-function toProgress(session: VideoUploadSession): VideoUploadProgressUpdate {
+function toProgress(
+  session: VideoUploadSession,
+  inFlightBytes = 0,
+): VideoUploadProgressUpdate {
   return {
     sentParts: session.receivedParts.length,
     partCount: session.partCount,
     partBytes: session.partBytes,
+    inFlightBytes,
   };
 }
 
@@ -85,6 +89,10 @@ export async function runVideoUpload<TResult extends object>(
       transport.uploadPart(current.id, partNumber, blob, {
         signal,
         timeoutMs: VIDEO_PART_TIMEOUT_MS,
+        // Процент идёт по байтам, а не по частям (uploadProgressText.ts).
+        onUploadProgress: (loaded) => {
+          if (!isCancelled()) onProgress(toProgress(current, loaded));
+        },
       }),
     );
     if (!updated || isCancelled()) return;

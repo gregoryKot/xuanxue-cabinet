@@ -37,6 +37,9 @@ export type ApiRouteInit<K extends ApiRouteKey> = RouteAddress<K> &
     signal?: AbortSignal;
     keepalive?: boolean;
     timeoutMs?: number;
+    /** Прогресс отправки тела `Blob` (часть видео): запрос идёт через XHR
+     * (uploadBlob.ts), остальное — как у любого маршрута. */
+    onUploadProgress?: (loadedBytes: number) => void;
   };
 
 /** Аргумент необязателен, только когда в нём нечего требовать (нет `:id`,

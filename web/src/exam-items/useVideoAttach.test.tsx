@@ -62,6 +62,7 @@ function uploadIn(
     partCount: 4,
     totalBytes: 32,
     partBytes: 8,
+    confirmedBytes: 8,
     ...overrides,
   };
 }

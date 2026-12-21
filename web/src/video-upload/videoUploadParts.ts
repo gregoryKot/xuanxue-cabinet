@@ -49,12 +49,3 @@ export function nextMissingVideoPart(
   }
   return null;
 }
-
-/** Доля 0..1 для полосы прогресса — по числу частей, не по байтам: часть
- * либо принята сервером целиком, либо нет, промежуточного «долетает» у
- * сырого PUT без XHR-события прогресса не различить, а дробить полосу по
- * ещё не отправленной части незачем (CLAUDE.md «Без магических чисел»). */
-export function videoUploadProgress(receivedCount: number, partCount: number): number {
-  if (partCount <= 0) return 0;
-  return Math.min(1, Math.max(0, receivedCount / partCount));
-}

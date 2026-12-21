@@ -8,12 +8,17 @@ type VideoUploadPhase =
 
 export interface VideoUploadState {
   phase: VideoUploadPhase;
-  /** Число частей, уже принятых сервером — не байт: сырой `PUT` без XHR не
-   * даёт промежуточного прогресса внутри одной части (videoUploadParts.ts). */
+  /** Число частей, уже принятых сервером. */
   sentParts: number;
   partCount: number;
   totalBytes: number;
   partBytes: number;
+  /** Байты принятых частей и байты части, которая уходит сейчас (XHR-прогресс,
+   * api/uploadBlob.ts): процент считается по ним, а не по числу частей. */
+  confirmedBytes: number;
+  inFlightBytes: number;
+  /** Оценка «осталось, секунд» (uploadEta.ts); `null` — оценки пока нет. */
+  etaSeconds: number | null;
   /** Только `phase: 'compressing'` — доля готовности сжатия 0..1 (ADR-0165). */
   compressProgress: number;
   /** Только `phase: 'compressing'` — показывать ли «Отправить без сжатия». Кнопки
@@ -31,6 +36,9 @@ export const IDLE_VIDEO_UPLOAD_STATE: VideoUploadState = {
   partCount: 0,
   totalBytes: 0,
   partBytes: 0,
+  confirmedBytes: 0,
+  inFlightBytes: 0,
+  etaSeconds: null,
   compressProgress: 0,
   canSkipCompression: false,
   error: null,

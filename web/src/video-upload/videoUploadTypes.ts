@@ -19,10 +19,13 @@ export interface VideoUploadSession {
 }
 
 /** Что загрузчик передаёт в каждый сетевой вызов транспорта: отмену и,
- * для частей, свой таймаут (videoUploadRunner.ts). */
+ * для частей, свой таймаут и колбэк прогресса отправки (videoUploadRunner.ts). */
 interface VideoUploadRequest {
   signal: AbortSignal;
   timeoutMs?: number;
+  /** Сколько байт части уже отдано в сеть; транспорт передаёт его маршруту
+   * как есть (`...request`), дальше — api/uploadBlob.ts. */
+  onUploadProgress?: (loadedBytes: number) => void;
 }
 
 export interface VideoUploadTransport<TResult extends object> {
@@ -49,10 +52,12 @@ export interface VideoUploadTransport<TResult extends object> {
   ) => Promise<TResult>;
 }
 
-/** Сколько частей принято из скольких — по числу частей, не байт: сырой
- * `PUT` без XHR не даёт промежуточного прогресса внутри части. */
+/** Сколько частей принято и сколько байт текущей части уже ушло в сеть: доля
+ * считается по байтам (uploadProgressText.ts), а не по частям в 8 МиБ. */
 export interface VideoUploadProgressUpdate {
   sentParts: number;
   partCount: number;
   partBytes: number;
+  /** Байты части, которая уходит прямо сейчас; 0 — между частями. */
+  inFlightBytes: number;
 }
