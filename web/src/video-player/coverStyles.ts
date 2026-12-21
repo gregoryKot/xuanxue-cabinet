@@ -12,3 +12,20 @@ export const coveredVideoStyle: CSSProperties = {
   inset: 0,
   height: '100%',
 };
+
+export const baseStyle: CSSProperties = {
+  display: 'block',
+  width: '100%',
+  maxWidth: '100%',
+  height: 'auto',
+  borderRadius: 'var(--radius-card)',
+  background: '#000',
+};
+
+// Обёртка нужна плашке (`position: absolute` ждёт родителя с `relative`).
+// Ширина 100% — как была у самого `<video>`: в колонке с `align-items:
+// flex-start` (exam-items/useVideoAttach.tsx) блок без неё сжался бы до
+// размера содержимого. У плитки ещё и высота: коробку задаёт класс в
+// index.css, обёртка обязана её заполнить, иначе `height: 100%` у видео
+// не от чего считать.
+export const wrapStyle: CSSProperties = { position: 'relative', width: '100%' };

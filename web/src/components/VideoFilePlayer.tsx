@@ -7,35 +7,24 @@
 // перезагружает элемент сам и возвращает секунду. Плашка нужна, когда три
 // попытки подряд не помогли или браузер не открывает формат: без неё человеку
 // осталась бы перезагрузка страницы.
-import { useRef, type CSSProperties } from 'react';
+import { useRef } from 'react';
 import type { PlaybackSender } from '../api/playbackReport';
 import { ChromeSlot } from '../video-player/ChromeSlot';
 import { PlayerPoster } from '../video-player/PlayerPoster';
-import { coveredVideoStyle, coveredWrapStyle } from '../video-player/coverStyles';
+import {
+  baseStyle,
+  coveredVideoStyle,
+  coveredWrapStyle,
+  wrapStyle,
+} from '../video-player/coverStyles';
 import { useChromeReady } from '../video-player/useChromeReady';
 import { useCoverStart } from '../video-player/useCoverStart';
+import { usePlaybackMemory } from '../video-player/usePlaybackMemory';
 import { VideoFailureOverlay } from './VideoFailureOverlay';
 import { VIDEO_MAX_HEIGHT, type VideoFileSize } from './videoFileSize';
 import { useFailureNotice } from './useFailureNotice';
 import { usePlaybackReport } from './usePlaybackReport';
 import { useVideoRecovery } from './useVideoRecovery';
-
-const baseStyle: CSSProperties = {
-  display: 'block',
-  width: '100%',
-  maxWidth: '100%',
-  height: 'auto',
-  borderRadius: 'var(--radius-card)',
-  background: '#000',
-};
-
-// Обёртка нужна плашке (`position: absolute` ждёт родителя с `relative`).
-// Ширина 100% — как была у самого `<video>`: в колонке с `align-items:
-// flex-start` (exam-items/useVideoAttach.tsx) блок без неё сжался бы до
-// размера содержимого. У плитки ещё и высота: коробку задаёт класс в
-// index.css, обёртка обязана её заполнить, иначе `height: 100%` у видео
-// не от чего считать.
-const wrapStyle: CSSProperties = { position: 'relative', width: '100%' };
 
 interface VideoFilePlayerProps {
   src: string;
@@ -80,6 +69,12 @@ export function VideoFilePlayer({
   const hasPlayedRef = useRef(false);
   const posterUrl = poster === undefined ? `${src}/poster` : poster;
   const cover = useCoverStart({ videoRef, isEnabled: hasCover, posterUrl });
+  const memory = usePlaybackMemory({
+    videoRef,
+    src,
+    isEnabled: hasCover,
+    start: cover.press,
+  });
   const { isChromeReady, onChromeReady } = useChromeReady(hasCover);
   const { failure, retry } = useVideoRecovery(videoRef, src);
   const playback = usePlaybackReport(reportPlayback, failure);
@@ -134,7 +129,10 @@ export function VideoFilePlayer({
           status={cover.status}
           posterUrl={cover.coverPoster}
           durationSeconds={durationSeconds}
+          resumeAt={memory.resumeAt}
           onPress={cover.press}
+          onResume={memory.resume}
+          onRestart={memory.restart}
           onPosterLoad={cover.onPosterLoad}
           onPosterError={cover.onPosterError}
         />
