@@ -13,7 +13,7 @@ export interface StartRecordingUploadInput extends StartLessonVideoInput {
   url?: string;
 }
 
-/** Незаконченная загрузка записи (ADR-0208): то, что нужно экрану, чтобы показать её и
+/** Незаконченная загрузка записи (ADR-0209): то, что нужно экрану, чтобы показать её и
  * продолжить, без имени файла, ключа в хранилище и отпечатка. Части и их размер те же,
  * что у `VideoUploadDto`, — по ним браузер докачивает недостающие. */
 export interface PendingRecordingUploadDto extends VideoUploadDto {

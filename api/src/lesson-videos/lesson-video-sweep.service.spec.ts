@@ -135,7 +135,7 @@ describe('LessonVideoSweepService', () => {
     await expect(videoModel.countDocuments({})).resolves.toBe(1);
   });
 
-  it('начато давно, но готово только что — не сирота: привязка ещё успеет (ADR-0208)', async () => {
+  it('начато давно, но готово только что — не сирота: привязка ещё успеет (ADR-0209)', async () => {
     const id = await makeVideo(OLD);
     await videoModel.collection.updateOne(
       { _id: new Types.ObjectId(id) },

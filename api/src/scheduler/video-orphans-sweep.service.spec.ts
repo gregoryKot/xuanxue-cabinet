@@ -47,7 +47,7 @@ describe('VideoOrphansSweepService', () => {
     expect(exam).toHaveBeenCalledTimes(1);
   });
 
-  it('привязка идёт раньше уборки записей занятий (ADR-0208)', async () => {
+  it('привязка идёт раньше уборки записей занятий (ADR-0209)', async () => {
     const order: string[] = [];
     const bind = jest.fn().mockImplementation(() => {
       order.push('bind');

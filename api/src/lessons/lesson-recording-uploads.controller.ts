@@ -36,7 +36,7 @@ export class LessonRecordingUploadsController {
     private readonly pending: LessonVideoPendingService,
   ) {}
 
-  // Незаконченные загрузки того, кто спрашивает (ADR-0208): чужих здесь нет.
+  // Незаконченные загрузки того, кто спрашивает (ADR-0209): чужих здесь нет.
   @Get()
   @ApiRoute('GET /recording-uploads')
   listPending(
@@ -46,7 +46,7 @@ export class LessonRecordingUploadsController {
     return this.pending.list(user.id, query);
   }
 
-  // Отмена своей незаконченной загрузки; готовая запись и чужая — 404 (ADR-0208).
+  // Отмена своей незаконченной загрузки; готовая запись и чужая — 404 (ADR-0209).
   @Delete(':videoId')
   @ApiRoute('DELETE /recording-uploads/:videoId')
   @HttpCode(HttpStatus.NO_CONTENT)

@@ -1,4 +1,4 @@
-// Маппер незаконченной загрузки (ADR-0208): точный набор полей — внутренних нет.
+// Маппер незаконченной загрузки (ADR-0209): точный набор полей — внутренних нет.
 import { Types } from 'mongoose';
 import { toPendingRecordingUploadDto } from './lesson-video-pending.mapper';
 import type { RawLeanPendingUpload } from './lesson-video-pending.mapper';

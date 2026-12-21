@@ -46,7 +46,7 @@ import { PublicRecordingsService } from './public-recordings.service';
     LessonVideosService,
     LessonVideoSweepService,
     LessonVideoUploadsService, // загрузка занятия в LessonsModule (ADR-0207)
-    LessonVideoPendingService, // список и отмена незаконченных загрузок (ADR-0208)
+    LessonVideoPendingService, // список и отмена незаконченных загрузок (ADR-0209)
   ],
 })
 export class LessonVideosModule {}

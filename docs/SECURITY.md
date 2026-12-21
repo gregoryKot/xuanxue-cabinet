@@ -398,7 +398,7 @@ HTTP-запросы, подделывает тело, заголовки, cookie
   `title` и `url` лежат открыто, как `lessons.recordings` (принятый риск §11). Ответ старта — тот же
   `VideoUploadDto`, ответ `complete` — `LessonDto`; ключ объекта R2, `uploadId`, отпечаток и
   `createdBy` наружу не уходят. Гейты: `recording-uploads*.e2e-spec.ts`.
-- Незаконченные загрузки записи (ADR-0208): `GET /api/recording-uploads` и
+- Незаконченные загрузки записи (ADR-0209): `GET /api/recording-uploads` и
   `DELETE /api/recording-uploads/:videoId` — те же роли, что у остальных адресов префикса.
   Список строится по `createdBy` из сессии: чужих загрузок в нём нет, `lessonId` в query только
   сужает выдачу. Ответ — явный маппер без ключа R2, `uploadId`, отпечатка и `createdBy`

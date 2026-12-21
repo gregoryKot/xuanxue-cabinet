@@ -6,7 +6,7 @@
 import { pluralRu, type PluralForms } from './plural-ru';
 import type { VideoPlaybackSummaryDto } from './video-playback';
 
-/** Загрузки записей файлом за период (ADR-0208): сколько дошло до готового файла и
+/** Загрузки записей файлом за период (ADR-0209): сколько дошло до готового файла и
  * сколько загрузок сейчас не закончены. Текст — в web, там акценты. */
 export interface RecordingUploadsSummaryDto {
   uploaded: number;
@@ -19,7 +19,7 @@ export interface LessonRecordingSummaryDto {
   lessonsWithRecording: number;
   /** Запуски записей, загруженных за период (ADR-0206); текст — в web, там акценты. */
   playback: VideoPlaybackSummaryDto;
-  /** Загрузки файлом за период (ADR-0208). */
+  /** Загрузки файлом за период (ADR-0209). */
   uploads: RecordingUploadsSummaryDto;
 }
 

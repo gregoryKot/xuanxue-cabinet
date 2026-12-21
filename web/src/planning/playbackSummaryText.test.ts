@@ -87,7 +87,7 @@ describe('recordingSummaryText', () => {
     );
   });
 
-  it('третья фраза — загрузки файлом (ADR-0208)', () => {
+  it('третья фраза — загрузки файлом (ADR-0209)', () => {
     const text = recordingSummaryText({
       ...summary({}),
       uploads: { uploaded: 6, pending: 1 },

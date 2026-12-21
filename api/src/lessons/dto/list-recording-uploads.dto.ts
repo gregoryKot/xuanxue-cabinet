@@ -1,4 +1,4 @@
-// Query GET /recording-uploads (ADR-0208): фильтр по занятию и лимит списка.
+// Query GET /recording-uploads (ADR-0209): фильтр по занятию и лимит списка.
 import { IsMongoId, IsOptional } from 'class-validator';
 import type { ApiRouteQuery } from '@xuanxue/shared';
 import { ListLimit } from '../../common/validation';

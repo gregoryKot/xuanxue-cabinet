@@ -64,7 +64,7 @@ describe('LessonRecordingSummaryService', () => {
     });
   });
 
-  it('загрузки файлом: готовые за окно и незаконченные видны в сводке (ADR-0208)', async () => {
+  it('загрузки файлом: готовые за окно и незаконченные видны в сводке (ADR-0209)', async () => {
     await createVideoAt(videoModel, NOW.minus({ days: 3 }).toJSDate(), {});
     await createVideoAt(videoModel, NOW.minus({ days: 50 }).toJSDate(), {});
     await videoModel.create({

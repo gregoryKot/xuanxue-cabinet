@@ -67,7 +67,7 @@ import { PublicLessonsService } from './public-lessons.service';
     PublicLessonsService,
     LessonRecordingSummaryService,
     LessonRecordingUploadsService,
-    RecordingBindSweepService, // страховочная привязка в шаге тика (ADR-0208)
+    RecordingBindSweepService, // страховочная привязка в шаге тика (ADR-0209)
   ],
   // MyLessonsService — ещё и боту: экран «Ближайшие занятия» показывает тот
   // же подбор, что `GET /me/lessons` (menu-command.handler.ts).
