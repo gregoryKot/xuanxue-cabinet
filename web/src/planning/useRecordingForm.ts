@@ -1,129 +1,141 @@
-// Оркестрация формы «Добавить запись» — состояние полей, загрузка файла записи
-// (общий загрузчик video-upload/, ADR-0165, без сжатия — ADR-0180), сохранение
-// (CLAUDE.md «Read-after-write» — обеспечивает addRecording из useLessons.ts),
-// сброс полей после успеха. Файл и ссылка уходят одним запросом: одна запись.
-import { useCallback, useEffect, useState } from 'react';
+// Оркестрация записи занятия (ADR-0207): файл выбран или брошен — загрузка стартует сразу
+// (общий загрузчик video-upload/, без сжатия — ADR-0180), `complete` сам ставит запись в
+// занятие и отдаёт его целиком, экран берёт список записей из ответа. Название и ссылка
+// необязательны и уходят с файлом; запись одной ссылкой, без файла, — отдельное действие.
+import { useCallback, useState } from 'react';
 import {
   LESSON_VIDEO_LIMITS,
   LESSON_VIDEO_TOO_LARGE_MESSAGE,
-  type AddRecordingInput,
-  type LessonVideoDto,
+  type LessonDto,
+  type RecordingDto,
 } from '@xuanxue/shared';
-import { ApiError } from '../api/http';
-import {
-  useVideoUpload,
-  type UseVideoUploadResult,
-} from '../video-upload/useVideoUpload';
+import { apiRoute } from '../api/apiRoute';
+import { serverNow } from '../api/serverClock';
+import { useVideoUpload } from '../video-upload/useVideoUpload';
+import { isAssemblingFile } from '../video-upload/uploadProgressText';
 import { isVideoUploadActive } from '../video-upload/videoUploadState';
 import { lessonVideoTransport } from './lessonVideoTransport';
 import { lessonPagePath } from './lessonUploadLabel';
-import { toAddRecordingInput, validateRecordingForm } from './recordingFormInput';
+import { holdUploadLock, runningUploadId } from './recordingUploadLock';
+import {
+  clearUploadSession,
+  patchUploadSession,
+  readUploadSession,
+} from './recordingUploadSession';
+import { recordingReadyText } from './recordingReadyText';
+import { useRecordingFields } from './useRecordingFields';
+import { useRecordingByLink } from './useRecordingByLink';
 
-export interface UseRecordingFormResult {
-  title: string;
-  url: string;
-  setTitle: (value: string) => void;
-  setUrl: (value: string) => void;
-  /** Ход загрузки файла и его управление (рисует VideoUploadProgress). */
-  upload: UseVideoUploadResult;
-  /** Имя выбранного файла; `null`, пока файл не выбран. */
-  fileName: string | null;
-  /** Файл дошёл до сервера: `videoId` готов и уйдёт с записью. */
-  isFileReady: boolean;
-  /** Файл сжимается, грузится или ждёт повтора — «Добавить запись» гаснет. */
-  isUploading: boolean;
-  pickFile: (file: File) => void;
-  removeFile: () => void;
-  error: string | null;
-  pending: boolean;
-  submit: () => Promise<void>;
-}
-
-const ADD_RECORDING_ERROR = 'Не удалось добавить запись. Попробуйте ещё раз.';
+const STARTED_ANNOUNCEMENT = 'Файл выбран, загрузка началась';
 
 export function useRecordingForm(
   lessonId: string,
-  onAdd: (lessonId: string, input: AddRecordingInput) => Promise<void>,
+  onRecordings: (recordings: RecordingDto[]) => void,
   uploadLabel: string,
-): UseRecordingFormResult {
-  const [title, setTitle] = useState('');
-  const [url, setUrl] = useState('');
-  const [videoId, setVideoId] = useState<string | null>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  onChanged: () => void,
+) {
+  const storeKey = `lesson-recording:${lessonId}`;
+  const fields = useRecordingFields(storeKey);
+  const { title, url, readFields, clearFields, checkUrlNow } = fields;
+  const [readyText, setReadyText] = useState<string | null>(null);
+  const [announcement, setAnnouncement] = useState('');
+  const [file, setFile] = useState<File | null>(null);
 
-  const handleUploaded = useCallback((video: LessonVideoDto) => setVideoId(video.id), []);
-  const upload = useVideoUpload({
-    createTransport: lessonVideoTransport,
-    onDone: handleUploaded,
+  const handleDone = useCallback(
+    (lesson: LessonDto) => {
+      onRecordings(lesson.recordings);
+      setReadyText(recordingReadyText(lesson.startsAt, serverNow()));
+      // Текст итога читается скринридером сам (role=status), прежнее объявление не нужно.
+      setAnnouncement('');
+      clearUploadSession(storeKey);
+      clearFields();
+      onChanged();
+    },
+    [onRecordings, onChanged, clearFields, storeKey],
+  );
+  const createTransport = useCallback(
+    () =>
+      lessonVideoTransport(lessonId, readFields, {
+        onStarted: (videoId) => {
+          patchUploadSession(storeKey, { videoId });
+          holdUploadLock(videoId, storeKey);
+        },
+        onLinkTaken: () => patchUploadSession(storeKey, { isLinkTaken: true }),
+      }),
+    [lessonId, readFields, storeKey],
+  );
+  const upload = useVideoUpload<LessonDto>({
+    createTransport,
+    onDone: handleDone,
     maxBytes: LESSON_VIDEO_LIMITS.maxBytes,
     tooLargeMessage: LESSON_VIDEO_TOO_LARGE_MESSAGE,
-    // Файл уже смонтирован; сжатие часа видео держало бы результат в памяти
-    // вкладки (ADR-0180).
+    // Файл смонтирован; сжатие часа видео держало бы результат в памяти вкладки (ADR-0180).
     canCompress: false,
-    uploadKey: `lesson-recording:${lessonId}`,
+    uploadKey: storeKey,
     // Плашка загрузки на других экранах (UploadBanner.tsx): что грузится и куда вернуться.
     label: uploadLabel,
     returnTo: lessonPagePath(lessonId),
   });
   const { selectFile, reset } = upload;
-  // Вернувшийся экран не выбирал файл сам: имя берём из стора (загрузка с этим ключом
-  // началась на прежнем экране). Копия в состоянии переживает уход записи из стора.
-  const storedFileName = upload.fileName;
-  useEffect(() => {
-    if (storedFileName !== null) setFileName(storedFileName);
-  }, [storedFileName]);
-
   const pickFile = useCallback(
-    (file: File) => {
-      setVideoId(null);
-      setFileName(file.name);
-      setError(null);
-      selectFile(file);
+    (picked: File) => {
+      // Файл стартует всегда: кривая ссылка с ним не уходит (toRecordingFields), а ошибка
+      // на поле открыта. «Бросил и свободен» важнее опечатки в необязательном поле.
+      checkUrlNow();
+      setFile(picked);
+      patchUploadSession(storeKey, { isLinkTaken: false });
+      setReadyText(null);
+      setAnnouncement(STARTED_ANNOUNCEMENT);
+      selectFile(picked);
     },
-    [selectFile],
+    [selectFile, storeKey, checkUrlNow],
   );
 
-  const removeFile = useCallback(() => {
+  // «Отменить»: загрузка снимается и на сервере — иначе недокачанный файл висел бы там
+  // до уборщика. Идёт ли она ещё в этой вкладке, знает реестр замков.
+  const cancelUpload = useCallback(() => {
+    // После сбоя замок уже отпущен, id помнит сессия: «Убрать загрузку» снимает и её.
+    const videoId = runningUploadId(storeKey) ?? readUploadSession(storeKey).videoId;
     reset();
-    setVideoId(null);
-    setFileName(null);
-  }, [reset]);
+    setAnnouncement('');
+    patchUploadSession(storeKey, { videoId: null, isLinkTaken: false });
+    if (videoId === null) return;
+    void apiRoute('DELETE /recording-uploads/:videoId', { params: { videoId } })
+      .catch(() => undefined)
+      .then(() => onChanged());
+  }, [reset, storeKey, onChanged]);
 
-  async function submit(): Promise<void> {
-    const invalid = validateRecordingForm(url, videoId !== null);
-    if (invalid) {
-      setError(invalid);
-      return;
-    }
-    setError(null);
-    setPending(true);
-    try {
-      await onAdd(lessonId, toAddRecordingInput(title, url, videoId ?? undefined));
-      setTitle('');
-      setUrl('');
-      removeFile();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : ADD_RECORDING_ERROR);
-    } finally {
-      setPending(false);
-    }
-  }
+  const byLink = useRecordingByLink({
+    lessonId,
+    title,
+    url,
+    onRecordings,
+    onAdded: clearFields,
+  });
+  const isLinkTaken = readUploadSession(storeKey).isLinkTaken;
+  const { state } = upload;
 
   return {
     title,
     url,
-    setTitle,
-    setUrl,
+    setTitle: fields.setTitle,
+    setUrl: fields.setUrl,
+    urlError: fields.urlError,
+    checkUrl: fields.markUrlChecked,
     upload,
-    fileName,
-    isFileReady: videoId !== null,
     isUploading: isVideoUploadActive(upload.state),
+    readyText,
+    announcement,
     pickFile,
-    removeFile,
-    error,
-    pending,
-    submit,
+    cancelUpload,
+    /** Файл, с которым можно повторить `complete` без повторной загрузки частей. */
+    retryFile: file,
+    /** Сервер ответил «ссылка занята»: файл встанет в занятие сам, без ссылки. */
+    isLinkTaken,
+    /** Все части приняты, а в занятие запись не встала: можно повторить `complete`. */
+    isNotBound: state.phase === 'failed' && isAssemblingFile(state) && !isLinkTaken,
+    byLink,
   };
 }
+
+export type UseRecordingFormResult = ReturnType<typeof useRecordingForm>;

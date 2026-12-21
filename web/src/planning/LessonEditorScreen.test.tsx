@@ -457,6 +457,7 @@ describe('LessonEditorScreen — ссылка сейчас и записи', () 
       recordings: [{ id: 'r1', title: 'Часть 1', url: 'https://youtu.be/1' }],
     });
     mockApiByPath({
+      '/recording-uploads': [],
       '/lessons/l1/recording': withRecording,
       '/lessons/l1': makeLesson(),
       '/classes': [makeClass()],
@@ -469,7 +470,9 @@ describe('LessonEditorScreen — ссылка сейчас и записи', () 
       await screen.findByLabelText('Ссылка на запись'),
       'https://youtu.be/1',
     );
-    await user.click(screen.getByRole('button', { name: 'Добавить запись' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     expect(await screen.findByRole('link', { name: 'Часть 1' })).toHaveAttribute(
       'href',

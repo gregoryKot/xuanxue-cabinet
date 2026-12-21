@@ -194,18 +194,22 @@ describe('UploadBanner', () => {
     expect(getBannerVideoUploads()).toBe(before);
   });
 
-  it('готово, а экран занятия итог не принял: плашка зовёт добавить запись в занятие', async () => {
+  it('готово, а экран занятия итог не принял: плашка сообщает «загружена» и ведёт в занятие', async () => {
     start('l1', makeFakeTransport());
     renderAt('/schedule');
 
-    expect(await screen.findByText('добавить её в занятие')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('link', {
+        name: /^Запись «Тайцзи, вт 19:00» загружена\s*Открыть занятие$/,
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });
 
   it('экран занятия принял итог — плашка исчезает', async () => {
     start('l1', makeFakeTransport());
     renderAt('/schedule');
-    await screen.findByText('добавить её в занятие');
+    await screen.findByRole('link', { name: /загружена/ });
 
     const onResult = vi.fn();
     let unwatch = () => {};
@@ -232,7 +236,7 @@ describe('UploadBanner', () => {
     start('l1', makeFakeTransport());
     const { container } = renderAt('/schedule');
 
-    await screen.findByText('добавить её в занятие');
+    await screen.findByRole('link', { name: /загружена/ });
 
     const live = container.querySelectorAll('[aria-live="polite"]');
     expect(live).toHaveLength(1);

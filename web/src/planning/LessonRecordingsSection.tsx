@@ -3,7 +3,7 @@
 // подключения черновика (ADR-0052, дополнение 2026-09-21, HIGH). Логики
 // внутри нет — просто группировка двух уже существующих секций под общим
 // отступом.
-import type { AddRecordingInput, RecordingDto } from '@xuanxue/shared';
+import type { RecordingDto } from '@xuanxue/shared';
 import { editorSectionStyle } from '../components/editorLayout';
 import { LessonMaterialsSection } from './LessonMaterialsSection';
 import { RecordingSection } from './RecordingSection';
@@ -11,14 +11,14 @@ import { RecordingSection } from './RecordingSection';
 interface LessonRecordingsSectionProps {
   lessonId: string;
   recordings: RecordingDto[];
-  onAdd: (lessonId: string, input: AddRecordingInput) => Promise<void>;
+  onRecordings: (recordings: RecordingDto[]) => void;
   uploadLabel: string;
 }
 
 export function LessonRecordingsSection({
   lessonId,
   recordings,
-  onAdd,
+  onRecordings,
   uploadLabel,
 }: LessonRecordingsSectionProps) {
   return (
@@ -26,7 +26,7 @@ export function LessonRecordingsSection({
       <RecordingSection
         lessonId={lessonId}
         recordings={recordings}
-        onAdd={onAdd}
+        onRecordings={onRecordings}
         uploadLabel={uploadLabel}
       />
       {/* Материалы — сразу под записью (ADR-0056): «что было во вторник»

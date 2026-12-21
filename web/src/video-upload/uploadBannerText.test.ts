@@ -87,7 +87,7 @@ describe('describeUploadBanner', () => {
       '/schedule',
     );
 
-    expect(text(view)).toBe('Запись загружена — осталось **добавить её в занятие**');
+    expect(text(view)).toBe('Запись «Тайцзи, вт 19:00» загружена');
     expect(view).toMatchObject({
       percent: 100,
       openLabel: 'Открыть занятие',
@@ -133,7 +133,7 @@ describe('describeUploadBanner', () => {
     expect(text(describeUploadBanner(five, '/planning/a'))).toContain('**4 записи**');
   });
 
-  it('сбой важнее идущей; затем «добавьте в занятие»', () => {
+  it('сбой важнее идущей; затем «загружена»', () => {
     const running = item('r', {});
     const failed = item('f', { phase: 'failed', confirmedBytes: 100 });
     const ready = item('w', { phase: 'done' }, { isResultWaiting: true });

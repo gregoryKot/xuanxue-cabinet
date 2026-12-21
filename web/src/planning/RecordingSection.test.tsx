@@ -3,26 +3,48 @@
 // секция, не завязанная на диалог занятия).
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
-import type { AddRecordingInput } from '@xuanxue/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
+import type * as HttpModule from '../api/http';
+import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
+import { mockApiByRoute } from '../test-support/mockApiByRoute';
 import { RecordingSection } from './RecordingSection';
+import { clearUploadSession } from './recordingUploadSession';
+
+vi.mock('../api/http', async () => {
+  const actual = await vi.importActual<typeof HttpModule>('../api/http');
+  return { ...actual, apiFetch: vi.fn() };
+});
+
+resetApiFetchBetweenTests();
+// Название и ссылка живут вне экрана (recordingUploadSession.ts): между тестами их стираем.
+beforeEach(() => clearUploadSession('lesson-recording:l1'));
+
+const LINK_RECORDING = { id: 'r2', title: '', url: 'https://youtu.be/2' };
 
 function renderSection(
   recordings: Parameters<typeof RecordingSection>[0]['recordings'] = [],
-  onAdd: (lessonId: string, input: AddRecordingInput) => Promise<void> = vi
-    .fn()
-    .mockResolvedValue(undefined),
+  addByLink: unknown = { recordings: [LINK_RECORDING] },
 ) {
+  mockApiByRoute({
+    'GET /recording-uploads': [],
+    'POST /lessons/l1/recording': addByLink,
+  });
+  const onRecordings = vi.fn();
   render(
     <RecordingSection
       lessonId="l1"
       recordings={recordings}
-      onAdd={onAdd}
+      onRecordings={onRecordings}
       uploadLabel="Тайцзи"
     />,
   );
-  return { onAdd };
+  return { onRecordings };
+}
+
+function recordingBody() {
+  return mockedApiFetch.mock.calls.find(([path]) => path === '/lessons/l1/recording')?.[1]
+    ?.body;
 }
 
 describe('RecordingSection — список записей', () => {
@@ -54,73 +76,66 @@ describe('RecordingSection — список записей', () => {
   });
 });
 
-describe('RecordingSection — форма добавления', () => {
-  it('добавление ссылки шлёт onAdd, поле «Ссылка на запись»', async () => {
-    const user = userEvent.setup();
-    const { onAdd } = renderSection();
+describe('RecordingSection — запись одной ссылкой', () => {
+  it('кнопки «по ссылке» нет, пока ссылка не вписана', () => {
+    renderSection();
 
-    await user.type(screen.getByLabelText('Ссылка на запись'), 'https://youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись' }));
-
-    await waitFor(() =>
-      expect(onAdd).toHaveBeenCalledWith('l1', {
-        title: undefined,
-        url: 'https://youtu.be/2',
-      }),
-    );
+    expect(
+      screen.queryByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    ).not.toBeInTheDocument();
   });
 
-  it('название записи (необязательное) уходит в onAdd вместе со ссылкой', async () => {
+  it('ссылка и название уходят одним запросом, список берётся из ответа, поля пустеют', async () => {
     const user = userEvent.setup();
-    const { onAdd } = renderSection();
+    const { onRecordings } = renderSection();
 
     await user.type(screen.getByLabelText('Название записи'), 'Часть 2');
     await user.type(screen.getByLabelText('Ссылка на запись'), 'https://youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись' }));
-
-    await waitFor(() =>
-      expect(onAdd).toHaveBeenCalledWith('l1', {
-        title: 'Часть 2',
-        url: 'https://youtu.be/2',
-      }),
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
     );
+
+    await waitFor(() => expect(onRecordings).toHaveBeenCalledWith([LINK_RECORDING]));
+    expect(recordingBody()).toEqual({ title: 'Часть 2', url: 'https://youtu.be/2' });
+    expect(screen.getByLabelText('Ссылка на запись')).toHaveValue('');
+    expect(screen.getByLabelText('Название записи')).toHaveValue('');
   });
 
-  it('ни файла, ни ссылки — клиентская ошибка на поле «Ссылка на запись», onAdd не вызывается', async () => {
+  it('ссылка не https — ошибка на поле, запроса на добавление нет', async () => {
     const user = userEvent.setup();
-    const { onAdd } = renderSection();
+    renderSection();
 
-    await user.click(screen.getByRole('button', { name: 'Добавить запись' }));
+    await user.type(screen.getByLabelText('Ссылка на запись'), 'youtu.be/2');
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
-    const error = await screen.findByText('Выберите файл записи или укажите ссылку.');
-    expect(error).toBeInTheDocument();
-    // Ошибка формы — на поле «Ссылка на запись» (ревью п.7), не «Название записи».
     expect(
-      screen.getByLabelText('Ссылка на запись').closest('label')?.parentElement,
-    ).toContainElement(error);
-    expect(onAdd).not.toHaveBeenCalled();
+      await screen.findAllByText('Ссылка должна начинаться с https://.'),
+    ).not.toHaveLength(0);
+    expect(recordingBody()).toBeUndefined();
   });
 
-  it('сбой на сервере при добавлении записи — текст ошибки под формой', async () => {
+  it('сбой на сервере — его текст под полем', async () => {
     const user = userEvent.setup();
-    const onAdd = vi
-      .fn()
-      .mockRejectedValue(new ApiError('Ссылка уже добавлена.', 409, 'conflict'));
-    renderSection([], onAdd);
+    renderSection([], new ApiError('Ссылка уже добавлена.', 409, 'conflict'));
 
     await user.type(screen.getByLabelText('Ссылка на запись'), 'https://youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     expect(await screen.findByText('Ссылка уже добавлена.')).toBeInTheDocument();
   });
 
-  it('не-ApiError сбой при добавлении записи — общий текст', async () => {
+  it('не-ApiError сбой — общий текст', async () => {
     const user = userEvent.setup();
-    const onAdd = vi.fn().mockRejectedValue(new Error('boom'));
-    renderSection([], onAdd);
+    renderSection([], new Error('boom'));
 
     await user.type(screen.getByLabelText('Ссылка на запись'), 'https://youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     expect(
       await screen.findByText('Не удалось добавить запись. Попробуйте ещё раз.'),
