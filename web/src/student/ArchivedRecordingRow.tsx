@@ -6,6 +6,7 @@
 import type { CSSProperties } from 'react';
 import type { ArchivedRecordingDto } from '@xuanxue/shared';
 import { lessonVideoSrc } from '../api/examVideoPaths';
+import { lessonVideoPlaybackSender } from '../api/playbackReport';
 import { RichText } from '../components/RichText';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { VideoFilePlayer } from '../components/VideoFilePlayer';
@@ -57,6 +58,7 @@ export function ArchivedRecordingRow({ recording }: { recording: ArchivedRecordi
             src={lessonVideoSrc(videoId)}
             title={title ?? DEFAULT_RECORDING_TITLE}
             size="full"
+            reportPlayback={lessonVideoPlaybackSender(videoId)}
           />
         </div>
       )}

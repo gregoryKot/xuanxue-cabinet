@@ -8,6 +8,7 @@ import type {
   OpenLessonVideoShareLinkInput,
 } from './public-recordings';
 import type { RawBody } from './raw-body';
+import type { VideoPlaybackReport } from './video-playback';
 import type { CompleteVideoUploadInput, VideoUploadDto } from './video-uploads';
 
 export interface LessonVideosRoutes {
@@ -42,6 +43,12 @@ export interface LessonVideosRoutes {
     body: undefined;
     response: void;
   };
+  // Плеер сообщает: запись пошла или не открылась (ADR-0205). Только счётчики.
+  'POST /lesson-videos/:id/play-events': {
+    query: undefined;
+    body: VideoPlaybackReport;
+    response: void;
+  };
 }
 
 export const LESSON_VIDEOS_ROUTE_KEYS: Record<keyof LessonVideosRoutes, true> = {
@@ -51,4 +58,5 @@ export const LESSON_VIDEOS_ROUTE_KEYS: Record<keyof LessonVideosRoutes, true> = 
   'GET /lesson-videos/:id/share-link': true,
   'POST /lesson-videos/:id/share-link': true,
   'DELETE /lesson-videos/:id/share-link': true,
+  'POST /lesson-videos/:id/play-events': true,
 };

@@ -123,6 +123,7 @@ describe('LessonsController', () => {
       periodDays: 30,
       lessonsPast: 4,
       lessonsWithRecording: 2,
+      playback: { plays: 0, playFailures: 0, firstFrameMsTotal: 0, firstFrameSamples: 0 },
     };
     const get = jest.fn().mockResolvedValue(summary);
     const controller = await buildController({}, {}, { get });

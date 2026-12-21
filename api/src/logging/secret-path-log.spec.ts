@@ -2,7 +2,14 @@
 // + buildPinoHttpOptions, в строке лога токена нет НИГДЕ. Регрессия ревью: токен
 // утекал через `req.params.splat` (nestjs-pino висит на `/api/{*splat}`), а проверка
 // смотрела только `req.url`.
-import { Controller, Get, Module, Param, type INestApplication } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Module,
+  Param,
+  Post,
+  type INestApplication,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { Writable } from 'stream';
@@ -26,6 +33,12 @@ class ProbeController {
 
   @Get(':token/video')
   video(@Param('token') token: string): { length: number } {
+    return { length: token.length };
+  }
+
+  // Счётчики воспроизведения (ADR-0205) — POST по тому же токену в пути.
+  @Post(':token/play-events')
+  playEvents(@Param('token') token: string): { length: number } {
     return { length: token.length };
   }
 
@@ -74,6 +87,16 @@ describe('токен записи без входа в строке лога з�
   ])('%s — токена нет во всей строке', async (path) => {
     const res = await fetch(`${base}${path}`);
     expect(res.status).toBe(200);
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) expect(line).not.toContain(TOKEN);
+  });
+
+  it('POST …/play-events — токена нет во всей строке', async () => {
+    const res = await fetch(`${base}/api/public/recordings/${TOKEN}/play-events`, {
+      method: 'POST',
+    });
+    expect(res.status).toBe(201);
     await new Promise((resolve) => setImmediate(resolve));
     expect(lines.length).toBeGreaterThan(0);
     for (const line of lines) expect(line).not.toContain(TOKEN);

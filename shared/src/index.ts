@@ -528,6 +528,13 @@ export {
 export type { SummaryDto } from './summary';
 export { SUMMARY_PERIOD_DAYS } from './summary';
 export type { LessonRecordingSummaryDto } from './lesson-recording-summary';
+export type {
+  VideoPlaybackEvent,
+  VideoPlaybackKind,
+  VideoPlaybackReport,
+  VideoPlaybackSummaryDto,
+} from './video-playback';
+export { VIDEO_PLAYBACK_KINDS, toVideoPlaybackEvent } from './video-playback';
 export {
   RECORDING_SUMMARY_PERIOD_DAYS,
   formatRecordingSummary,
