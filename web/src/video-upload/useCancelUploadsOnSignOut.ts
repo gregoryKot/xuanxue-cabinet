@@ -1,18 +1,25 @@
-// Выход, 401 и вход под другим аккаунтом обрывают все загрузки видео: иначе части
-// чужой сессии дошли бы до сервера уже под новой (ADR-0205). Все три случая видны
-// как смена `me.id` в AuthProvider (clear() и 401 обнуляют `me`).
+// Конец сессии (выход, 401, вход под другим аккаунтом) обрывает все загрузки видео:
+// иначе части чужой сессии дошли бы до сервера уже под новой (ADR-0205). Смотрим на
+// статус, а не только на `me`: сетевой сбой или 5xx при перечитывании сессии тоже
+// обнуляют `me` (статус offline), но сессия жива и загрузка рассчитана пережить потерю
+// связи (ADR-0137) — loading, offline и blocked её не трогают.
 import { useEffect, useRef } from 'react';
 import { useAuth } from '../auth/AuthProvider';
 import { cancelAllVideoUploads } from './videoUploadStore';
 
 export function useCancelUploadsOnSignOut(): void {
-  const meId = useAuth().me?.id ?? null;
-  const previousId = useRef<string | null>(null);
+  const { me, status } = useAuth();
+  const meId = me?.id ?? null;
+  // Последний известный аккаунт: переживает offline, где `me` на время пуст.
+  const knownId = useRef<string | null>(null);
   useEffect(() => {
-    // Первый вход (null → id) загрузок ещё не имеет; важен только уход с аккаунта.
-    if (previousId.current !== null && previousId.current !== meId) {
+    if (status === 'guest') {
       cancelAllVideoUploads();
+      knownId.current = null;
+      return;
     }
-    previousId.current = meId;
-  }, [meId]);
+    if (meId === null) return;
+    if (knownId.current !== null && knownId.current !== meId) cancelAllVideoUploads();
+    knownId.current = meId;
+  }, [meId, status]);
 }

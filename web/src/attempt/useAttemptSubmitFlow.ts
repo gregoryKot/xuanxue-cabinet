@@ -16,7 +16,7 @@ import { useCallback, useState } from 'react';
 import { ApiError } from '../api/http';
 import type { FormError } from '../components/FormServerError';
 import { hasActiveVideoUploads } from '../video-upload/videoUploadStore';
-import { ATTEMPT_UPLOAD_KEY_PREFIX } from './attemptUploadKey';
+import { attemptUploadKeyPrefix } from './attemptUploadKey';
 
 export const FLUSH_ERROR_MESSAGE =
   'Не удалось сохранить последний ответ. Проверьте интернет и попробуйте ещё раз.';
@@ -32,6 +32,7 @@ export interface UseAttemptSubmitFlowResult {
 }
 
 export function useAttemptSubmitFlow(
+  attemptId: string,
   flush: () => Promise<void>,
   onSubmit: () => Promise<void>,
 ): UseAttemptSubmitFlowResult {
@@ -39,7 +40,7 @@ export function useAttemptSubmitFlow(
   const [flushing, setFlushing] = useState(false);
 
   const handleSubmit = useCallback(async () => {
-    if (hasActiveVideoUploads(ATTEMPT_UPLOAD_KEY_PREFIX)) {
+    if (hasActiveVideoUploads(attemptUploadKeyPrefix(attemptId))) {
       setFlushError({ message: UPLOAD_IN_PROGRESS_MESSAGE });
       return;
     }
@@ -58,7 +59,7 @@ export function useAttemptSubmitFlow(
     }
     setFlushError(null);
     await onSubmit();
-  }, [flush, onSubmit]);
+  }, [attemptId, flush, onSubmit]);
 
   return { handleSubmit, flushing, flushError };
 }

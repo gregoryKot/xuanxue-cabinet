@@ -1,74 +1,32 @@
 // Загрузки видео живут здесь, вне дерева React (ADR-0205): экран, начавший загрузку,
-// может уйти — части идут дальше, onDone сработает ровно один раз, а вернувшийся
-// экран с тем же ключом видит ход и итог. Тот же приём, что у setUnauthorizedListener
-// в api/apiError.ts. Хук для экранов — useVideoUpload.ts.
-import type { SetStateAction } from 'react';
+// может уйти — части идут дальше, итог сработает ровно один раз, а вернувшийся
+// экран с тем же ключом видит ход и забирает итог. Тот же приём, что у
+// setUnauthorizedListener в api/apiError.ts. Хук для экранов — useVideoUpload.ts,
+// реестр и открытие прогона — videoUploadRegistry.ts.
+import { isVideoUploadActive, IDLE_VIDEO_UPLOAD_STATE } from './videoUploadState';
+import type { VideoUploadState } from './videoUploadState';
 import {
-  IDLE_VIDEO_UPLOAD_STATE,
-  isVideoUploadActive,
-  type VideoUploadState,
-} from './videoUploadState';
-
-export interface VideoUploadMeta {
-  /** Подпись загрузки для плашки «идёт загрузка» на любом экране. */
-  label?: string;
-  /** Куда вернуть человека к этой загрузке. */
-  returnTo?: string;
-}
+  emit,
+  entries,
+  getVersion,
+  handlers,
+  listeners,
+  setEntryState,
+  stopRun,
+  type ResultHandler,
+  type VideoUploadMeta,
+} from './videoUploadRegistry';
 
 export interface ActiveVideoUpload extends VideoUploadMeta {
   key: string;
   state: VideoUploadState;
 }
 
-export interface Entry extends VideoUploadMeta {
-  state: VideoUploadState;
-  runId: number;
-  controller: AbortController | null;
-  skip: (() => void) | null;
-  release: () => void;
-  isKeyed: boolean;
-}
-
-export const entries = new Map<string, Entry>();
-/** Сколько экранов сейчас смотрят на ключ: запись без зрителей и без дела убирается. */
-const viewers = new Map<string, number>();
-const listeners = new Set<() => void>();
-let activeCache: ActiveVideoUpload[] | null = null;
-
-function emit(): void {
-  activeCache = null;
-  listeners.forEach((listener) => listener());
-}
+let activeSnapshot: { version: number; list: ActiveVideoUpload[] } | null = null;
 
 export function subscribeVideoUploads(listener: () => void): () => void {
   listeners.add(listener);
   return () => listeners.delete(listener);
-}
-
-function dropIfAbandoned(key: string, entry: Entry): void {
-  const isSeen = (viewers.get(key) ?? 0) > 0;
-  if (isVideoUploadActive(entry.state) || isSeen || entry.isKeyed) return;
-  entries.delete(key);
-}
-
-export function setEntryState(
-  key: string,
-  entry: Entry,
-  action: SetStateAction<VideoUploadState>,
-): void {
-  // Запись могли сбросить или заменить, пока запрос был в пути — поздний ответ
-  // старого прогона её не воскрешает.
-  if (entries.get(key) !== entry) return;
-  entry.state = typeof action === 'function' ? action(entry.state) : action;
-  dropIfAbandoned(key, entry);
-  emit();
-}
-
-export function stopRun(entry: Entry): void {
-  entry.runId += 1;
-  entry.controller?.abort();
-  entry.release();
 }
 
 /** Обрывает запросы локально; на сервере загрузка остаётся — тот же файл продолжит
@@ -115,19 +73,29 @@ export function cancelAllVideoUploads(): void {
   emit();
 }
 
-/** Экран смотрит на ключ; возвращает отписку. Конец загрузки без зрителей — запись
- * без явного ключа уходит. */
-export function watchVideoUpload(key: string): () => void {
-  const bump = (delta: number): number => {
-    const next = (viewers.get(key) ?? 0) + delta;
-    if (next > 0) viewers.set(key, next);
-    else viewers.delete(key);
-    return next;
-  };
-  bump(1);
+/** Экран смотрит на ключ и принимает итог загрузки (`onResult`); возвращает отписку.
+ * Итог, пришедший без зрителей, отдаётся первому вернувшемуся. Запись без явного
+ * ключа уходит с концом загрузки; с явным — ждёт вернувшегося экрана, если загрузка
+ * упала или не принята (в dev StrictMode размонтирует эффект на пробу, поэтому
+ * принятый итог — единственное, что можно убрать сразу). */
+export function watchVideoUpload(key: string, onResult: ResultHandler): () => void {
+  const set = handlers.get(key) ?? new Set<ResultHandler>();
+  set.add(onResult);
+  handlers.set(key, set);
+  const waiting = entries.get(key);
+  if (waiting?.pendingResult) {
+    const result = waiting.pendingResult;
+    waiting.pendingResult = null;
+    onResult(result);
+  }
   return () => {
+    set.delete(onResult);
+    if (set.size === 0) handlers.delete(key);
     const entry = entries.get(key);
-    if (bump(-1) > 0 || !entry || isVideoUploadActive(entry.state)) return;
+    if (set.size > 0 || !entry || isVideoUploadActive(entry.state)) return;
+    const isWaitingForScreen =
+      entry.isKeyed && (entry.state.phase !== 'done' || entry.pendingResult !== null);
+    if (isWaitingForScreen) return;
     entries.delete(key);
     emit();
   };
@@ -137,6 +105,10 @@ export function getVideoUploadState(key: string): VideoUploadState {
   return entries.get(key)?.state ?? IDLE_VIDEO_UPLOAD_STATE;
 }
 
+export function getVideoUploadFileName(key: string): string | null {
+  return entries.get(key)?.fileName ?? null;
+}
+
 /** Идут ли загрузки; `keyPrefix` — только с таким началом ключа. */
 export function hasActiveVideoUploads(keyPrefix = ''): boolean {
   return [...entries].some(
@@ -144,9 +116,18 @@ export function hasActiveVideoUploads(keyPrefix = ''): boolean {
   );
 }
 
+/** Сколько записей держит реестр — для проверки «без утечки» в тестах. */
+export function countVideoUploadEntries(): number {
+  return entries.size;
+}
+
 export function getActiveVideoUploads(): ActiveVideoUpload[] {
-  activeCache ??= [...entries]
-    .filter(([, entry]) => isVideoUploadActive(entry.state))
-    .map(([key, { state, label, returnTo }]) => ({ key, state, label, returnTo }));
-  return activeCache;
+  const version = getVersion();
+  if (activeSnapshot?.version !== version) {
+    const list = [...entries]
+      .filter(([, entry]) => isVideoUploadActive(entry.state))
+      .map(([key, { state, label, returnTo }]) => ({ key, state, label, returnTo }));
+    activeSnapshot = { version, list };
+  }
+  return activeSnapshot.list;
 }

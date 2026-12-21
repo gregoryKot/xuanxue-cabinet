@@ -3,6 +3,7 @@
 // загрузку не обрывает. Прогон — videoUploadRunner.ts, маршруты — транспорт вида видео;
 // фазы: idle → compressing → uploading → waiting → done | failed | cancelled.
 import { useCallback, useEffect, useId, useSyncExternalStore } from 'react';
+import { useLatest } from '../hooks/useLatest';
 import { startVideoUpload } from './startVideoUpload';
 import { realSleep } from './uploadPause';
 import { compressVideo } from './compressVideo';
@@ -10,21 +11,23 @@ import { type VideoUploadState } from './videoUploadState';
 import {
   cancelVideoUpload,
   discardVideoUpload,
+  getVideoUploadFileName,
   getVideoUploadState,
   resumeVideoUpload,
   skipVideoCompression,
   subscribeVideoUploads,
   watchVideoUpload,
-  type VideoUploadMeta,
 } from './videoUploadStore';
+import type { VideoUploadMeta } from './videoUploadRegistry';
 import type { VideoUploadTransport } from './videoUploadTypes';
 
 export interface UseVideoUploadOptions<TResult extends object> extends VideoUploadMeta {
   /** Собирает транспорт на каждый выбор файла — так он видит актуальные
    * `attemptId`/`itemId`. */
   createTransport: () => VideoUploadTransport<TResult>;
-  /** Готовый результат — кладёт его на экран без второго GET (ADR-0087). Зовётся
-   * сразу и один раз, даже если экран уже ушёл. */
+  /** Готовый результат — кладёт его на экран без второго GET (ADR-0087). Зовётся один
+   * раз и сразу. Экран ушёл: без явного `uploadKey` итог получает этот же `onDone`,
+   * с ним — итог ждёт экрана, который вернулся на тот же ключ, и уходит его `onDone`. */
   onDone: (result: TResult) => void;
   /** Потолок размера и текст отказа у каждого вида видео свой. */
   maxBytes: number;
@@ -42,6 +45,8 @@ export interface UseVideoUploadOptions<TResult extends object> extends VideoUplo
 
 export interface UseVideoUploadResult {
   state: VideoUploadState;
+  /** Имя файла, который грузится под этим ключом; `null` — загрузки нет. */
+  fileName: string | null;
   /** Выбор (или повторный выбор того же) файла — начинает или продолжает
    * загрузку с первой недостающей части (сервер помнит принятые). */
   selectFile: (file: File) => void;
@@ -76,7 +81,14 @@ export function useVideoUpload<TResult extends object>({
   const state = useSyncExternalStore(subscribeVideoUploads, () =>
     getVideoUploadState(key),
   );
-  useEffect(() => watchVideoUpload(key), [key]);
+  const fileName = useSyncExternalStore(subscribeVideoUploads, () =>
+    getVideoUploadFileName(key),
+  );
+  const latestOnDone = useLatest(onDone);
+  useEffect(
+    () => watchVideoUpload(key, (result) => latestOnDone.current(result as TResult)),
+    [key, latestOnDone],
+  );
 
   const selectFile = useCallback(
     (file: File) =>
@@ -112,5 +124,5 @@ export function useVideoUpload<TResult extends object>({
   const skipCompression = useCallback(() => skipVideoCompression(key), [key]);
   const reset = useCallback(() => discardVideoUpload(key), [key]);
 
-  return { state, selectFile, cancel, resumeNow, skipCompression, reset };
+  return { state, fileName, selectFile, cancel, resumeNow, skipCompression, reset };
 }

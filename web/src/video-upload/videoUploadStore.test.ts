@@ -1,6 +1,7 @@
 // Стор загрузок видео (ADR-0205) напрямую и через хук: загрузка переживает экран,
 // onDone — один раз, запись не утекает. Сеть — фейковый транспорт.
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ANSWER_VIDEO_LIMITS, ANSWER_VIDEO_TOO_LARGE_MESSAGE } from '@xuanxue/shared';
 import { ApiError } from '../api/http';
@@ -17,7 +18,7 @@ import {
   cancelAllVideoUploads,
   cancelVideoUpload,
   discardVideoUpload,
-  entries,
+  countVideoUploadEntries,
   getActiveVideoUploads,
   getVideoUploadState,
   hasActiveVideoUploads,
@@ -69,7 +70,7 @@ describe('videoUploadStore — загрузка переживает экран'
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(onDone).toHaveBeenCalledWith(FAKE_UPLOAD_RESULT);
     // Ключ не задан: запись принадлежала одному экрану и ушла вместе с концом загрузки.
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
   });
 
   it('вернулся на экран с тем же ключом — видит продолжение, а после конца — итог', async () => {
@@ -92,16 +93,19 @@ describe('videoUploadStore — загрузка переживает экран'
     const first = renderUpload({ uploadKey: 'k1' });
     act(() => first.result.current.selectFile(file()));
     first.unmount();
-    await waitFor(() => expect(first.onDone).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(getVideoUploadState('k1').phase).toBe('done'));
 
+    // Итог не потерян: его получает экран, вернувшийся на ключ, а не прежний.
+    expect(first.onDone).toHaveBeenCalledTimes(0);
     const second = renderUpload({ uploadKey: 'k1' });
     expect(second.result.current.state.phase).toBe('done');
-    expect(second.onDone).not.toHaveBeenCalled();
+    expect(second.result.current.fileName).toBe('a.mp4');
+    expect(second.onDone).toHaveBeenCalledTimes(1);
+    expect(second.onDone).toHaveBeenCalledWith(FAKE_UPLOAD_RESULT);
     second.unmount();
 
     // Экран увидел итог и ушёл — запись принята и убрана.
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
   });
 
   it('две загрузки с разными ключами не делят состояние', () => {
@@ -132,7 +136,7 @@ describe('videoUploadStore — реестр не копит записи', () =>
 
     unmount();
 
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
   });
 
   it('cancel + явный сброс: реестр пуст', () => {
@@ -142,7 +146,7 @@ describe('videoUploadStore — реестр не копит записи', () =>
 
     discardVideoUpload('k2');
 
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
   });
 
   it('failed + reset хука: реестр пуст', async () => {
@@ -155,7 +159,7 @@ describe('videoUploadStore — реестр не копит записи', () =>
 
     act(() => result.current.reset());
 
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
     expect(result.current.state.phase).toBe('idle');
   });
 
@@ -164,7 +168,7 @@ describe('videoUploadStore — реестр не копит записи', () =>
     cancelVideoUpload('нет');
     cancelAllVideoUploads();
 
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
   });
 
   it('cancelAll обрывает все загрузки и чистит стор; поздний ответ запись не воскрешает', () => {
@@ -174,7 +178,7 @@ describe('videoUploadStore — реестр не копит записи', () =>
 
     cancelAllVideoUploads();
 
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
     expect(hasActiveVideoUploads()).toBe(false);
     expect(getActiveVideoUploads()).toEqual([]);
   });
@@ -235,7 +239,7 @@ describe('videoUploadStore — поздние вести старого прог
     act(() => result.current.reset());
     act(() => onProgress?.(0.5));
 
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
   });
 });
 
@@ -247,9 +251,92 @@ describe('videoUploadStore — несколько экранов на один �
     await waitFor(() => expect(second.result.current.state.phase).toBe('done'));
 
     first.unmount();
-    expect(entries.size).toBe(1);
+    expect(countVideoUploadEntries()).toBe(1);
 
     second.unmount();
-    expect(entries.size).toBe(0);
+    expect(countVideoUploadEntries()).toBe(0);
+  });
+});
+
+describe('videoUploadStore — итог с явным ключом', () => {
+  it('итог получает самый свежий из смотрящих экранов, один раз', async () => {
+    const first = renderUpload({ uploadKey: 'k10' });
+    const second = renderUpload({ uploadKey: 'k10' });
+    act(() => first.result.current.selectFile(file()));
+    await waitFor(() => expect(getVideoUploadState('k10').phase).toBe('done'));
+
+    expect(first.onDone).not.toHaveBeenCalled();
+    expect(second.onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('отписка не последнего экрана оставляет итог тому, кто ещё смотрит', async () => {
+    const first = renderUpload({ uploadKey: 'k11' });
+    const second = renderUpload({ uploadKey: 'k11' });
+    act(() => first.result.current.selectFile(file()));
+    second.unmount();
+    await waitFor(() => expect(getVideoUploadState('k11').phase).toBe('done'));
+
+    expect(first.onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('упавшая загрузка ждёт вернувшегося экрана, а StrictMode её не стирает', async () => {
+    const transport = makeFakeTransport({
+      start: () => Promise.reject(new ApiError('Отказ.', 400, 'invalid_input')),
+    });
+    const first = renderUpload({ uploadKey: 'k12' }, transport);
+    act(() => first.result.current.selectFile(file()));
+    await waitFor(() => expect(getVideoUploadState('k12').phase).toBe('failed'));
+    first.unmount();
+
+    const returned = renderHook(
+      () =>
+        useVideoUpload<FakeUploadResult>({
+          createTransport: () => transport,
+          onDone: vi.fn(),
+          maxBytes: ANSWER_VIDEO_LIMITS.maxBytes,
+          tooLargeMessage: ANSWER_VIDEO_TOO_LARGE_MESSAGE,
+          uploadKey: 'k12',
+        }),
+      { wrapper: StrictMode },
+    );
+
+    expect(returned.result.current.state.phase).toBe('failed');
+    expect(countVideoUploadEntries()).toBe(1);
+  });
+
+  it('итог, отданный экрану в StrictMode, приходит один раз', async () => {
+    const first = renderUpload({ uploadKey: 'k13' });
+    act(() => first.result.current.selectFile(file()));
+    first.unmount();
+    await waitFor(() => expect(getVideoUploadState('k13').phase).toBe('done'));
+    const onDone = vi.fn();
+
+    renderHook(
+      () =>
+        useVideoUpload<FakeUploadResult>({
+          createTransport: () => makeFakeTransport(),
+          onDone,
+          maxBytes: ANSWER_VIDEO_LIMITS.maxBytes,
+          tooLargeMessage: ANSWER_VIDEO_TOO_LARGE_MESSAGE,
+          uploadKey: 'k13',
+        }),
+      { wrapper: StrictMode },
+    );
+
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('после конца прогона запись не держит замыкания: отмена и пропуск ничего не ломают', async () => {
+    const { result } = renderUpload({ uploadKey: 'k14' });
+    act(() => result.current.selectFile(file()));
+    await waitFor(() => expect(result.current.state.phase).toBe('done'));
+
+    act(() => {
+      result.current.cancel();
+      result.current.resumeNow();
+      result.current.skipCompression();
+    });
+
+    expect(result.current.state.phase).toBe('done');
   });
 });

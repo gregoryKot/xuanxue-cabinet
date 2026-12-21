@@ -2,13 +2,14 @@
 // загрузки общим загрузчиком и один запрос с файлом и/или ссылкой. Сеть — через
 // `mockApiByPath` (не очередь `…Once`, check-once-mock-ratchet.mjs): путь
 // отвечает одинаково, сколько бы раз и в каком порядке его ни спросили.
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { AddRecordingInput, LessonVideoDto } from '@xuanxue/shared';
 import { ApiError } from '../api/http';
 import type * as HttpModule from '../api/http';
 import { mockApiByPath, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
+import { getVideoUploadState } from '../video-upload/videoUploadStore';
 import { RecordingSection } from './RecordingSection';
 
 vi.mock('../api/http', async () => {
@@ -170,5 +171,46 @@ describe('RecordingSection — файл записи', () => {
       screen.getByText(/ученики увидят запись в «Записях занятий»/),
     ).toBeInTheDocument();
     expect(screen.getByText(/Без ссылки запись видна/)).toBeInTheDocument();
+  });
+
+  // Ушёл со страницы занятия посреди загрузки и вернулся: итог не теряется — файл
+  // готов, имя на месте, запись добавляется (ADR-0205).
+  it('вернулся на экран после конца загрузки — файл готов и уходит с записью', async () => {
+    let finish!: () => void;
+    const complete = new Promise<LessonVideoDto>((resolve) => {
+      finish = () => resolve(VIDEO);
+    });
+    mockApiByPath({
+      [START_PATH]: session([]),
+      [PART_PATH]: session([1]),
+      [COMPLETE_PATH]: complete,
+    });
+    const onAdd = vi
+      .fn<(lessonId: string, input: AddRecordingInput) => Promise<void>>()
+      .mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    const first = render(
+      <RecordingSection lessonId="l1" recordings={[]} onAdd={onAdd} />,
+    );
+    await pickFile(user);
+    await screen.findByRole('progressbar');
+    first.unmount();
+
+    act(() => finish());
+    await waitFor(() =>
+      expect(getVideoUploadState('lesson-recording:l1').phase).toBe('done'),
+    );
+    render(<RecordingSection lessonId="l1" recordings={[]} onAdd={onAdd} />);
+
+    expect(await screen.findByText('zanyatie.mp4')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Выбрать файл записи')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Добавить запись' }));
+    await waitFor(() =>
+      expect(onAdd).toHaveBeenCalledWith('l1', {
+        title: undefined,
+        url: undefined,
+        videoId: 'v1',
+      }),
+    );
   });
 });

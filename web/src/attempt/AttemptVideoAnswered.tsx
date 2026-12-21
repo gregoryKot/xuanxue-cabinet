@@ -13,14 +13,20 @@
 // Работу уже проверили — ни формы, ни бота, только честная строка: бэкенд
 // такую ссылку не примет (ADR-0086), а контрол, который всегда получает
 // отказ, хуже, чем его отсутствие.
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { EXAM_MEDIA_ATTEMPT_GRADED_MESSAGE, type ExamMediaDto } from '@xuanxue/shared';
 import { cardListStyle } from '../components/listCardStyles';
 import { TextLinkButton } from '../components/TextLinkButton';
+import { isVideoUploadActive } from '../video-upload/videoUploadState';
+import {
+  getVideoUploadState,
+  subscribeVideoUploads,
+} from '../video-upload/videoUploadStore';
 import { AttemptMediaLinkForm } from './AttemptMediaLinkForm';
 import { AttemptVideoAnswerRow } from './AttemptVideoAnswerRow';
 import { AttemptVideoUpload } from './AttemptVideoUpload';
 import { attemptVideoHintStyle } from './attemptVideoStyles';
+import { attemptUploadKey } from './attemptUploadKey';
 import type { AttemptVideoControls } from './useAttemptMedia';
 
 // Форма замены убрана под тихое действие, а не стоит раскрытой: ответ уже
@@ -50,6 +56,12 @@ export function AttemptVideoAnswered({
   const { pending, error } = video.linkStateFor(itemId);
   const [replacing, setReplacing] = useState(false);
   const [uploadingFile, setUploadingFile] = useState(false);
+  // Загрузка могла начаться раньше: блок был свёрнут или экран закрыт. Пока она идёт,
+  // блок открыт — у отказа «Отправить» всегда на виду полоса и «Отменить».
+  const uploadKey = attemptUploadKey(video.attemptId, itemId);
+  const isUploadActive = useSyncExternalStore(subscribeVideoUploads, () =>
+    isVideoUploadActive(getVideoUploadState(uploadKey)),
+  );
 
   return (
     <>
@@ -84,7 +96,9 @@ export function AttemptVideoAnswered({
               >
                 {REPLACE_FILE_TOGGLE}
               </TextLinkButton>
-              {uploadingFile && <AttemptVideoUpload itemId={itemId} video={video} />}
+              {(uploadingFile || isUploadActive) && (
+                <AttemptVideoUpload itemId={itemId} video={video} />
+              )}
             </>
           )}
         </>

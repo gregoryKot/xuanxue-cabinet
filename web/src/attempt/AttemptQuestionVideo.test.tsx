@@ -10,6 +10,8 @@ import type * as HttpModule from '../api/http';
 import { AuthProvider } from '../auth/AuthProvider';
 import { mockApiByPath, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
 import { stubViewerTimeZone } from '../test-support/viewerTimeZone';
+import { startPendingVideoUpload } from '../test-support/startPendingVideoUpload';
+import { attemptUploadKey } from './attemptUploadKey';
 import { AttemptQuestionVideo } from './AttemptQuestionVideo';
 import type { AttemptVideoControls } from './useAttemptMedia';
 
@@ -320,6 +322,15 @@ describe('AttemptQuestionVideo — видео уже получено', () => {
 
     expect(screen.queryByLabelText('Загрузить видео')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Загрузить другое видео' }));
+
+    expect(screen.getByLabelText('Загрузить видео')).toBeInTheDocument();
+  });
+
+  // Загрузка шла, пока блок был свёрнут: «Отправить» откажет, и полоса с «Отменить»
+  // должна быть на виду без лишнего нажатия.
+  it('загрузка этого вопроса уже идёт — блок загрузки раскрыт сразу', () => {
+    startPendingVideoUpload(attemptUploadKey('a1', 'q3'));
+    renderVideo(makeVideo({ media: [RECEIVED], fileUploadEnabled: true }));
 
     expect(screen.getByLabelText('Загрузить видео')).toBeInTheDocument();
   });

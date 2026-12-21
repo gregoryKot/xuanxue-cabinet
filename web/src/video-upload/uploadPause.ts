@@ -8,7 +8,7 @@ export function realSleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export const MS_IN_SECOND = 1000;
+const MS_IN_SECOND = 1000;
 
 export interface UploadPause {
   waitForResume: (delaySec: number) => Promise<void>;

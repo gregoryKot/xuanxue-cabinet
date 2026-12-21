@@ -18,7 +18,7 @@ const UPLOAD_BAR_LABEL = 'Загрузка видео';
 const COMPRESS_BAR_LABEL = 'Сжатие видео';
 // Отзыв владельца с телефона 2026-09-27: «нужно ли оставаться на странице?».
 // Одна строка для всех видов видео; браузер тем же переспросит при закрытии
-// вкладки (useWarnBeforeUnload в useVideoUpload.ts).
+// вкладки (useWarnBeforeUnload в useVideoUploadGuards.ts).
 const STAY_ON_PAGE_HINT =
   'Не закрывайте страницу, пока видео **грузится**: загрузка остановится.';
 const CANCEL_LABEL = 'Отменить';

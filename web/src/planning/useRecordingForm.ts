@@ -2,7 +2,7 @@
 // (общий загрузчик video-upload/, ADR-0165, без сжатия — ADR-0180), сохранение
 // (CLAUDE.md «Read-after-write» — обеспечивает addRecording из useLessons.ts),
 // сброс полей после успеха. Файл и ссылка уходят одним запросом: одна запись.
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   LESSON_VIDEO_LIMITS,
   LESSON_VIDEO_TOO_LARGE_MESSAGE,
@@ -63,6 +63,12 @@ export function useRecordingForm(
     uploadKey: `lesson-recording:${lessonId}`,
   });
   const { selectFile, reset } = upload;
+  // Вернувшийся экран не выбирал файл сам: имя берём из стора (загрузка с этим ключом
+  // началась на прежнем экране). Копия в состоянии переживает уход записи из стора.
+  const storedFileName = upload.fileName;
+  useEffect(() => {
+    if (storedFileName !== null) setFileName(storedFileName);
+  }, [storedFileName]);
 
   const pickFile = useCallback(
     (file: File) => {
