@@ -18,6 +18,7 @@ import {
   Put,
   Req,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { DateTime } from 'luxon';
 import type {
   LessonVideoDto,
@@ -31,7 +32,10 @@ import { VideoRedirectController } from '../common/video-redirect';
 import type { UserLean } from '../users/users.service';
 import { CompleteVideoUploadDto } from '../video-uploads/complete-video-upload.dto';
 import { OpenShareLinkDto } from './dto/open-share-link.dto';
+import { VideoPlaybackEventDto } from './dto/video-playback-event.dto';
+import { PLAY_EVENTS_THROTTLE } from './play-events-throttle';
 import { StartLessonVideoDto } from './dto/start-lesson-video.dto';
+import { LessonVideoPlaybackService } from './lesson-video-playback.service';
 import { LessonVideoShareService } from './lesson-video-share.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
 import { LessonVideosService } from './lesson-videos.service';
@@ -46,6 +50,7 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
     service: LessonVideosService,
     private readonly uploads: LessonVideoUploadsService,
     private readonly share: LessonVideoShareService,
+    private readonly playback: LessonVideoPlaybackService,
   ) {
     super(service);
   }
@@ -114,5 +119,19 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
   @Roles('teacher', 'assistant', 'admin')
   closeShareLink(@Param('id') id: string): Promise<void> {
     return this.share.close(id);
+  }
+
+  // Плеер сообщает, что запись пошла или не открылась (ADR-0206): без @Roles, как у GET
+  // :id — доступ решает сервис по тому же правилу, что у просмотра.
+  @Post(':id/play-events')
+  @ApiRoute('POST /lesson-videos/:id/play-events')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Throttle(PLAY_EVENTS_THROTTLE)
+  recordPlayback(
+    @Param('id') id: string,
+    @Body() body: VideoPlaybackEventDto,
+    @CurrentUser() user: UserLean,
+  ): Promise<void> {
+    return this.playback.recordForUser(id, user, body);
   }
 }

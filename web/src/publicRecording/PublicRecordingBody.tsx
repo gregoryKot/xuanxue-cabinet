@@ -2,6 +2,7 @@
 // ничего не требуется, кроме «смотреть» (CLAUDE.md «Ноль нагрузки на ученика»).
 import { useState, type CSSProperties } from 'react';
 import { publicRecordingVideoSrc, type PublicRecordingDto } from '@xuanxue/shared';
+import { publicRecordingPlaybackSender } from '../api/playbackReport';
 import { screenExplanationStyle, screenTitleStyle } from '../components/screenLayout';
 import { VideoFilePlayer } from '../components/VideoFilePlayer';
 import { describeRecording } from './publicRecordingText';
@@ -43,6 +44,7 @@ export function PublicRecordingBody({
         size="full"
         onFirstPlay={onFirstPlay}
         onFailure={onPlayerFailure}
+        reportPlayback={publicRecordingPlaybackSender(token)}
         // Без кадра атрибут не ставится: иначе браузер просит файл и получает 404.
         poster={recording.hasPoster ? undefined : null}
       />

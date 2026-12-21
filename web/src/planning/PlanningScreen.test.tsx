@@ -8,10 +8,11 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as HttpModule from '../api/http';
 import { apiFetch } from '../api/http';
-import { mockApiByPath } from '../test-support/apiFetchMock';
+import { mockApiByPath as mockApiByPathRaw } from '../test-support/apiFetchMock';
 import { makeClass, makeLesson } from '../test-support/planningFixtures';
 import { stubViewerTimeZone } from '../test-support/viewerTimeZone';
 import PlanningScreen from './PlanningScreen';
+import { EMPTY_SUMMARY, NO_PLAYBACK } from '../test-support/recordingSummaryFixtures';
 
 vi.mock('../api/http', async () => {
   const actual = await vi.importActual<typeof HttpModule>('../api/http');
@@ -65,6 +66,13 @@ afterEach(() => {
   mockedApiFetch.mockReset();
   vi.useRealTimers();
 });
+
+/** Экран всегда просит число раздела; ответ по умолчанию — пустая база. Ключ первым:
+ * `mockApiByPath` матчит по первому совпавшему префиксу, а `/lessons` — префикс и
+ * списка, и числа. Тест, которому нужно своё число, переопределяет тот же ключ. */
+function mockApiByPath(handlers: Record<string, unknown>): void {
+  mockApiByPathRaw({ '/lessons/recording-summary': EMPTY_SUMMARY, ...handlers });
+}
 
 /** Карточки дней — `<li>` внутри `<ul>` (LessonDayGroup.tsx); крупная
  * карточка «Сегодня» стоит `div`-сеткой и в роль `list` не попадает. Тот же
@@ -397,6 +405,7 @@ describe('PlanningScreen — число раздела (ТЗ §14, слой 3.5)
         periodDays: 30,
         lessonsPast: 4,
         lessonsWithRecording: 2,
+        playback: NO_PLAYBACK,
       },
       '/lessons': [],
       '/classes': [makeClass()],
@@ -405,8 +414,32 @@ describe('PlanningScreen — число раздела (ТЗ §14, слой 3.5)
     renderScreen();
 
     expect(
-      await screen.findByText('За 30 дней прошло 4 занятия, у 2 есть запись.'),
+      await screen.findByText(/За 30 дней прошло 4 занятия, у 2 есть запись\./),
     ).toBeInTheDocument();
+  });
+
+  it('запуски записей — вторая фраза строки, число жирным', async () => {
+    mockApiByPath({
+      '/lessons/recording-summary': {
+        periodDays: 30,
+        lessonsPast: 4,
+        lessonsWithRecording: 2,
+        playback: {
+          plays: 124,
+          playFailures: 3,
+          firstFrameMsTotal: 248_000,
+          firstFrameSamples: 124,
+        },
+      },
+      '/lessons': [],
+      '/classes': [makeClass()],
+    });
+
+    renderScreen();
+
+    expect(await screen.findByText('124 раза')).toHaveProperty('tagName', 'STRONG');
+    expect(screen.getByText(/3 раза видео не открылось/)).toBeInTheDocument();
+    expect(screen.getByText(/около 2 секунд/)).toBeInTheDocument();
   });
 
   it('сбой загрузки числа — строки нет, остальной экран работает', async () => {

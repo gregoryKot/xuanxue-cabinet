@@ -9,7 +9,7 @@
 // переход.
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatRecordingSummary, PLANNING_HORIZON_WEEKS } from '@xuanxue/shared';
+import { PLANNING_HORIZON_WEEKS } from '@xuanxue/shared';
 import { LoadErrorBanner } from '../components/LoadErrorBanner';
 import { RichText } from '../components/RichText';
 import { ScreenActions, type ScreenAction } from '../components/ScreenActions';
@@ -21,6 +21,7 @@ import { planningTzNote } from '../schedule/timezoneLabel';
 import { useClasses } from '../schedule/useClasses';
 import { LessonWeekGroup } from './LessonWeekGroup';
 import { PlanningToday } from './PlanningToday';
+import { RecordingSummaryNote } from './RecordingSummaryNote';
 import { RulesDeliveryNotice } from './RulesDeliveryNotice';
 import { upcomingDayGroups } from './upcomingDayGroups';
 import { useLessons } from './useLessons';
@@ -58,10 +59,6 @@ export default function PlanningScreen() {
   const classesState = useClasses();
   const recordingSummary = useLessonRecordingSummary();
   const navigate = useNavigate();
-
-  const recordingLine = recordingSummary
-    ? formatRecordingSummary(recordingSummary)
-    : null;
 
   const classesById = useMemo(
     () => new Map((classesState.classes ?? []).map((cls) => [cls.id, cls])),
@@ -113,7 +110,7 @@ export default function PlanningScreen() {
           <RichText text={ONE_OFF_HINT} />
         </p>
       )}
-      {recordingLine && <p style={headerNoteStyle}>{recordingLine}</p>}
+      <RecordingSummaryNote summary={recordingSummary} style={headerNoteStyle} />
       <RulesDeliveryNotice classes={classesState.classes} onOpenRules={openRules} />
       {/* Сбой списка занятий — один баннер ниже, не два (TodaySection.tsx). */}
       {!lessonsError && (

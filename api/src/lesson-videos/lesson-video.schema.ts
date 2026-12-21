@@ -43,6 +43,23 @@ export class LessonVideoRecord extends VideoUploadRecord {
   // один раз на первое событие playing). Переживает закрытие ссылки.
   @Prop({ type: Number, required: false })
   shareViews?: number;
+
+  // Счётчики воспроизведения (ADR-0206): сколько раз запись запускали (`plays`), сколько
+  // раз плеер сдался (`playFailures`) и сумма миллисекунд до первого кадра по
+  // `firstFrameSamples` запускам. Только числа на самой записи — ни человека, ни IP, ни
+  // времени просмотра. Атомарный `$inc`; нет поля — ноль (expand: старый код их не знает).
+  // Срок хранения: живут, пока жива запись (удаляются вместе с документом).
+  @Prop({ type: Number, required: false })
+  plays?: number;
+
+  @Prop({ type: Number, required: false })
+  playFailures?: number;
+
+  @Prop({ type: Number, required: false })
+  firstFrameMsTotal?: number;
+
+  @Prop({ type: Number, required: false })
+  firstFrameSamples?: number;
 }
 
 export const LessonVideoSchema = SchemaFactory.createForClass(LessonVideoRecord);

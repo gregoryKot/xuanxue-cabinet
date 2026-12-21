@@ -11,6 +11,7 @@ import { LessonModelModule } from '../lessons/lesson-model.module';
 import { StorageModule } from '../storage/storage.module';
 import { VideoUploadsModule } from '../video-uploads/video-uploads.module';
 import { LessonVideoSweepService } from './lesson-video-sweep.service';
+import { LessonVideoPlaybackService } from './lesson-video-playback.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
 import { LessonVideoRecord, LessonVideoSchema } from './lesson-video.schema';
 import { LessonVideoShareService } from './lesson-video-share.service';
@@ -35,6 +36,7 @@ import { PublicRecordingsService } from './public-recordings.service';
     LessonVideoUploadsService,
     LessonVideoSweepService,
     LessonVideoShareService,
+    LessonVideoPlaybackService,
     PublicRecordingsService,
   ],
   exports: [MongooseModule, LessonVideosService, LessonVideoSweepService],

@@ -4,6 +4,7 @@ import type * as HttpModule from '../api/http';
 import { ApiError } from '../api/http';
 import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
 import { useLessonRecordingSummary } from './useLessonRecordingSummary';
+import { NO_PLAYBACK } from '../test-support/recordingSummaryFixtures';
 
 vi.mock('../api/http', async () => {
   const actual = await vi.importActual<typeof HttpModule>('../api/http');
@@ -18,6 +19,7 @@ describe('useLessonRecordingSummary', () => {
       periodDays: 30,
       lessonsPast: 4,
       lessonsWithRecording: 2,
+      playback: NO_PLAYBACK,
     });
 
     const { result } = renderHook(() => useLessonRecordingSummary());
@@ -26,6 +28,7 @@ describe('useLessonRecordingSummary', () => {
         periodDays: 30,
         lessonsPast: 4,
         lessonsWithRecording: 2,
+        playback: NO_PLAYBACK,
       }),
     );
 

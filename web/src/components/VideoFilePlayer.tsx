@@ -8,9 +8,11 @@
 // попытки подряд не помогли или браузер не открывает формат: без неё человеку
 // осталась бы перезагрузка страницы.
 import { useEffect, useRef, type CSSProperties } from 'react';
+import type { PlaybackSender } from '../api/playbackReport';
 import { useLatest } from '../hooks/useLatest';
 import { VideoFailureOverlay } from './VideoFailureOverlay';
 import { VIDEO_MAX_HEIGHT, type VideoFileSize } from './videoFileSize';
+import { usePlaybackReport } from './usePlaybackReport';
 import { useVideoRecovery } from './useVideoRecovery';
 
 const baseStyle: CSSProperties = {
@@ -46,6 +48,9 @@ interface VideoFilePlayerProps {
   /** Адрес кадра-превью. Не задан — `<src>/poster`; `null` — кадра нет, атрибут
    * не ставится и лишнего запроса с 404 не будет. */
   poster?: string | null;
+  /** Счётчики воспроизведения записи (ADR-0206): запись пошла или не открылась.
+   * Не задан — плеер ничего не отправляет (видео вопросов и ответов экзамена). */
+  reportPlayback?: PlaybackSender;
 }
 
 export function VideoFilePlayer({
@@ -55,16 +60,19 @@ export function VideoFilePlayer({
   onFirstPlay,
   onFailure,
   poster,
+  reportPlayback,
 }: VideoFilePlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hasPlayedRef = useRef(false);
   const { failure, retry } = useVideoRecovery(videoRef, src);
+  const playback = usePlaybackReport(reportPlayback, failure);
   const onFailureRef = useLatest(onFailure);
   useEffect(() => {
     if (failure) onFailureRef.current?.();
   }, [failure, onFailureRef]);
 
   function handlePlaying(): void {
+    playback.playing();
     if (hasPlayedRef.current) return;
     hasPlayedRef.current = true;
     onFirstPlay?.();
@@ -87,6 +95,8 @@ export function VideoFilePlayer({
         poster={poster === undefined ? `${src}/poster` : (poster ?? undefined)}
         src={src}
         aria-label={title}
+        onPlay={playback.play}
+        onPause={playback.pause}
         onPlaying={handlePlaying}
         style={{
           ...baseStyle,

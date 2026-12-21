@@ -8,6 +8,8 @@ import type { LessonVideoDto, VideoUploadDto } from '@xuanxue/shared';
 import { LESSON_VIDEO_LIMITS } from '@xuanxue/shared';
 import type { UserLean } from '../users/users.service';
 import { StartLessonVideoDto } from './dto/start-lesson-video.dto';
+import { VideoPlaybackEventDto } from './dto/video-playback-event.dto';
+import { LessonVideoPlaybackService } from './lesson-video-playback.service';
 import { LessonVideoShareService } from './lesson-video-share.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
 import { LessonVideosController } from './lesson-videos.controller';
@@ -38,6 +40,7 @@ async function buildController(
   uploads: Partial<LessonVideoUploadsService>,
   videos: Partial<LessonVideosService> = {},
   share: Partial<LessonVideoShareService> = {},
+  playback: Partial<LessonVideoPlaybackService> = {},
 ): Promise<LessonVideosController> {
   const module = await Test.createTestingModule({
     controllers: [LessonVideosController],
@@ -45,6 +48,7 @@ async function buildController(
       { provide: LessonVideosService, useValue: videos },
       { provide: LessonVideoUploadsService, useValue: uploads },
       { provide: LessonVideoShareService, useValue: share },
+      { provide: LessonVideoPlaybackService, useValue: playback },
     ],
   }).compile();
   return module.get(LessonVideosController);
@@ -126,6 +130,44 @@ describe('LessonVideosController', () => {
     expect(statusCode).toBe(302);
     expect(headers['Location']).toBe('https://fake-r2.example/lesson-videos/v1');
     expect(headers['Cache-Control']).toBe('no-store');
+  });
+});
+
+describe('LessonVideosController.recordPlayback', () => {
+  it('отдаёт id, пользователя и тело сервису счётчиков', async () => {
+    const recordForUser = jest.fn().mockResolvedValue(undefined);
+    const controller = await buildController({}, {}, {}, { recordForUser });
+    const body = { kind: 'failed' } as const;
+
+    await controller.recordPlayback('v1', body, USER);
+
+    expect(recordForUser).toHaveBeenCalledWith('v1', USER, body);
+  });
+});
+
+describe('VideoPlaybackEventDto', () => {
+  async function errorsFor(body: Record<string, unknown>): Promise<string[]> {
+    const errors = await validate(plainToInstance(VideoPlaybackEventDto, body));
+    return errors.map((error) => error.property);
+  }
+
+  it('запуск с целым временем и сбой без времени — валидно; время сверх границы не отклоняем', async () => {
+    await expect(errorsFor({ kind: 'started', firstFrameMs: 0 })).resolves.toEqual([]);
+    await expect(
+      errorsFor({ kind: 'started', firstFrameMs: 9_999_999 }),
+    ).resolves.toEqual([]);
+    await expect(errorsFor({ kind: 'failed' })).resolves.toEqual([]);
+  });
+
+  it('чужой вид события, запуск без времени, дробное и отрицательное время — отказ', async () => {
+    await expect(errorsFor({ kind: 'plays' })).resolves.toEqual(['kind']);
+    await expect(errorsFor({ kind: 'started' })).resolves.toEqual(['firstFrameMs']);
+    await expect(errorsFor({ kind: 'started', firstFrameMs: 1.5 })).resolves.toEqual([
+      'firstFrameMs',
+    ]);
+    await expect(errorsFor({ kind: 'started', firstFrameMs: -1 })).resolves.toEqual([
+      'firstFrameMs',
+    ]);
   });
 });
 

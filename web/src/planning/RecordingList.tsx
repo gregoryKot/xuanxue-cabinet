@@ -6,6 +6,7 @@
 import type { CSSProperties } from 'react';
 import type { RecordingDto } from '@xuanxue/shared';
 import { lessonVideoSrc } from '../api/examVideoPaths';
+import { lessonVideoPlaybackSender } from '../api/playbackReport';
 import { textLinkStyle } from '../components/screenLayout';
 import { VideoEmbed } from '../components/VideoEmbed';
 import { VideoFilePlayer } from '../components/VideoFilePlayer';
@@ -52,7 +53,12 @@ function RecordingItem({
         <>
           <span>{label}</span>
           <div style={playerWrapStyle}>
-            <VideoFilePlayer src={lessonVideoSrc(videoId)} title={label} size="full" />
+            <VideoFilePlayer
+              src={lessonVideoSrc(videoId)}
+              title={label}
+              size="full"
+              reportPlayback={lessonVideoPlaybackSender(videoId)}
+            />
           </div>
           {lessonId && <RecordingShareLink videoId={videoId} lessonId={lessonId} />}
         </>
