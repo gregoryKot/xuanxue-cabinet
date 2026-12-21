@@ -30,6 +30,7 @@ import { ApiRoute } from '../common/api-route.decorator';
 import { VideoRedirectController } from '../common/video-redirect';
 import type { UserLean } from '../users/users.service';
 import { CompleteVideoUploadDto } from '../video-uploads/complete-video-upload.dto';
+import { OpenShareLinkDto } from './dto/open-share-link.dto';
 import { StartLessonVideoDto } from './dto/start-lesson-video.dto';
 import { LessonVideoShareService } from './lesson-video-share.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
@@ -100,8 +101,11 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
   @ApiRoute('POST /lesson-videos/:id/share-link')
   @HttpCode(HttpStatus.OK)
   @Roles('teacher', 'assistant', 'admin')
-  openShareLink(@Param('id') id: string): Promise<LessonVideoShareLinkDto> {
-    return this.share.open(id);
+  openShareLink(
+    @Param('id') id: string,
+    @Body() body: OpenShareLinkDto,
+  ): Promise<LessonVideoShareLinkDto> {
+    return this.share.open(id, body.lessonId);
   }
 
   @Delete(':id/share-link')

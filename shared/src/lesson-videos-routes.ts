@@ -5,6 +5,7 @@ import type { LessonVideoDto, StartLessonVideoInput } from './lesson-videos';
 import type {
   LessonVideoShareLinkDto,
   LessonVideoShareStateDto,
+  OpenLessonVideoShareLinkInput,
 } from './public-recordings';
 import type { RawBody } from './raw-body';
 import type { CompleteVideoUploadInput, VideoUploadDto } from './video-uploads';
@@ -33,7 +34,7 @@ export interface LessonVideosRoutes {
   };
   'POST /lesson-videos/:id/share-link': {
     query: undefined;
-    body: undefined;
+    body: OpenLessonVideoShareLinkInput;
     response: LessonVideoShareLinkDto;
   };
   'DELETE /lesson-videos/:id/share-link': {

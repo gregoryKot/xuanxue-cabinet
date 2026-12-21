@@ -47,7 +47,7 @@ describe('PublicRecordingsService', () => {
   }> {
     const id = await db.createVideo();
     const lessonId = await db.attach(id);
-    return { token: (await share.open(id)).token, id, lessonId };
+    return { token: (await share.open(id, lessonId.toString())).token, id, lessonId };
   }
 
   async function expectNotFound(promise: Promise<unknown>): Promise<void> {

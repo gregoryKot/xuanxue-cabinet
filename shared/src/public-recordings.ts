@@ -12,7 +12,7 @@ export interface PublicRecordingDto {
   className: string;
   topic: string;
   startsAt: string; // ISO UTC с Z
-  /** Есть ли кадр-превью: `GET /public/recordings/:token/poster`. */
+  /** Есть ли кадр-превью: `GET /public/recordings/:token/video/poster`. */
   hasPoster: boolean;
 }
 
@@ -20,6 +20,12 @@ export interface PublicRecordingDto {
 export interface LessonVideoShareLinkDto {
   token: string;
   views: number;
+}
+
+/** Тело `POST /lesson-videos/:id/share-link`: ссылку открывают со страницы занятия,
+ * на паре «видео + занятие». Открытие с другого занятия выпускает новый токен. */
+export interface OpenLessonVideoShareLinkInput {
+  lessonId: string;
 }
 
 /** Состояние ссылки без побочного эффекта: `null` — ссылка закрыта или не открывалась. */

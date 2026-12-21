@@ -14,6 +14,7 @@ import {
   Res,
   StreamableFile,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { DateTime } from 'luxon';
 import type { PublicRecordingDto } from '@xuanxue/shared';
 import { Public } from '../auth/auth.decorators';
@@ -27,6 +28,13 @@ import {
 } from '../common/video-redirect';
 import { PublicRecordingsService } from './public-recordings.service';
 
+// Счётчик пишет в базу: строже глобального лимита (120/мин по IP), тот же профиль, что у
+// client-errors и join/check. Просмотров с одного адреса в минуту нужно немного: плеер
+// шлёт запрос один раз на запуск.
+const VIEWS_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
+
+// Адреса `:token/video` и `:token/video/poster` — под VideoFilePlayer (кадр
+// `${src}/poster`); литералами, чтобы их читал check-route-collisions.
 @Controller('public/recordings')
 export class PublicRecordingsController {
   constructor(private readonly recordings: PublicRecordingsService) {}
@@ -61,6 +69,7 @@ export class PublicRecordingsController {
 
   @Post(':token/views')
   @Public()
+  @Throttle(VIEWS_THROTTLE)
   @ApiRoute('POST /public/recordings/:token/views')
   @HttpCode(HttpStatus.NO_CONTENT)
   views(@Param('token') token: string): Promise<void> {

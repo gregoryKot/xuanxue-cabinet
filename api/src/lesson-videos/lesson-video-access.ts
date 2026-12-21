@@ -26,15 +26,14 @@ function attachedLessonFilter(videoId: string, lessonId?: Types.ObjectId) {
   return { 'recordings.videoId': videoId, ...(lessonId ? { _id: lessonId } : {}) };
 }
 
-/** Занятие, где стоит видео; если их несколько — самое раннее, детерминированно. */
+/** Именно это занятие, если видео стоит в его записи. */
 export function findAttachedLesson(
   lessonModel: Model<LessonRecord>,
   videoId: string,
-  lessonId?: Types.ObjectId,
+  lessonId: Types.ObjectId,
 ): Promise<LessonProbe | null> {
   return lessonModel
     .findOne(attachedLessonFilter(videoId, lessonId))
-    .sort({ startsAt: 1, _id: 1 })
     .lean<LessonProbe | null>();
 }
 

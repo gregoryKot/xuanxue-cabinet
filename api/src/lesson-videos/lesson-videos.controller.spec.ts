@@ -58,14 +58,14 @@ describe('LessonVideosController', () => {
     const close = jest.fn().mockResolvedValue(undefined);
     const controller = await buildController({}, {}, { get, open, close });
 
-    await expect(controller.openShareLink('v1')).resolves.toBe(link);
+    await expect(controller.openShareLink('v1', { lessonId: 'l1' })).resolves.toBe(link);
     await controller.closeShareLink('v1');
     await expect(controller.getShareLink('v1')).resolves.toEqual({
       token: null,
       views: 0,
     });
 
-    expect(open).toHaveBeenCalledWith('v1');
+    expect(open).toHaveBeenCalledWith('v1', 'l1');
     expect(close).toHaveBeenCalledWith('v1');
   });
 

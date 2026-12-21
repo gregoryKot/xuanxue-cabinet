@@ -5,7 +5,7 @@
 import { randomBytes } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import type { Model } from 'mongoose';
+import { Types, type Model } from 'mongoose';
 import {
   LESSON_VIDEO_NOT_ATTACHED_MESSAGE,
   LESSON_VIDEO_NOT_FOUND_MESSAGE,
@@ -23,8 +23,11 @@ import {
 } from './lesson-video.mapper';
 import { LessonVideoRecord } from './lesson-video.schema';
 
-type ShareFields = Pick<RawLeanLessonVideo, 'shareToken' | 'shareViews'>;
-const SHARE_PROJECTION = { shareToken: 1, shareViews: 1 };
+type ShareFields = Pick<
+  RawLeanLessonVideo,
+  'shareToken' | 'shareLessonId' | 'shareViews'
+>;
+const SHARE_PROJECTION = { shareToken: 1, shareLessonId: 1, shareViews: 1 };
 // Гонка open‖close: между попытками ссылку могли закрыть. Двух повторов хватает,
 // дальше — честный 404, а не бесконечный цикл.
 const OPEN_ATTEMPTS = 3;
@@ -36,32 +39,48 @@ export class LessonVideoShareService {
     @InjectModel(LessonRecord.name) private readonly lessonModel: Model<LessonRecord>,
   ) {}
 
-  /** Чтение без побочного эффекта: токен или `null`. */
+  /** Чтение без побочного эффекта: токен или `null`. Токен виден, только пока занятие
+   * из `shareLessonId` держит видео: зрителю иначе 404, и штату ссылка тоже «закрыта». */
   async get(id: string): Promise<LessonVideoShareStateDto> {
     const doc = await this.findReady(id);
     if (!doc) throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
-    return { token: doc.shareToken ?? null, views: doc.shareViews ?? 0 };
+    const views = doc.shareViews ?? 0;
+    if (!doc.shareToken || !doc.shareLessonId) return { token: null, views };
+    const lesson = await findAttachedLesson(this.lessonModel, id, doc.shareLessonId);
+    return { token: lesson ? doc.shareToken : null, views };
   }
 
-  /** Идемпотентно: есть токен — отдаём его, нет — создаём одной атомарной операцией
-   * с условием «токена ещё нет». Проигравший гонку читает токен победителя. */
-  async open(id: string): Promise<LessonVideoShareLinkDto> {
+  /** Ссылку открывают со страницы занятия. Токен уже есть и привязан к этому занятию —
+   * отдаём его (идемпотентно). Токена нет или он привязан к другому занятию — выпускаем
+   * новый, старый умирает. Атомарно: в фильтре зафиксировано прочитанное состояние, и
+   * проигравший гонку перечитывает и применяет те же правила. */
+  async open(id: string, lessonId: string): Promise<LessonVideoShareLinkDto> {
+    assertObjectId(lessonId, LESSON_VIDEO_NOT_ATTACHED_MESSAGE);
+    const lessonOid = new Types.ObjectId(lessonId);
     if (!(await this.findReady(id)))
       throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
-    const lesson = await findAttachedLesson(this.lessonModel, id);
-    if (!lesson) throw new ConflictError(LESSON_VIDEO_NOT_ATTACHED_MESSAGE);
+    if (!(await findAttachedLesson(this.lessonModel, id, lessonOid))) {
+      throw new ConflictError(LESSON_VIDEO_NOT_ATTACHED_MESSAGE);
+    }
     for (let attempt = 0; attempt < OPEN_ATTEMPTS; attempt += 1) {
+      const current = await this.findReady(id);
+      if (!current) throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
+      if (current.shareToken && current.shareLessonId?.equals(lessonOid)) {
+        return { token: current.shareToken, views: current.shareViews ?? 0 };
+      }
       const token = randomBytes(PUBLIC_RECORDING_TOKEN_BYTES).toString('base64url');
-      const created = await this.model
+      const issued = await this.model
         .findOneAndUpdate(
-          { _id: id, ...LESSON_VIDEO_READY_FILTER, shareToken: { $exists: false } },
-          { $set: { shareToken: token, shareLessonId: lesson._id } },
+          {
+            _id: id,
+            ...LESSON_VIDEO_READY_FILTER,
+            shareToken: current.shareToken ?? { $exists: false },
+          },
+          { $set: { shareToken: token, shareLessonId: lessonOid } },
           { returnDocument: 'after', projection: SHARE_PROJECTION },
         )
         .lean<ShareFields | null>();
-      const doc = created ?? (await this.findReady(id));
-      if (!doc) throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
-      if (doc.shareToken) return { token: doc.shareToken, views: doc.shareViews ?? 0 };
+      if (issued?.shareToken) return { token, views: issued.shareViews ?? 0 };
     }
     throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
   }

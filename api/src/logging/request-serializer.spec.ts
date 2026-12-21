@@ -212,8 +212,8 @@ describe('maskSecretPath', () => {
       `/api/public/recordings/${REDACTED_VALUE}/video`,
     ],
     [
-      `/api/public/recordings/${TOKEN}/poster?x=1`,
-      `/api/public/recordings/${REDACTED_VALUE}/poster?x=1`,
+      `/api/public/recordings/${TOKEN}/video/poster?x=1`,
+      `/api/public/recordings/${REDACTED_VALUE}/video/poster?x=1`,
     ],
     [`/r/${TOKEN}`, `/r/${REDACTED_VALUE}`],
     ['/api/public/recordings/короткий', `/api/public/recordings/${REDACTED_VALUE}`],
