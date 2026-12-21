@@ -360,6 +360,7 @@ export {
   EXAM_VIDEO_UPLOADING_MESSAGE,
 } from './exam-videos';
 export type { LessonVideoDto, StartLessonVideoInput } from './lesson-videos';
+export type { StartRecordingUploadInput } from './recording-uploads';
 export {
   LESSON_VIDEO_LIMITS,
   LESSON_VIDEO_TOO_LARGE_MESSAGE,
