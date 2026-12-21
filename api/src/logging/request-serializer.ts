@@ -7,7 +7,11 @@
 // попадает, поэтому редакция здесь.
 import type { IncomingMessage } from 'http';
 import pino from 'pino';
-import { INVITE_QUERY_PARAM, NATIVE_ATTEMPT_PARAM } from '@xuanxue/shared';
+import {
+  INVITE_QUERY_PARAM,
+  NATIVE_ATTEMPT_PARAM,
+  PUBLIC_RECORDING_PATH_PREFIX,
+} from '@xuanxue/shared';
 
 // Токен входа по email сейчас всегда приходит в теле (POST /auth/email/verify,
 // req.body.inviteCode/hash — см. redact-paths.ts), не query. Параметр описан
@@ -67,6 +71,20 @@ function redactPair(pair: string, params: readonly string[]): string {
   return decoded && params.includes(decoded[0]) ? `${rawName}=${REDACTED_VALUE}` : pair;
 }
 
+// Ссылка на запись без входа (ADR-0204) несёт токен в ПУТИ, а не в query:
+// `/api/public/recordings/<токен>[/video|/video/poster]` и страница `/r/<токен>`. Токен —
+// единственное, что даёт доступ к видео, поэтому в лог, алёрт админу и журнал сбоев
+// он уходит маской. Сегмент режется до `/`, `?` или `#`: формат токена здесь не
+// проверяем — маска должна держаться и на мусоре, и на токене другой длины.
+const SECRET_PATH_RE = new RegExp(
+  `(/public/recordings/|^${PUBLIC_RECORDING_PATH_PREFIX}/)[^/?#]+`,
+  'i', // Express маршрутизирует без учёта регистра: `/API/Public/Recordings/<токен>` живёт
+);
+
+export function maskSecretPath(url: string): string {
+  return url.replace(SECRET_PATH_RE, `$1${REDACTED_VALUE}`);
+}
+
 // Обёртка над стандартным сериализатором pino (`pino.stdSerializers.req`):
 // сперва он раскладывает IncomingMessage в req.{method,url,headers,query,...}
 // как обычно, потом мы редактируем только url. logging.module.ts выключает
@@ -76,6 +94,11 @@ function redactPair(pair: string, params: readonly string[]): string {
 // молча превратились бы в undefined.
 export function redactRequestSerializer(raw: IncomingMessage): pino.SerializedRequest {
   const serialized = pino.stdSerializers.req(raw);
-  serialized.url = redactQueryValues(serialized.url, SENSITIVE_QUERY_PARAMS);
+  // pino-std-serializers копирует и `req.params`: nestjs-pino висит на `/api/{*splat}`, и
+  // токен из пути лежит там сегментами (`params.splat`). Дублирует url и нигде не нужен.
+  delete (serialized as { params?: unknown }).params;
+  serialized.url = maskSecretPath(
+    redactQueryValues(serialized.url, SENSITIVE_QUERY_PARAMS),
+  );
   return serialized;
 }

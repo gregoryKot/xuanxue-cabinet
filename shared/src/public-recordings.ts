@@ -1,0 +1,50 @@
+// Запись занятия по ссылке без входа (ADR-0204): YouTube недоступен части
+// учеников, а файл записи уже лежит в R2 (ADR-0180). Штат открывает ссылку
+// осознанным действием на странице занятия; кто знает ссылку, тот смотрит.
+// Типы и константы — общие для api и web (CLAUDE.md «Структура и слои»).
+
+/** Что видит человек без входа. Ровно эти поля и никаких других: маршрут открыт
+ * всему интернету, лишнее поле здесь — утечка (маппер в api — allowlist). */
+export interface PublicRecordingDto {
+  /** Название записи, как его задал учитель; может быть пустым. */
+  title: string;
+  /** Название занятия (класса). */
+  className: string;
+  topic: string;
+  startsAt: string; // ISO UTC с Z
+  /** Есть ли кадр-превью: `GET /public/recordings/:token/video/poster`. */
+  hasPoster: boolean;
+}
+
+/** Ссылка на запись для учителя: токен и сколько раз по ней запускали просмотр. */
+export interface LessonVideoShareLinkDto {
+  token: string;
+  views: number;
+}
+
+/** Тело `POST /lesson-videos/:id/share-link`: ссылку открывают со страницы занятия,
+ * на паре «видео + занятие». Открытие с другого занятия выпускает новый токен. */
+export interface OpenLessonVideoShareLinkInput {
+  lessonId: string;
+}
+
+/** Состояние ссылки без побочного эффекта: `null` — ссылка закрыта или не открывалась. */
+export interface LessonVideoShareStateDto {
+  token: string | null;
+  views: number;
+}
+
+/** Случайные 24 байта в base64url: 32 знака, угадать нельзя. */
+export const PUBLIC_RECORDING_TOKEN_BYTES = 24;
+/** Формат проверяется до похода в базу: мусор отсекается без запроса. */
+export const PUBLIC_RECORDING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
+
+/** Один текст на любой отказ: неверный токен, закрытая ссылка, видео отвязано
+ * от занятия или ещё грузится. Причину не раскрываем (SECURITY §3). VOICE: что
+ * случилось и что сделать дальше. */
+export const PUBLIC_RECORDING_NOT_FOUND_MESSAGE =
+  'Эта ссылка на запись больше не работает. Попросите у учителя новую.';
+
+/** Путь страницы записи на сайте: `/r/<токен>`. Страница приедет следующим PR;
+ * здесь префикс нужен маске токена в логах. */
+export const PUBLIC_RECORDING_PATH_PREFIX = '/r';

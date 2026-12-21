@@ -8,6 +8,8 @@
 import {
   Body,
   Controller,
+  Delete,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
@@ -17,13 +19,20 @@ import {
   Req,
 } from '@nestjs/common';
 import { DateTime } from 'luxon';
-import type { LessonVideoDto, VideoUploadDto } from '@xuanxue/shared';
+import type {
+  LessonVideoDto,
+  LessonVideoShareLinkDto,
+  LessonVideoShareStateDto,
+  VideoUploadDto,
+} from '@xuanxue/shared';
 import { CurrentUser, Roles } from '../auth/auth.decorators';
 import { ApiRoute } from '../common/api-route.decorator';
 import { VideoRedirectController } from '../common/video-redirect';
 import type { UserLean } from '../users/users.service';
 import { CompleteVideoUploadDto } from '../video-uploads/complete-video-upload.dto';
+import { OpenShareLinkDto } from './dto/open-share-link.dto';
 import { StartLessonVideoDto } from './dto/start-lesson-video.dto';
+import { LessonVideoShareService } from './lesson-video-share.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
 import { LessonVideosService } from './lesson-videos.service';
 
@@ -36,6 +45,7 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
   constructor(
     service: LessonVideosService,
     private readonly uploads: LessonVideoUploadsService,
+    private readonly share: LessonVideoShareService,
   ) {
     super(service);
   }
@@ -76,5 +86,33 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
   ): Promise<LessonVideoDto> {
     const { poster, codec } = body;
     return this.uploads.complete(id, user.id, DateTime.utc(), poster, codec);
+  }
+
+  // Ссылка на запись без входа (ADR-0204): прочитать, открыть (идемпотентно), закрыть (204).
+  // Вызов открывает видео всему интернету по ссылке, поэтому только штат.
+  @Get(':id/share-link')
+  @ApiRoute('GET /lesson-videos/:id/share-link')
+  @Roles('teacher', 'assistant', 'admin')
+  getShareLink(@Param('id') id: string): Promise<LessonVideoShareStateDto> {
+    return this.share.get(id);
+  }
+
+  @Post(':id/share-link')
+  @ApiRoute('POST /lesson-videos/:id/share-link')
+  @HttpCode(HttpStatus.OK)
+  @Roles('teacher', 'assistant', 'admin')
+  openShareLink(
+    @Param('id') id: string,
+    @Body() body: OpenShareLinkDto,
+  ): Promise<LessonVideoShareLinkDto> {
+    return this.share.open(id, body.lessonId);
+  }
+
+  @Delete(':id/share-link')
+  @ApiRoute('DELETE /lesson-videos/:id/share-link')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Roles('teacher', 'assistant', 'admin')
+  closeShareLink(@Param('id') id: string): Promise<void> {
+    return this.share.close(id);
   }
 }

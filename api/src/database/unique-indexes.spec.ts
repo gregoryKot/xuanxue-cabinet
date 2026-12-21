@@ -62,6 +62,12 @@ const EXPECTED_UNIQUE_INDEXES: readonly ExpectedUniqueIndex[] = [
     source: 'PLAN §4 lessons: «уникальный частичный индекс (classId, plannedAt)»',
   },
   {
+    collection: 'lesson_videos',
+    key: { shareToken: 1 },
+    partialFilterExpression: { shareToken: { $type: 'string' } },
+    source: 'PLAN §4 lesson_videos: «уникальный частичный индекс shareToken» (ADR-0204)',
+  },
+  {
     collection: 'notification_prefs',
     key: { userId: 1 },
     source:

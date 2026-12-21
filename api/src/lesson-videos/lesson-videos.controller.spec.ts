@@ -8,6 +8,7 @@ import type { LessonVideoDto, VideoUploadDto } from '@xuanxue/shared';
 import { LESSON_VIDEO_LIMITS } from '@xuanxue/shared';
 import type { UserLean } from '../users/users.service';
 import { StartLessonVideoDto } from './dto/start-lesson-video.dto';
+import { LessonVideoShareService } from './lesson-video-share.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
 import { LessonVideosController } from './lesson-videos.controller';
 import { LessonVideosService } from './lesson-videos.service';
@@ -36,18 +37,38 @@ const VIDEO_DTO: LessonVideoDto = {
 async function buildController(
   uploads: Partial<LessonVideoUploadsService>,
   videos: Partial<LessonVideosService> = {},
+  share: Partial<LessonVideoShareService> = {},
 ): Promise<LessonVideosController> {
   const module = await Test.createTestingModule({
     controllers: [LessonVideosController],
     providers: [
       { provide: LessonVideosService, useValue: videos },
       { provide: LessonVideoUploadsService, useValue: uploads },
+      { provide: LessonVideoShareService, useValue: share },
     ],
   }).compile();
   return module.get(LessonVideosController);
 }
 
 describe('LessonVideosController', () => {
+  it('getShareLink(), openShareLink() и closeShareLink() отдают id сервису ссылок', async () => {
+    const link = { token: 't', views: 0 };
+    const get = jest.fn().mockResolvedValue({ token: null, views: 0 });
+    const open = jest.fn().mockResolvedValue(link);
+    const close = jest.fn().mockResolvedValue(undefined);
+    const controller = await buildController({}, {}, { get, open, close });
+
+    await expect(controller.openShareLink('v1', { lessonId: 'l1' })).resolves.toBe(link);
+    await controller.closeShareLink('v1');
+    await expect(controller.getShareLink('v1')).resolves.toEqual({
+      token: null,
+      views: 0,
+    });
+
+    expect(open).toHaveBeenCalledWith('v1', 'l1');
+    expect(close).toHaveBeenCalledWith('v1');
+  });
+
   it('start() передаёт сервису id учителя и тело, ответ — как у сервиса', async () => {
     const start = jest.fn().mockResolvedValue(UPLOAD_DTO);
     const controller = await buildController({ start });

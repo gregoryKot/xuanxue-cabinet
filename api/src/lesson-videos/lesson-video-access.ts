@@ -8,6 +8,8 @@
 import { Types, type Model } from 'mongoose';
 import {
   LESSON_VIDEO_NOT_FOUND_MESSAGE,
+  PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
+  PUBLIC_RECORDING_TOKEN_PATTERN,
   LESSON_VIDEO_UPLOADING_MESSAGE,
   isStaffRole,
 } from '@xuanxue/shared';
@@ -17,6 +19,31 @@ import type { LessonRecord } from '../lessons/lesson.schema';
 import type { UserLean } from '../users/users.service';
 import { isLessonVideoReady, type RawLeanLessonVideo } from './lesson-video.mapper';
 import type { LessonVideoRecord } from './lesson-video.schema';
+
+/** Фильтр «видео стоит в записи занятия» — единственное место этого правила (доступ
+ * ученика, выдача ссылки штатом и чтение по токену). С `lessonId` — конкретное занятие. */
+function attachedLessonFilter(videoId: string, lessonId?: Types.ObjectId) {
+  return { 'recordings.videoId': videoId, ...(lessonId ? { _id: lessonId } : {}) };
+}
+
+/** Именно это занятие, если видео стоит в его записи. */
+export function findAttachedLesson(
+  lessonModel: Model<LessonRecord>,
+  videoId: string,
+  lessonId: Types.ObjectId,
+): Promise<LessonProbe | null> {
+  return lessonModel
+    .findOne(attachedLessonFilter(videoId, lessonId))
+    .lean<LessonProbe | null>();
+}
+
+export interface LessonProbe {
+  _id: Types.ObjectId;
+  classId: Types.ObjectId;
+  topic: string;
+  startsAt: Date;
+  recordings: { title: string; videoId?: string }[];
+}
 
 export interface LessonVideoAccessDeps {
   model: Model<LessonVideoRecord>;
@@ -43,7 +70,7 @@ export async function loadAccessibleLessonVideo(
     throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
   }
   if (isStaffRole(user.roles)) return doc;
-  const attached = await lessonModel.exists({ 'recordings.videoId': id });
+  const attached = await lessonModel.exists(attachedLessonFilter(id));
   if (!attached) throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
   return doc;
 }
@@ -64,4 +91,28 @@ export async function assertLessonVideoReady(
   if (!isLessonVideoReady(doc)) {
     throw new InvalidInputError(LESSON_VIDEO_UPLOADING_MESSAGE);
   }
+}
+
+/** Видео по токену ссылки (ADR-0204): готово и стоит в записи занятия, на котором
+ * ссылку открыли. Любой отказ — один 404, причину не называем (SECURITY §3). Формат
+ * токена проверяется до базы; поиск — по уникальному индексу. */
+export async function loadSharedLessonVideo(
+  { model, lessonModel }: LessonVideoAccessDeps,
+  token: string,
+  fields?: string,
+): Promise<{ doc: RawLeanLessonVideo; lesson: LessonProbe }> {
+  const notFound = (): NotFoundError =>
+    new NotFoundError(PUBLIC_RECORDING_NOT_FOUND_MESSAGE);
+  if (!PUBLIC_RECORDING_TOKEN_PATTERN.test(token)) throw notFound();
+  const doc = await model
+    .findOne({ shareToken: token }, fields)
+    .lean<RawLeanLessonVideo | null>();
+  if (!doc || !isLessonVideoReady(doc) || !doc.shareLessonId) throw notFound();
+  const lesson = await findAttachedLesson(
+    lessonModel,
+    doc._id.toString(),
+    doc.shareLessonId,
+  );
+  if (!lesson) throw notFound();
+  return { doc, lesson };
 }

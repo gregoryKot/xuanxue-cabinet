@@ -6,26 +6,37 @@
 // StorageOrphansService (ADR-0057/ADR-0079).
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { ClassesModule } from '../classes/classes.module';
 import { LessonModelModule } from '../lessons/lesson-model.module';
 import { StorageModule } from '../storage/storage.module';
 import { VideoUploadsModule } from '../video-uploads/video-uploads.module';
 import { LessonVideoSweepService } from './lesson-video-sweep.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
 import { LessonVideoRecord, LessonVideoSchema } from './lesson-video.schema';
+import { LessonVideoShareService } from './lesson-video-share.service';
 import { LessonVideosController } from './lesson-videos.controller';
 import { LessonVideosService } from './lesson-videos.service';
+import { PublicRecordingsController } from './public-recordings.controller';
+import { PublicRecordingsService } from './public-recordings.service';
 
 @Module({
   imports: [
     LessonModelModule,
+    ClassesModule, // название занятия для публичной записи (ADR-0204)
     StorageModule,
     VideoUploadsModule,
     MongooseModule.forFeature([
       { name: LessonVideoRecord.name, schema: LessonVideoSchema },
     ]),
   ],
-  controllers: [LessonVideosController],
-  providers: [LessonVideosService, LessonVideoUploadsService, LessonVideoSweepService],
+  controllers: [LessonVideosController, PublicRecordingsController],
+  providers: [
+    LessonVideosService,
+    LessonVideoUploadsService,
+    LessonVideoSweepService,
+    LessonVideoShareService,
+    PublicRecordingsService,
+  ],
   exports: [MongooseModule, LessonVideosService, LessonVideoSweepService],
 })
 export class LessonVideosModule {}
