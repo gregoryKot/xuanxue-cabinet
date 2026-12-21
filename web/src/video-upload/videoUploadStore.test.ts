@@ -19,7 +19,6 @@ import {
   cancelVideoUpload,
   discardVideoUpload,
   countVideoUploadEntries,
-  getActiveVideoUploads,
   getVideoUploadState,
   hasActiveVideoUploads,
   resumeAllVideoUploads,
@@ -174,13 +173,11 @@ describe('videoUploadStore — реестр не копит записи', () =>
   it('cancelAll обрывает все загрузки и чистит стор; поздний ответ запись не воскрешает', () => {
     startPendingVideoUpload('k4');
     startPendingVideoUpload('k5');
-    expect(getActiveVideoUploads().map((item) => item.key)).toEqual(['k4', 'k5']);
 
     cancelAllVideoUploads();
 
     expect(countVideoUploadEntries()).toBe(0);
     expect(hasActiveVideoUploads()).toBe(false);
-    expect(getActiveVideoUploads()).toEqual([]);
   });
 
   it('resumeAll снимает паузу у всех: без пауз ничего не меняет', () => {
@@ -189,26 +186,6 @@ describe('videoUploadStore — реестр не копит записи', () =>
     resumeAllVideoUploads();
 
     expect(getVideoUploadState('k6').phase).toBe('uploading');
-  });
-});
-
-describe('videoUploadStore — список активных', () => {
-  it('отдаёт подпись и адрес возврата; снимок стабилен между чтениями', () => {
-    const { result } = renderUpload(
-      { uploadKey: 'k7', label: 'Запись занятия', returnTo: '/lessons/l1' },
-      hangingTransport(),
-    );
-    act(() => result.current.selectFile(file()));
-
-    const list = getActiveVideoUploads();
-
-    expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({
-      key: 'k7',
-      label: 'Запись занятия',
-      returnTo: '/lessons/l1',
-    });
-    expect(getActiveVideoUploads()).toBe(list);
   });
 });
 

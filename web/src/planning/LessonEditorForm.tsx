@@ -24,6 +24,7 @@ import { useTeachers } from '../people/useTeachers';
 import { LessonEditorFooter } from './LessonEditorFooter';
 import { LessonFormFields } from './LessonFormFields';
 import { LessonRecordingsSection } from './LessonRecordingsSection';
+import { lessonUploadLabel } from './lessonUploadLabel';
 import { SendNowButton } from './SendNowButton';
 import { useLessonForm } from './useLessonForm';
 import type { UseLessonEditorResult } from './useLessonEditor';
@@ -126,6 +127,7 @@ export function LessonEditorForm({ lesson, classes, editor }: LessonEditorFormPr
             lessonId={lesson.id}
             recordings={recordings}
             onAdd={handleAddRecording}
+            uploadLabel={lessonUploadLabel(lesson, classes)}
           />
         )}
       </form>

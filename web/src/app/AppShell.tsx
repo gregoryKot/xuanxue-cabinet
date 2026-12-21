@@ -65,8 +65,7 @@ import {
 } from './appShellStyles';
 import { personLinkStyle } from './sideNavStyles';
 import { AppShellBrandRow } from './AppShellBrandRow';
-import { InstallAppCard } from '../install/InstallAppCard';
-import { NewVersionBanner } from './NewVersionBanner';
+import { ShellNotices } from './ShellNotices';
 import { canSeeRoute, rootPathFor } from './screenAccess';
 import { usePinWindowScroll } from './usePinWindowScroll';
 import { usePrefetchRoutes } from './usePrefetchRoutes';
@@ -133,8 +132,7 @@ export function AppShell() {
               ) : (
                 <AppShellBrandRow isMobile={isMobile} me={me} />
               )}
-              <NewVersionBanner />
-              <InstallAppCard />
+              <ShellNotices />
               <main {...mainLandmarkProps}>
                 {canSee ? <Outlet /> : <Navigate to={rootPathFor(me)} replace />}
               </main>

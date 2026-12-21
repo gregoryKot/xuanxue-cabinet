@@ -12,16 +12,23 @@ interface LessonRecordingsSectionProps {
   lessonId: string;
   recordings: RecordingDto[];
   onAdd: (lessonId: string, input: AddRecordingInput) => Promise<void>;
+  uploadLabel: string;
 }
 
 export function LessonRecordingsSection({
   lessonId,
   recordings,
   onAdd,
+  uploadLabel,
 }: LessonRecordingsSectionProps) {
   return (
     <div style={editorSectionStyle}>
-      <RecordingSection lessonId={lessonId} recordings={recordings} onAdd={onAdd} />
+      <RecordingSection
+        lessonId={lessonId}
+        recordings={recordings}
+        onAdd={onAdd}
+        uploadLabel={uploadLabel}
+      />
       {/* Материалы — сразу под записью (ADR-0056): «что было во вторник»
           собрано в одном месте. Свою волосяную линию сверху секция несёт
           сама (editorSectionStyle внутри неё). */}
