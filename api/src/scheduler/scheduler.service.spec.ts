@@ -17,6 +17,7 @@ import type { LessonPlannerService, PlanResult } from '../lessons/lesson-planner
 import type { LessonReminderService } from '../lessons/lesson-reminder.service';
 import type { RecordingPromptService } from '../lessons/recording-prompt.service';
 import type { RecordingReadyNoticeService } from '../lessons/recording-ready-notice.service';
+import type { RecordingUploadNoticeService } from '../lessons/recording-upload-notice.service';
 import type { MaterialNewNoticeService } from '../materials/material-new-notice.service';
 import type { PaymentReminderService } from '../payments/payment-reminder.service';
 import type { PaymentScreenshotSweepService } from '../payments/payment-screenshot-sweep.service';
@@ -128,6 +129,9 @@ function buildService(overrides: {
     {
       removeExpired: removeExpiredExamAttempts,
     } as unknown as ExamAttemptRetentionSweepService,
+    {
+      announce: jest.fn().mockResolvedValue({ notified: 0 }),
+    } as unknown as RecordingUploadNoticeService,
     notifier,
     { noteTickStarted, noteTickFinished } as unknown as SchedulerHeartbeat,
   );

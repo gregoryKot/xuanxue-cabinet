@@ -1,4 +1,4 @@
-// Шесть шагов тика, которые пишут ученикам в ленту, push и бот: напоминание о занятии
+// Семь шагов тика, которые пишут в ленту, push и бот (шесть — ученикам, седьмой, ADR-0210, учителю): напоминание о занятии
 // (ADR-0135), отмена занятия, запись занятия и новый материал (все три — ADR-0162),
 // напоминание об оплате (ADR-0150: вне окна суток после назначенного момента шаг
 // молчит) и досылка непрочитанных «работу проверили» в новый чат бота (ADR-0201).
@@ -16,6 +16,8 @@ export interface NoticeStepRunners {
   announceMaterials: (now: DateTime) => Promise<{ notified: number }>;
   remindPayments: (now: DateTime) => Promise<{ reminded: number }>;
   backfillExamResults: (now: DateTime) => Promise<{ sent: number }>;
+  // ADR-0210 — учителю: запись загружена / загрузка остановилась.
+  announceUploads: (now: DateTime) => Promise<{ notified: number }>;
 }
 
 export interface NoticeStepResults {
@@ -25,6 +27,7 @@ export interface NoticeStepResults {
   materialNotices: number;
   paymentReminders: number;
   examBackfills: number;
+  uploadNotices: number;
 }
 
 /** Кусок строки `scheduler.tick` с итогами шагов «ученикам» — те же ключи, что
@@ -33,7 +36,7 @@ export function formatNoticeResults(r: NoticeStepResults): string {
   return (
     `reminded=${r.reminded} cancelNotices=${r.cancelNotices} ` +
     `recordingNotices=${r.recordingNotices} materialNotices=${r.materialNotices} ` +
-    `paymentReminders=${r.paymentReminders} examBackfills=${r.examBackfills}`
+    `paymentReminders=${r.paymentReminders} examBackfills=${r.examBackfills} uploadNotices=${r.uploadNotices}`
   );
 }
 
@@ -70,6 +73,11 @@ export async function runNoticeSteps(
     now,
     runners.backfillExamResults,
   )) ?? { sent: 0 };
+  const { notified: uploadNotices } = (await step(
+    'итог загрузки записи',
+    now,
+    runners.announceUploads,
+  )) ?? { notified: 0 };
   return {
     reminded,
     cancelNotices,
@@ -77,5 +85,6 @@ export async function runNoticeSteps(
     materialNotices,
     paymentReminders,
     examBackfills,
+    uploadNotices,
   };
 }

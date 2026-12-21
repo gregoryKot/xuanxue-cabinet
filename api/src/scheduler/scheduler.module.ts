@@ -22,11 +22,9 @@
 // TelegramModule — TelegramBotService/PersonalChats/BotSessionService для
 // проактивной отправки (предпросмотр, «Запись?», ручные каналы, уведомления об
 // ошибках); он и его импорты про SchedulerModule не знают.
-// NotificationsModule — ради InAppExamNotifier (ADR-0061, как в exams.module.ts):
-// у ExamDeadlineCloseService свой EXAM_NOTIFIER, и строка в ленте не должна
-// зависеть от того, каким путём попытка закрылась (submit или ленивый дедлайн).
-// PushModule — тем же доводом, третье плечо (PushExamNotifier, ADR-0092). Модель
-// NotificationRecord оттуда же нужна ExamAttemptRetentionSweepService (ADR-0153).
+// NotificationsModule — ради InAppExamNotifier (ADR-0061): строка ленты не должна
+// зависеть от пути закрытия попытки (submit или ленивый дедлайн). PushModule — тем
+// же доводом, третье плечо (ADR-0092); его NotificationRecord — для ADR-0153.
 import { Module } from '@nestjs/common';
 import { AnswerVideosModule } from '../answer-videos/answer-videos.module';
 import { BroadcastCancelNotifyService } from '../broadcasts/broadcast-cancel-notify.service';
@@ -77,6 +75,7 @@ import { UnreadExamBackfillService } from '../telegram/unread-exam-backfill.serv
 import { UserModelModule } from '../users/user-model.module';
 import { UsersModule } from '../users/users.module';
 import { VideoUploadsModule } from '../video-uploads/video-uploads.module';
+import { RECORDING_UPLOAD_NOTICE_PROVIDERS } from './recording-upload-notice.providers';
 import { VideoOrphansSweepService } from './video-orphans-sweep.service';
 import { SchedulerHeartbeat } from './scheduler-heartbeat';
 import { SchedulerService } from './scheduler.service';
@@ -124,6 +123,7 @@ import { SchedulerService } from './scheduler.service';
     LessonCancelNoticeService, // отмена занятия ученикам (ADR-0162)
     RecordingReadyNoticeService, // запись занятия ученикам (ADR-0162)
     MaterialNewNoticeService, // новый материал ученикам (ADR-0162)
+    ...RECORDING_UPLOAD_NOTICE_PROVIDERS, // итог загрузки записи учителю (ADR-0210)
     ManualPromptService,
     ExamDeadlineCloseService,
     PaymentReminderService, // напоминание ученикам об оплате (ADR-0150)
