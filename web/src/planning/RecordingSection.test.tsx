@@ -14,7 +14,14 @@ function renderSection(
     .fn()
     .mockResolvedValue(undefined),
 ) {
-  render(<RecordingSection lessonId="l1" recordings={recordings} onAdd={onAdd} />);
+  render(
+    <RecordingSection
+      lessonId="l1"
+      recordings={recordings}
+      onAdd={onAdd}
+      uploadLabel="Тайцзи"
+    />,
+  );
   return { onAdd };
 }
 

@@ -86,6 +86,8 @@ export function watchVideoUpload(key: string, onResult: ResultHandler): () => vo
   if (waiting?.pendingResult) {
     const result = waiting.pendingResult;
     waiting.pendingResult = null;
+    // Плашка загрузки (videoUploadBannerSource.ts) убирает «осталось добавить в занятие».
+    emit();
     onResult(result);
   }
   return () => {
