@@ -28,6 +28,7 @@ import { UserModelModule } from '../users/user-model.module';
 import { LessonModelModule } from './lesson-model.module';
 import { LessonRecordingUploadsController } from './lesson-recording-uploads.controller';
 import { LessonRecordingUploadsService } from './lesson-recording-uploads.service';
+import { RecordingBindSweepService } from './recording-bind-sweep.service';
 import { LessonRecordingSummaryService } from './lesson-recording-summary.service';
 import { LessonsController } from './lessons.controller';
 import { LessonsTopicService } from './lessons-topic.service';
@@ -66,9 +67,15 @@ import { PublicLessonsService } from './public-lessons.service';
     PublicLessonsService,
     LessonRecordingSummaryService,
     LessonRecordingUploadsService,
+    RecordingBindSweepService, // страховочная привязка в шаге тика (ADR-0208)
   ],
   // MyLessonsService — ещё и боту: экран «Ближайшие занятия» показывает тот
   // же подбор, что `GET /me/lessons` (menu-command.handler.ts).
-  exports: [LessonModelModule, LessonsService, MyLessonsService],
+  exports: [
+    LessonModelModule,
+    LessonsService,
+    MyLessonsService,
+    RecordingBindSweepService,
+  ],
 })
 export class LessonsModule {}

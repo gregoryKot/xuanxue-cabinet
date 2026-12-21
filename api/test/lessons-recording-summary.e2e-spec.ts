@@ -72,6 +72,7 @@ describe('Lessons recording summary (e2e)', () => {
       lessonsPast: 2,
       lessonsWithRecording: 1,
       playback: { plays: 0, playFailures: 0, firstFrameMsTotal: 0, firstFrameSamples: 0 },
+      uploads: { uploaded: 0, pending: 0 },
     });
   });
 });

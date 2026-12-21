@@ -6,15 +6,20 @@ import type { CSSProperties } from 'react';
 import { formatRecordingSummary, type LessonRecordingSummaryDto } from '@xuanxue/shared';
 import { RichText } from '../components/RichText';
 import { formatPlaybackSummary } from './playbackSummaryText';
+import { formatUploadsSummary } from './uploadsSummaryText';
 
 interface RecordingSummaryNoteProps {
   summary: LessonRecordingSummaryDto | null;
   style: CSSProperties;
 }
 
-/** Две фразы одной строкой: занятия и записи, затем запуски. */
+/** Три фразы одной строкой: занятия и записи, запуски, загрузки файлом. */
 export function recordingSummaryText(summary: LessonRecordingSummaryDto): string {
-  return [formatRecordingSummary(summary), formatPlaybackSummary(summary)]
+  return [
+    formatRecordingSummary(summary),
+    formatPlaybackSummary(summary),
+    formatUploadsSummary(summary),
+  ]
     .filter(Boolean)
     .join(' ');
 }

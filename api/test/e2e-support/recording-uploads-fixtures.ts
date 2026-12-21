@@ -69,6 +69,18 @@ export function useRecordingUploadsApp() {
     return body ? withSession.send(body) : withSession;
   }
 
+  function listFor(cookie: string | undefined, query = ''): request.Test {
+    const req = request(parts.server()).get(`/api/recording-uploads${query}`);
+    return cookie ? req.set('Cookie', cookie) : req;
+  }
+
+  function cancelFor(cookie: string | undefined, videoId: string): request.Test {
+    const req = withCsrf(
+      request(parts.server()).delete(`/api/recording-uploads/${videoId}`),
+    );
+    return cookie ? req.set('Cookie', cookie) : req;
+  }
+
   /** Старт для занятия и единственная часть: загрузка готова к `complete`. */
   async function uploadedFor(
     cookie: string,
@@ -103,6 +115,8 @@ export function useRecordingUploadsApp() {
     createPastLesson,
     startFor,
     completeFor,
+    listFor,
+    cancelFor,
     uploadedFor,
     getLesson,
   };

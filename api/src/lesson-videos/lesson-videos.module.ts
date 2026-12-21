@@ -11,6 +11,7 @@ import { LessonModelModule } from '../lessons/lesson-model.module';
 import { StorageModule } from '../storage/storage.module';
 import { VideoUploadsModule } from '../video-uploads/video-uploads.module';
 import { LessonVideoSweepService } from './lesson-video-sweep.service';
+import { LessonVideoPendingService } from './lesson-video-pending.service';
 import { LessonVideoPlaybackService } from './lesson-video-playback.service';
 import { LessonVideoUploadsService } from './lesson-video-uploads.service';
 import { LessonVideoRecord, LessonVideoSchema } from './lesson-video.schema';
@@ -37,6 +38,7 @@ import { PublicRecordingsService } from './public-recordings.service';
     LessonVideoSweepService,
     LessonVideoShareService,
     LessonVideoPlaybackService,
+    LessonVideoPendingService,
     PublicRecordingsService,
   ],
   exports: [
@@ -44,6 +46,7 @@ import { PublicRecordingsService } from './public-recordings.service';
     LessonVideosService,
     LessonVideoSweepService,
     LessonVideoUploadsService, // загрузка занятия в LessonsModule (ADR-0207)
+    LessonVideoPendingService, // список и отмена незаконченных загрузок (ADR-0208)
   ],
 })
 export class LessonVideosModule {}
