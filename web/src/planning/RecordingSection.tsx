@@ -3,7 +3,7 @@
 // списке. Название и ссылка для каналов необязательны и спрятаны: без них запись видна в
 // кабинете. Объяснение «что будет дальше» стоит прямо в зоне (CLAUDE.md «Каждая фича
 // объясняет откуда это и зачем»).
-import type { CSSProperties } from 'react';
+import { useCallback, type CSSProperties } from 'react';
 import {
   EXAM_VIDEO_CONTENT_TYPES,
   LESSON_LIMITS,
@@ -15,7 +15,9 @@ import { Field, inputStyle } from '../components/Field';
 import { RichText } from '../components/RichText';
 import { VideoDropZone } from '../video-upload/VideoDropZone';
 import { RecordingList } from './RecordingList';
+import { RecordingResumeCard } from './RecordingResumeCard';
 import { RecordingUploadRow } from './RecordingUploadRow';
+import { usePendingRecordingUploads } from './usePendingRecordingUploads';
 import { useRecordingForm } from './useRecordingForm';
 
 const BYTES_IN_MB = 1024 * 1024;
@@ -53,7 +55,11 @@ export function RecordingSection({
   onRecordings,
   uploadLabel,
 }: RecordingSectionProps) {
-  const form = useRecordingForm(lessonId, onRecordings, uploadLabel);
+  const pending = usePendingRecordingUploads(lessonId);
+  const { reload } = pending;
+  const refreshPending = useCallback(() => void reload(), [reload]);
+  const form = useRecordingForm(lessonId, onRecordings, uploadLabel, refreshPending);
+  const isIdle = !form.isUploading && form.upload.state.phase !== 'failed';
 
   return (
     <section style={sectionStyle}>
@@ -70,7 +76,16 @@ export function RecordingSection({
         </p>
       )}
       <RecordingUploadRow form={form} />
-      {!form.isUploading && (
+      {pending.pending && isIdle && (
+        <RecordingResumeCard
+          upload={pending.pending}
+          isElsewhere={pending.isElsewhere}
+          removeError={pending.removeError}
+          onFile={form.pickFile}
+          onRemove={pending.remove}
+        />
+      )}
+      {!form.isUploading && !(pending.pending && isIdle) && (
         <VideoDropZone
           dropText={DROP_TEXT}
           label={PICK_LABEL}

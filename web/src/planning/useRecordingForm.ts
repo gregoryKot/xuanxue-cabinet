@@ -2,7 +2,7 @@
 // (общий загрузчик video-upload/, без сжатия — ADR-0180), `complete` сам ставит запись в
 // занятие и отдаёт его целиком, экран берёт список записей из ответа. Название и ссылка
 // необязательны и уходят с файлом; запись одной ссылкой, без файла, — отдельное действие.
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import {
   LESSON_VIDEO_LIMITS,
   LESSON_VIDEO_TOO_LARGE_MESSAGE,
@@ -16,6 +16,7 @@ import { useVideoUpload } from '../video-upload/useVideoUpload';
 import { isVideoUploadActive } from '../video-upload/videoUploadState';
 import { lessonVideoTransport } from './lessonVideoTransport';
 import { lessonPagePath } from './lessonUploadLabel';
+import { holdUploadLock, runningUploadId } from './recordingUploadLock';
 import { toRecordingFields, validateRecordingForm } from './recordingFormInput';
 import { recordingReadyText } from './recordingReadyText';
 import { useRecordingByLink } from './useRecordingByLink';
@@ -26,6 +27,7 @@ export function useRecordingForm(
   lessonId: string,
   onRecordings: (recordings: RecordingDto[]) => void,
   uploadLabel: string,
+  onChanged: () => void,
 ) {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
@@ -34,7 +36,6 @@ export function useRecordingForm(
   const [file, setFile] = useState<File | null>(null);
   const [isLinkTaken, setLinkTaken] = useState(false);
   const storeKey = `lesson-recording:${lessonId}`;
-  const videoIdRef = useRef<string | null>(null);
   // Поля читаются в момент запроса, а не при выборе файла: их правят и во время загрузки.
   const fields = useLatest(toRecordingFields(title, url));
 
@@ -47,18 +48,17 @@ export function useRecordingForm(
       onRecordings(lesson.recordings);
       setReadyText(recordingReadyText(lesson.startsAt, serverNow()));
       clearFields();
+      onChanged();
     },
-    [onRecordings, clearFields],
+    [onRecordings, onChanged, clearFields],
   );
   const createTransport = useCallback(
     () =>
       lessonVideoTransport(lessonId, () => fields.current, {
-        onStarted: (videoId) => {
-          videoIdRef.current = videoId;
-        },
+        onStarted: (videoId) => holdUploadLock(videoId, storeKey),
         onLinkTaken: () => setLinkTaken(true),
       }),
-    [lessonId, fields],
+    [lessonId, fields, storeKey],
   );
   const upload = useVideoUpload<LessonDto>({
     createTransport,
@@ -94,14 +94,13 @@ export function useRecordingForm(
   // «Отменить»: загрузка снимается и на сервере — иначе недокачанный файл висел бы там
   // до уборщика. Идёт ли она ещё в этой вкладке, знает реестр замков.
   const cancelUpload = useCallback(() => {
-    const videoId = videoIdRef.current;
-    videoIdRef.current = null;
+    const videoId = runningUploadId(storeKey);
     reset();
     if (videoId === null) return;
-    void apiRoute('DELETE /recording-uploads/:videoId', { params: { videoId } }).catch(
-      () => undefined,
-    );
-  }, [reset]);
+    void apiRoute('DELETE /recording-uploads/:videoId', { params: { videoId } })
+      .catch(() => undefined)
+      .then(() => onChanged());
+  }, [reset, storeKey, onChanged]);
 
   const byLink = useRecordingByLink({
     lessonId,
