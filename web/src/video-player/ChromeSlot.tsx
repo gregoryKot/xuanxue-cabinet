@@ -17,6 +17,8 @@ const loadChrome = () =>
     throw error;
   });
 const PlayerChrome = lazy(loadChrome);
+// Пульт под видео (скорость, зеркало): свой чанк и та же граница ошибок.
+const PlayerTray = lazy(() => import('./PlayerTray'));
 
 /** Чанк начинает грузиться, пока человек смотрит кадр: к нажатию «Смотреть»
  * кнопки уже у него. Сбой тут молчит: он повторится в самом слоте. */
@@ -55,6 +57,17 @@ export function ChromeSlot(props: ChromeSlotProps) {
     <ChromeBoundary>
       <Suspense fallback={null}>
         <PlayerChrome {...props} />
+      </Suspense>
+    </ChromeBoundary>
+  );
+}
+
+/** Пульт под видео; упал чанк или рендер — слот пуст, плеер играет как есть. */
+export function TraySlot() {
+  return (
+    <ChromeBoundary>
+      <Suspense fallback={null}>
+        <PlayerTray />
       </Suspense>
     </ChromeBoundary>
   );

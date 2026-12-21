@@ -1008,6 +1008,47 @@ main[tabindex='-1']:focus {
   opacity: 0;
 }
 
+/* Светлый пульт под видео (video-player/PlayerTray.tsx): пилюли 44 px на
+   карточке, включённая — тушью. Две пилюли с подписями 16 px рядом занимают
+   около 300 px и помещаются в 328 px плеера на 360-м экране; шире — переносятся.
+   Анимируется только цвет фона (гасится блоком reduced-motion ниже). */
+.xuanxue-player-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-family: var(--font-text);
+}
+.xuanxue-player-pill {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+.xuanxue-player-pill[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ink-contrast);
+}
+.xuanxue-player-pill:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.xuanxue-player-tray-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 16px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.001ms !important;

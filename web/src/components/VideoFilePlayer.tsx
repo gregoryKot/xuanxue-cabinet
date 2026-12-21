@@ -1,25 +1,19 @@
 // Нативный `<video>` файла из R2 (ADR-0133, ADR-0137) вместе с плашкой отказа
-// (VideoFailureOverlay.tsx). Вынесен из ExamVideoPlayer.tsx, чтобы выбор
-// источника (файл или ссылка) и починка оборванной загрузки не жили в одном
-// файле.
-//
+// (VideoFailureOverlay.tsx). Вынесен из ExamVideoPlayer.tsx: выбор источника
+// (файл или ссылка) и починка оборванной загрузки не живут в одном файле.
 // Обрыв связи и сворачивание приложения чинит useVideoRecovery.ts: он
 // перезагружает элемент сам и возвращает секунду. Плашка нужна, когда три
 // попытки подряд не помогли или браузер не открывает формат: без неё человеку
 // осталась бы перезагрузка страницы.
 import { useRef } from 'react';
 import type { PlaybackSender } from '../api/playbackReport';
-import { ChromeSlot } from '../video-player/ChromeSlot';
+import { ChromeSlot, TraySlot } from '../video-player/ChromeSlot';
 import { PlayerPoster } from '../video-player/PlayerPoster';
-import {
-  baseStyle,
-  coveredVideoStyle,
-  coveredWrapStyle,
-  wrapStyle,
-} from '../video-player/coverStyles';
+import { coveredWrapStyle, videoStyle, wrapStyle } from '../video-player/coverStyles';
 import { useChromeReady } from '../video-player/useChromeReady';
 import { useCoverStart } from '../video-player/useCoverStart';
 import { usePlaybackMemory } from '../video-player/usePlaybackMemory';
+import { useAppliedPrefs } from '../video-player/usePlayerPrefs';
 import { VideoFailureOverlay } from './VideoFailureOverlay';
 import { VIDEO_MAX_HEIGHT, type VideoFileSize } from './videoFileSize';
 import { useFailureNotice } from './useFailureNotice';
@@ -75,6 +69,7 @@ export function VideoFilePlayer({
     isEnabled: hasCover,
     start: cover.press,
   });
+  const { isMirrored } = useAppliedPrefs(videoRef, hasCover);
   const { isChromeReady, onChromeReady } = useChromeReady(hasCover);
   const { failure, retry } = useVideoRecovery(videoRef, src);
   const playback = usePlaybackReport(reportPlayback, failure);
@@ -89,60 +84,66 @@ export function VideoFilePlayer({
   }
 
   return (
-    <div
-      ref={wrapRef}
-      className={hasCover ? 'xuanxue-player-wrap' : undefined}
-      style={{
-        ...wrapStyle,
-        height: size === 'tile' ? '100%' : undefined,
-        ...(cover.isCovered ? coveredWrapStyle : null),
-      }}
-    >
-      {/* Кадр-превью отдаёт сервер с теми же правами, что и видео (ADR-0165). У
+    <>
+      <div
+        ref={wrapRef}
+        className={hasCover ? 'xuanxue-player-wrap' : undefined}
+        style={{
+          ...wrapStyle,
+          height: size === 'tile' ? '100%' : undefined,
+          ...(cover.isCovered ? coveredWrapStyle : null),
+        }}
+      >
+        {/* Кадр-превью отдаёт сервер с теми же правами, что и видео (ADR-0165). У
           старого видео кадра нет: 404, чёрный прямоугольник, как раньше. */}
-      {/* Субтитров нет: у видео вопроса это короткий клип движения без речи
+        {/* Субтитров нет: у видео вопроса это короткий клип движения без речи
           (ADR-0133, «Контекст» — «референс учителя»), у видео-ответа —
           снятая учеником форма, тоже без слов (ADR-0137), не запись занятия. */}
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      <video
-        ref={videoRef}
-        controls={!cover.isCovered && !isChromeReady}
-        preload={cover.preload}
-        playsInline
-        poster={hasCover ? undefined : (posterUrl ?? undefined)}
-        src={src}
-        aria-label={title}
-        tabIndex={hasCover ? -1 : undefined}
-        onPlay={playback.play}
-        onPause={playback.pause}
-        onPlaying={handlePlaying}
-        style={{
-          ...baseStyle,
-          maxHeight: VIDEO_MAX_HEIGHT[size],
-          objectFit: size === 'tile' ? 'contain' : undefined,
-          height: size === 'tile' ? '100%' : 'auto',
-          ...(cover.isCovered ? coveredVideoStyle : null),
-        }}
-      />
-      {cover.isCovered && !failure && (
-        <PlayerPoster
-          status={cover.status}
-          posterUrl={cover.coverPoster}
-          durationSeconds={durationSeconds}
-          resumeAt={memory.resumeAt}
-          onPress={cover.press}
-          onResume={memory.resume}
-          onRestart={memory.restart}
-          onPosterLoad={cover.onPosterLoad}
-          onPosterError={cover.onPosterError}
+        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+        <video
+          ref={videoRef}
+          controls={!cover.isCovered && !isChromeReady}
+          preload={cover.preload}
+          playsInline
+          poster={hasCover ? undefined : (posterUrl ?? undefined)}
+          src={src}
+          aria-label={title}
+          tabIndex={hasCover ? -1 : undefined}
+          onPlay={playback.play}
+          onPause={playback.pause}
+          onPlaying={handlePlaying}
+          style={videoStyle({
+            maxHeight: VIDEO_MAX_HEIGHT[size],
+            isTile: size === 'tile',
+            isCovered: cover.isCovered,
+            isMirrored,
+          })}
         />
-      )}
-      {hasCover && !cover.isCovered && !failure && (
-        <ChromeSlot videoRef={videoRef} containerRef={wrapRef} onReady={onChromeReady} />
-      )}
-      {failure && (
-        <VideoFailureOverlay failure={failure} src={src} size={size} onRetry={retry} />
-      )}
-    </div>
+        {cover.isCovered && !failure && (
+          <PlayerPoster
+            status={cover.status}
+            posterUrl={cover.coverPoster}
+            durationSeconds={durationSeconds}
+            resumeAt={memory.resumeAt}
+            onPress={cover.press}
+            onResume={memory.resume}
+            onRestart={memory.restart}
+            onPosterLoad={cover.onPosterLoad}
+            onPosterError={cover.onPosterError}
+          />
+        )}
+        {hasCover && !cover.isCovered && !failure && (
+          <ChromeSlot
+            videoRef={videoRef}
+            containerRef={wrapRef}
+            onReady={onChromeReady}
+          />
+        )}
+        {failure && (
+          <VideoFailureOverlay failure={failure} src={src} size={size} onRetry={retry} />
+        )}
+      </div>
+      {hasCover && !cover.isCovered && !failure && <TraySlot />}
+    </>
   );
 }

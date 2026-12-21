@@ -6,8 +6,8 @@ import type { PlayerStatus } from './playerStatus';
 
 export const PLAY_LABEL = 'Смотреть запись';
 export const LOADING_TEXT = 'Загружаем…';
-export const RESUME_PREFIX = 'Продолжить с';
-export const RESTART_FROM_START = 'С начала';
+const RESUME_PREFIX = 'Продолжить с';
+const RESTART_FROM_START = 'С начала';
 
 interface PlayerPosterProps {
   status: PlayerStatus;

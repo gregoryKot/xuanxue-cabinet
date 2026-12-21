@@ -7,13 +7,13 @@ export const coveredWrapStyle: CSSProperties = {
   overflow: 'hidden',
   borderRadius: 'var(--radius-block)',
 };
-export const coveredVideoStyle: CSSProperties = {
+const coveredVideoStyle: CSSProperties = {
   position: 'absolute',
   inset: 0,
   height: '100%',
 };
 
-export const baseStyle: CSSProperties = {
+const baseStyle: CSSProperties = {
   display: 'block',
   width: '100%',
   maxWidth: '100%',
@@ -29,3 +29,30 @@ export const baseStyle: CSSProperties = {
 // index.css, обёртка обязана её заполнить, иначе `height: 100%` у видео
 // не от чего считать.
 export const wrapStyle: CSSProperties = { position: 'relative', width: '100%' };
+
+// Зеркало (PlayerTray.tsx) отражает только само видео: кнопки и шкала лежат
+// отдельными слоями и остаются читаемыми.
+const mirroredVideoStyle: CSSProperties = { transform: 'scaleX(-1)' };
+
+interface VideoStyleOptions {
+  maxHeight: string | number;
+  isTile: boolean;
+  isCovered: boolean;
+  isMirrored: boolean;
+}
+
+export function videoStyle({
+  maxHeight,
+  isTile,
+  isCovered,
+  isMirrored,
+}: VideoStyleOptions): CSSProperties {
+  return {
+    ...baseStyle,
+    maxHeight,
+    objectFit: isTile ? 'contain' : undefined,
+    height: isTile ? '100%' : 'auto',
+    ...(isCovered ? coveredVideoStyle : null),
+    ...(isMirrored ? mirroredVideoStyle : null),
+  };
+}
