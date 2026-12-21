@@ -1,6 +1,6 @@
 // Готовая страница записи: заголовок, когда было занятие и плеер. От зрителя
 // ничего не требуется, кроме «смотреть» (CLAUDE.md «Ноль нагрузки на ученика»).
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { publicRecordingVideoSrc, type PublicRecordingDto } from '@xuanxue/shared';
 import { screenExplanationStyle, screenTitleStyle } from '../components/screenLayout';
 import { VideoFilePlayer } from '../components/VideoFilePlayer';
@@ -13,14 +13,19 @@ interface PublicRecordingBodyProps {
   token: string;
   recording: PublicRecordingDto;
   onFirstPlay: () => void;
+  /** Плеер отказал: страница проверяет, не закрыли ли ссылку. */
+  onPlayerFailure: () => void;
 }
 
 export function PublicRecordingBody({
   token,
   recording,
   onFirstPlay,
+  onPlayerFailure,
 }: PublicRecordingBodyProps) {
-  const caption = describeRecording(recording);
+  // «Сейчас» один раз на показ страницы: год в дате не должен меняться на глазах.
+  const [now] = useState(() => new Date().toISOString());
+  const caption = describeRecording(recording, now);
 
   return (
     <>
@@ -37,6 +42,9 @@ export function PublicRecordingBody({
         title={caption.recordingTitle ?? caption.heading}
         size="full"
         onFirstPlay={onFirstPlay}
+        onFailure={onPlayerFailure}
+        // Без кадра атрибут не ставится: иначе браузер просит файл и получает 404.
+        poster={recording.hasPoster ? undefined : null}
       />
     </>
   );

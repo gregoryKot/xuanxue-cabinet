@@ -4,8 +4,15 @@
 // про сбой, а не про ссылку.
 import { PUBLIC_RECORDING_PATH_PREFIX } from '@xuanxue/shared';
 
-const RECORDING_PATH_RE = new RegExp(`^${PUBLIC_RECORDING_PATH_PREFIX}/[^/?#]+`, 'i');
+// Начало строки: путь `/r/<токен>` или абсолютный адрес `https://хост/r/<токен>`.
+// Регистр не важен: react-router открывает и `/R/<токен>`.
+const RECORDING_PATH_RE = new RegExp(
+  `^((?:[a-z][a-z0-9+.-]*://[^/?#]+)?)${PUBLIC_RECORDING_PATH_PREFIX}/[^/?#]+`,
+  'i',
+);
 
-export function maskReportedPath(pathname: string): string {
-  return pathname.replace(RECORDING_PATH_RE, `${PUBLIC_RECORDING_PATH_PREFIX}/:token`);
+/** Путь или адрес без токена записи: всё после `/r/` до следующего `/`, `?`, `#`
+ * заменяется на `:token`. Строки без такого пути возвращаются как были. */
+export function maskReportedPath(pathOrUrl: string): string {
+  return pathOrUrl.replace(RECORDING_PATH_RE, `$1${PUBLIC_RECORDING_PATH_PREFIX}/:token`);
 }

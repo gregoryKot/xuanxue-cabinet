@@ -17,10 +17,10 @@ import { Skeleton, SkeletonLines } from '../components/Skeleton';
 import { SkipLink, mainLandmarkProps } from '../components/SkipLink';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { PublicRecordingBody } from './PublicRecordingBody';
-import { FALLBACK_PAGE_TITLE, describeRecording } from './publicRecordingText';
+import { FALLBACK_PAGE_TITLE } from './publicRecordingText';
 import { usePublicRecording } from './usePublicRecording';
 
-const NOT_FOUND_TITLE = 'Ссылка не подошла';
+const NOT_FOUND_TITLE = 'Запись по этой ссылке не открывается';
 const CABINET_LINK_LABEL = 'Открыть кабинет школы';
 // 16:9 — форма будущего плеера: страница не прыгает, когда он появится.
 const PLAYER_ASPECT_RATIO = '16 / 9';
@@ -46,11 +46,9 @@ const cabinetLinkStyle: CSSProperties = {
 
 export default function PublicRecordingScreen() {
   const { token = '' } = useParams();
-  const { state, retry, countView } = usePublicRecording(token);
+  const { state, retry, recheck, countView } = usePublicRecording(token);
   useDocumentTitle(
-    state.status === 'ready'
-      ? describeRecording(state.recording).heading
-      : FALLBACK_PAGE_TITLE,
+    state.status === 'ready' ? state.recording.className : FALLBACK_PAGE_TITLE,
   );
 
   return (
@@ -61,6 +59,9 @@ export default function PublicRecordingScreen() {
           <SchoolWordmark />
           {state.status === 'loading' && (
             <>
+              {/* Заголовок есть и пока запись грузится: страница без h1 для
+                  скринридера пуста. Зрячему хватает скелетона. */}
+              <h1 className="xuanxue-sr-only">{FALLBACK_PAGE_TITLE}</h1>
               <SkeletonLines widths={['60%', '40%']} />
               <Skeleton
                 h="auto"
@@ -74,6 +75,7 @@ export default function PublicRecordingScreen() {
               token={token}
               recording={state.recording}
               onFirstPlay={countView}
+              onPlayerFailure={recheck}
             />
           )}
           {state.status === 'notFound' && (
@@ -85,7 +87,10 @@ export default function PublicRecordingScreen() {
             </>
           )}
           {state.status === 'error' && (
-            <LoadErrorBanner message={state.message} onRetry={retry} />
+            <>
+              <h1 style={screenTitleStyle}>{FALLBACK_PAGE_TITLE}</h1>
+              <LoadErrorBanner message={state.message} onRetry={retry} />
+            </>
           )}
           {/* Для тех, у кого кабинет есть: гостя «/» сама отправит на вход. */}
           <Link to="/" style={cabinetLinkStyle}>

@@ -45,6 +45,12 @@ export const PUBLIC_RECORDING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 export const PUBLIC_RECORDING_NOT_FOUND_MESSAGE =
   'Эта ссылка на запись больше не работает. Попросите у учителя новую.';
 
+/** Адрес не прошёл формат токена: ссылка обрезана или набрана руками. Отдельный
+ * текст от `PUBLIC_RECORDING_NOT_FOUND_MESSAGE`: «больше не работает» про такой
+ * адрес было бы неправдой. */
+export const PUBLIC_RECORDING_BAD_ADDRESS_MESSAGE =
+  'Проверьте, что адрес скопирован целиком, или попросите у учителя новую ссылку.';
+
 /** Путь страницы записи на сайте: `/r/<токен>`. Префикс нужен и маршруту web, и
  * маске токена в логах api. */
 export const PUBLIC_RECORDING_PATH_PREFIX = '/r';

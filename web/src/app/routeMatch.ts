@@ -21,8 +21,13 @@ function matchesPattern(pattern: string, pathname: string): boolean {
   const pathSegments = segmentsOf(pathname);
   if (patternSegments.length !== pathSegments.length) return false;
   // Сегмент-параметр (`:attemptId`) совпадает с любым непустым значением.
+  // Статические сегменты — без учёта регистра, как у react-router: он открывает
+  // `/R/<токен>`, и если бы мы его «не узнали», запись экрана на маршруте с
+  // секретом в адресе осталась бы разрешённой (analyticsPrivacy.ts).
   return patternSegments.every(
-    (segment, index) => segment.startsWith(':') || segment === pathSegments[index],
+    (segment, index) =>
+      segment.startsWith(':') ||
+      segment.toLowerCase() === pathSegments[index]?.toLowerCase(),
   );
 }
 

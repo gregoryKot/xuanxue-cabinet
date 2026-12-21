@@ -1,10 +1,17 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
-import { PUBLIC_RECORDING_NOT_FOUND_MESSAGE } from '@xuanxue/shared';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  PUBLIC_RECORDING_BAD_ADDRESS_MESSAGE,
+  PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
+} from '@xuanxue/shared';
 import type * as HttpModule from '../api/http';
 import { ApiError } from '../api/http';
-import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
+import {
+  mockApiByPath,
+  mockedApiFetch,
+  resetApiFetchBetweenTests,
+} from '../test-support/apiFetchMock';
 import { stubViewerTimeZone } from '../test-support/viewerTimeZone';
 import PublicRecordingScreen from './PublicRecordingScreen';
 import { RECORDING_LOAD_FAILED_MESSAGE } from './usePublicRecording';
@@ -15,9 +22,20 @@ vi.mock('../api/http', async () => {
 });
 
 resetApiFetchBetweenTests();
+
+// Год в дате зависит от «сейчас»: часы стоят в 2026-м, чтобы тест не протух
+// в январе. Таймеры настоящие — waitFor их ждёт.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-21T10:00:00.000Z'));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
 stubViewerTimeZone('Asia/Jerusalem');
 
 const TOKEN = 'Ab_-'.repeat(8);
+const RECORDING_PATH = `/public/recordings/${TOKEN}`;
 const RECORDING = {
   title: 'Занятие целиком',
   className: 'Тайцзи для начинающих',
@@ -38,7 +56,7 @@ function renderAt(token: string) {
 
 describe('PublicRecordingScreen', () => {
   it('готовая запись: заголовок, тема, дата в поясе зрителя и плеер файла', async () => {
-    mockedApiFetch.mockResolvedValue(RECORDING);
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
 
     const { container } = renderAt(TOKEN);
 
@@ -54,12 +72,13 @@ describe('PublicRecordingScreen', () => {
       'poster',
       `/api/public/recordings/${TOKEN}/video/poster`,
     );
-    expect(document.title).toBe('Тайцзи для начинающих — Сюань-Сюэ');
+    // Заголовок вкладки ставит пассивный эффект: ждём его, а не читаем сразу.
+    await waitFor(() => expect(document.title).toBe('Тайцзи для начинающих — Сюань-Сюэ'));
     expect(document.title).not.toContain(TOKEN);
   });
 
   it('первый запуск просмотра шлёт ровно один POST …/views', async () => {
-    mockedApiFetch.mockResolvedValue(RECORDING);
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
     const { container } = renderAt(TOKEN);
     await screen.findByRole('heading', { name: 'Тайцзи для начинающих' });
     const video = container.querySelector('video');
@@ -74,31 +93,63 @@ describe('PublicRecordingScreen', () => {
     expect(viewCalls).toHaveLength(1);
   });
 
-  it('пустые тема и название записи на странице не рисуются; до ответа заголовка нет', async () => {
-    mockedApiFetch.mockResolvedValue({ ...RECORDING, title: '', topic: '' });
+  it('пустые тема и название записи на странице не рисуются', async () => {
+    mockApiByPath({ [RECORDING_PATH]: { ...RECORDING, title: '', topic: '' } });
 
     renderAt(TOKEN);
 
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
     await screen.findByRole('heading', { name: 'Тайцзи для начинающих' });
     expect(screen.queryByText('Занятие целиком')).not.toBeInTheDocument();
     expect(screen.queryByText('Передача веса')).not.toBeInTheDocument();
   });
 
-  it('мусор вместо токена — «ссылка не подошла» без запроса в сеть', () => {
+  it('пока запись грузится, на странице уже есть заголовок первого уровня', () => {
+    mockedApiFetch.mockReturnValue(new Promise(() => {}));
+
+    renderAt(TOKEN);
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Запись занятия' }),
+    ).toBeInTheDocument();
+  });
+
+  it('занятие не этого года — год в дате', async () => {
+    mockApiByPath({
+      [RECORDING_PATH]: { ...RECORDING, startsAt: '2025-11-08T17:00:00.000Z' },
+    });
+
+    renderAt(TOKEN);
+
+    expect(await screen.findByText('Сб, 8 ноября 2025, 19:00')).toBeInTheDocument();
+  });
+
+  it('у записи без кадра плеер не просит poster', async () => {
+    mockApiByPath({ [RECORDING_PATH]: { ...RECORDING, hasPoster: false } });
+
+    const { container } = renderAt(TOKEN);
+
+    await screen.findByRole('heading', { name: 'Тайцзи для начинающих' });
+    expect(container.querySelector('video')).not.toHaveAttribute('poster');
+  });
+
+  it('адрес не по формату — нейтральный заголовок и подсказка про полный адрес, без сети', () => {
     renderAt('мусор');
 
     expect(
-      screen.getByRole('heading', { name: 'Ссылка не подошла' }),
+      screen.getByRole('heading', { name: 'Запись по этой ссылке не открывается' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(PUBLIC_RECORDING_NOT_FOUND_MESSAGE)).toBeInTheDocument();
+    expect(screen.getByText(PUBLIC_RECORDING_BAD_ADDRESS_MESSAGE)).toBeInTheDocument();
     expect(mockedApiFetch).not.toHaveBeenCalled();
   });
 
   it('404 — текст из ответа сервера', async () => {
-    mockedApiFetch.mockRejectedValue(
-      new ApiError(PUBLIC_RECORDING_NOT_FOUND_MESSAGE, 404, 'not_found'),
-    );
+    mockApiByPath({
+      [RECORDING_PATH]: new ApiError(
+        PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
+        404,
+        'not_found',
+      ),
+    });
 
     renderAt(TOKEN);
 
@@ -107,12 +158,61 @@ describe('PublicRecordingScreen', () => {
     ).toBeInTheDocument();
   });
 
-  it('сбой сети — сообщение и «Попробовать ещё раз», повтор открывает запись', async () => {
-    mockedApiFetch.mockRejectedValueOnce(new Error('сеть'));
-    mockedApiFetch.mockResolvedValueOnce(RECORDING);
+  it('ссылку закрыли, пока страница открыта: отказ плеера → «запись не открывается»', async () => {
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
+    const { container } = renderAt(TOKEN);
+    await screen.findByRole('heading', { name: 'Тайцзи для начинающих' });
+    const video = container.querySelector('video');
+    if (!video) throw new Error('нет video');
+    mockApiByPath({
+      [RECORDING_PATH]: new ApiError(
+        PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
+        404,
+        'not_found',
+      ),
+    });
+    Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true });
+    video.load = vi.fn();
+
+    fireEvent.error(video);
+    fireEvent.error(video);
+
+    expect(
+      await screen.findByRole('heading', {
+        name: 'Запись по этой ссылке не открывается',
+      }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('video')).not.toBeInTheDocument();
+  });
+
+  it('отказ плеера при обрыве связи страницу не трогает: запись остаётся на экране', async () => {
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
+    const { container } = renderAt(TOKEN);
+    await screen.findByRole('heading', { name: 'Тайцзи для начинающих' });
+    const video = container.querySelector('video');
+    if (!video) throw new Error('нет video');
+    mockApiByPath({ [RECORDING_PATH]: new Error('сеть') });
+    Object.defineProperty(video, 'error', { value: { code: 4 }, configurable: true });
+    video.load = vi.fn();
+
+    fireEvent.error(video);
+    fireEvent.error(video);
+
+    await waitFor(() => expect(mockedApiFetch).toHaveBeenCalledTimes(2));
+    expect(
+      screen.getByRole('heading', { name: 'Тайцзи для начинающих' }),
+    ).toBeInTheDocument();
+  });
+
+  it('сбой сети — заголовок, сообщение и «Попробовать ещё раз», повтор открывает запись', async () => {
+    mockApiByPath({ [RECORDING_PATH]: new Error('сеть') });
 
     renderAt(TOKEN);
     expect(await screen.findByText(RECORDING_LOAD_FAILED_MESSAGE)).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Запись занятия' }),
+    ).toBeInTheDocument();
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
     fireEvent.click(screen.getByRole('button', { name: 'Попробовать ещё раз' }));
 
     await waitFor(() =>
@@ -123,7 +223,7 @@ describe('PublicRecordingScreen', () => {
   });
 
   it('внизу — ссылка на главную кабинета', async () => {
-    mockedApiFetch.mockResolvedValue(RECORDING);
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
 
     renderAt(TOKEN);
 

@@ -1,9 +1,13 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { PUBLIC_RECORDING_NOT_FOUND_MESSAGE } from '@xuanxue/shared';
+import { PUBLIC_RECORDING_BAD_ADDRESS_MESSAGE } from '@xuanxue/shared';
 import type * as HttpModule from '../api/http';
 import { ApiError } from '../api/http';
-import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
+import {
+  mockApiByPath,
+  mockedApiFetch,
+  resetApiFetchBetweenTests,
+} from '../test-support/apiFetchMock';
 import { RECORDING_LOAD_FAILED_MESSAGE, usePublicRecording } from './usePublicRecording';
 
 vi.mock('../api/http', async () => {
@@ -14,6 +18,8 @@ vi.mock('../api/http', async () => {
 resetApiFetchBetweenTests();
 
 const TOKEN = 'a'.repeat(32);
+const RECORDING_PATH = `/public/recordings/${TOKEN}`;
+const VIEWS_PATH = `${RECORDING_PATH}/views`;
 const RECORDING = {
   title: '',
   className: 'Цигун',
@@ -28,13 +34,13 @@ describe('usePublicRecording', () => {
 
     expect(result.current.state).toEqual({
       status: 'notFound',
-      message: PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
+      message: PUBLIC_RECORDING_BAD_ADDRESS_MESSAGE,
     });
     expect(mockedApiFetch).not.toHaveBeenCalled();
   });
 
   it('метаданные приходят — ready', async () => {
-    mockedApiFetch.mockResolvedValue(RECORDING);
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
 
     const { result } = renderHook(() => usePublicRecording(TOKEN));
 
@@ -49,7 +55,9 @@ describe('usePublicRecording', () => {
   });
 
   it('404 — notFound с текстом из конверта ошибки', async () => {
-    mockedApiFetch.mockRejectedValue(new ApiError('Ссылка закрыта.', 404, 'not_found'));
+    mockApiByPath({
+      [RECORDING_PATH]: new ApiError('Ссылка закрыта.', 404, 'not_found'),
+    });
 
     const { result } = renderHook(() => usePublicRecording(TOKEN));
 
@@ -62,8 +70,7 @@ describe('usePublicRecording', () => {
   });
 
   it('сбой сети — error, «ещё раз» перезагружает', async () => {
-    mockedApiFetch.mockRejectedValueOnce(new Error('сеть'));
-    mockedApiFetch.mockResolvedValueOnce(RECORDING);
+    mockApiByPath({ [RECORDING_PATH]: new Error('сеть') });
 
     const { result } = renderHook(() => usePublicRecording(TOKEN));
     await waitFor(() =>
@@ -73,16 +80,17 @@ describe('usePublicRecording', () => {
       }),
     );
 
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
     act(() => result.current.retry());
 
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
   });
 
   it('countView шлёт POST …/views и молчит, даже если запрос упал', async () => {
-    mockedApiFetch.mockResolvedValueOnce(RECORDING);
+    // Длинный путь первым: mockApiByPath берёт первое совпадение по префиксу.
+    mockApiByPath({ [VIEWS_PATH]: new Error('лимит'), [RECORDING_PATH]: RECORDING });
     const { result } = renderHook(() => usePublicRecording(TOKEN));
     await waitFor(() => expect(result.current.state.status).toBe('ready'));
-    mockedApiFetch.mockRejectedValueOnce(new Error('лимит'));
 
     act(() => result.current.countView());
 
@@ -90,5 +98,22 @@ describe('usePublicRecording', () => {
       `/public/recordings/${TOKEN}/views`,
       expect.objectContaining({ method: 'POST' }),
     );
+  });
+
+  it('recheck: 404 переводит страницу в notFound, обрыв связи — оставляет запись', async () => {
+    mockApiByPath({ [RECORDING_PATH]: RECORDING });
+    const { result } = renderHook(() => usePublicRecording(TOKEN));
+    await waitFor(() => expect(result.current.state.status).toBe('ready'));
+
+    mockApiByPath({ [RECORDING_PATH]: new Error('сеть') });
+    act(() => result.current.recheck());
+    await waitFor(() => expect(mockedApiFetch).toHaveBeenCalledTimes(2));
+    expect(result.current.state.status).toBe('ready');
+
+    mockApiByPath({
+      [RECORDING_PATH]: new ApiError('Ссылка закрыта.', 404, 'not_found'),
+    });
+    act(() => result.current.recheck());
+    await waitFor(() => expect(result.current.state.status).toBe('notFound'));
   });
 });

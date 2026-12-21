@@ -7,7 +7,8 @@
 // перезагружает элемент сам и возвращает секунду. Плашка нужна, когда три
 // попытки подряд не помогли или браузер не открывает формат: без неё человеку
 // осталась бы перезагрузка страницы.
-import { useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { useLatest } from '../hooks/useLatest';
 import { VideoFailureOverlay } from './VideoFailureOverlay';
 import { VIDEO_MAX_HEIGHT, type VideoFileSize } from './videoFileSize';
 import { useVideoRecovery } from './useVideoRecovery';
@@ -38,12 +39,30 @@ interface VideoFilePlayerProps {
    * считает так запуски просмотра для учителя (ADR-0204). Перемотка и пауза
    * счёт не увеличивают. */
   onFirstPlay?: () => void;
+  /** Плеер перешёл в состояние отказа (плашка «связь оборвалась» или «формат
+   * не открывается»). Страница записи без входа по нему проверяет, не закрыли
+   * ли ссылку: 404 файла от обрыва связи плеер отличить не может. */
+  onFailure?: () => void;
+  /** Адрес кадра-превью. Не задан — `<src>/poster`; `null` — кадра нет, атрибут
+   * не ставится и лишнего запроса с 404 не будет. */
+  poster?: string | null;
 }
 
-export function VideoFilePlayer({ src, title, size, onFirstPlay }: VideoFilePlayerProps) {
+export function VideoFilePlayer({
+  src,
+  title,
+  size,
+  onFirstPlay,
+  onFailure,
+  poster,
+}: VideoFilePlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hasPlayedRef = useRef(false);
   const { failure, retry } = useVideoRecovery(videoRef, src);
+  const onFailureRef = useLatest(onFailure);
+  useEffect(() => {
+    if (failure) onFailureRef.current?.();
+  }, [failure, onFailureRef]);
 
   function handlePlaying(): void {
     if (hasPlayedRef.current) return;
@@ -65,7 +84,7 @@ export function VideoFilePlayer({ src, title, size, onFirstPlay }: VideoFilePlay
         controls
         preload="metadata"
         playsInline
-        poster={`${src}/poster`}
+        poster={poster === undefined ? `${src}/poster` : (poster ?? undefined)}
         src={src}
         aria-label={title}
         onPlaying={handlePlaying}

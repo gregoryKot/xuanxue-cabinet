@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  isPublicRecordingRoute,
   isRecordingAllowed,
   sanitizeEvent,
   sanitizeUrl,
@@ -54,6 +55,28 @@ describe('токен записи без входа не уходит в PostHog
     expect(result?.properties.$referrer).toBe(`${ORIGIN}/r/:token`);
     expect(result?.properties.$pathname).toBe('/r/:token');
     expect(result?.properties.$prev_pageview_pathname).toBe('/r/:token');
+    expect(JSON.stringify(result)).not.toContain(TOKEN);
+  });
+});
+
+describe('токен записи без входа в свойствах первой страницы сессии', () => {
+  it('$session_entry_* заменяются шаблоном, а чужой ключ — маской токена', () => {
+    const result = sanitizeEvent({
+      uuid: '1',
+      event: '$pageview',
+      properties: {
+        $session_entry_url: `${ORIGIN}/r/${TOKEN}`,
+        $session_entry_pathname: `/r/${TOKEN}`,
+        $session_entry_referrer: `${ORIGIN}/R/${TOKEN}?x=1`,
+        $придуманный_ключ: `${ORIGIN}/r/${TOKEN}#t=5`,
+      },
+      $set_once: { $новый_адрес: `/r/${TOKEN}` },
+    });
+    expect(result?.properties.$session_entry_url).toBe(`${ORIGIN}/r/:token`);
+    expect(result?.properties.$session_entry_pathname).toBe('/r/:token');
+    expect(result?.properties.$session_entry_referrer).toBe(`${ORIGIN}/r/:token`);
+    expect(result?.properties.$придуманный_ключ).toBe(`${ORIGIN}/r/:token#t=5`);
+    expect(result?.$set_once?.$новый_адрес).toBe('/r/:token');
     expect(JSON.stringify(result)).not.toContain(TOKEN);
   });
 });
@@ -117,6 +140,17 @@ describe('isRecordingAllowed', () => {
 
   it('запись по ссылке без входа (токен в пути) — запись запрещена', () => {
     expect(isRecordingAllowed(`/r/${TOKEN}`)).toBe(false);
+  });
+
+  it('isPublicRecordingRoute узнаёт /r/<токен> в любом регистре и не путает с другими', () => {
+    expect(isPublicRecordingRoute(`/r/${TOKEN}`)).toBe(true);
+    expect(isPublicRecordingRoute(`/R/${TOKEN}`)).toBe(true);
+    expect(isPublicRecordingRoute('/join/abc123')).toBe(false);
+  });
+
+  it('регистр в адресе не обходит запрет: react-router открывает /R/<токен> и /JOIN/<код>', () => {
+    expect(isRecordingAllowed(`/R/${TOKEN}`)).toBe(false);
+    expect(isRecordingAllowed('/JOIN/abc123')).toBe(false);
   });
 
   it('обычный экран кабинета — запись разрешена', () => {

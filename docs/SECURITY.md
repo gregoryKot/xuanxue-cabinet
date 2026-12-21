@@ -370,7 +370,9 @@ HTTP-запросы, подделывает тело, заголовки, cookie
   `secret-path-log.spec.ts` (настоящий запрос, токена нет во всей строке лога),
   `public-recording.mapper.spec.ts`. Страница зрителя `/r/<токен>` (web): токен не попадает
   в заголовок вкладки, маршрут в `NO_RECORDING_ROUTES` (запись экрана не идёт), PostHog
-  получает шаблон `/r/:token` (`sanitizeUrl`, `$pathname`), отчёт о сбое шлёт путь без
+  получает шаблон `/r/:token` (`sanitizeUrl`, `$pathname`, `$session_entry_*`), любое строковое
+  свойство события дополнительно проходит маску токена, а у вошедшего на этой странице клиент не
+  стартует вовсе (posthog-js сам кладёт адрес первой страницы в localStorage и cookie), отчёт о сбое шлёт путь без
   токена (`maskReportedPath`), `Referrer-Policy: no-referrer` (умолчание helmet) не выдаёт адрес
   странице R2. Гейты: `analyticsPrivacy.test.ts`, `maskReportedPath.test.ts`.
 - Контроллер без гварда — открытый эндпоинт для всего интернета. Исключения —
