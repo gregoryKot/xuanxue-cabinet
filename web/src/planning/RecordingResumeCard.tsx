@@ -12,10 +12,12 @@ import { Button } from '../components/Button';
 import { FilePickerButton } from '../components/FilePickerButton';
 import { RichText } from '../components/RichText';
 import { TextLinkButton } from '../components/TextLinkButton';
+import { useFileDrop } from '../video-upload/useFileDrop';
 import { PERCENT_SIGN } from '../video-upload/uploadProgressText';
 import { isDifferentFile, pendingUploadPercent } from './pendingRecordingUpload';
 
-const OTHER_TAB_TEXT = 'Эта запись загружается в другой вкладке.';
+const OTHER_TAB_TEXT =
+  'Эта запись загружается в другой вкладке. **Дождитесь её там** или закройте ту вкладку.';
 const OTHER_FILE_TEXT = 'Это другой файл. Начать его загрузку заново?';
 const PICK_LABEL = 'Выбрать файл';
 const REMOVE_LABEL = 'Убрать загрузку';
@@ -33,6 +35,7 @@ const cardStyle: CSSProperties = {
   borderRadius: 'var(--radius-block)',
 };
 const textStyle: CSSProperties = { margin: 0 };
+const refusalStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
 const errorStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
 
 interface RecordingResumeCardProps {
@@ -58,6 +61,11 @@ export function RecordingResumeCard({
     if (isDifferentFile(upload, file)) setOtherFile(file);
     else onFile(file);
   }
+  // Файл бросают и сюда: промах мимо кнопки не должен открыть видео вместо кабинета.
+  const drop = useFileDrop({
+    acceptedTypes: EXAM_VIDEO_CONTENT_TYPES,
+    onFile: handlePick,
+  });
   // Старую загрузку убираем до новой: иначе недокачанный файл висел бы на сервере до уборщика.
   async function restart(file: File): Promise<void> {
     await onRemove(upload.id);
@@ -68,12 +76,19 @@ export function RecordingResumeCard({
   if (isElsewhere) {
     return (
       <div style={cardStyle}>
-        <p style={textStyle}>{OTHER_TAB_TEXT}</p>
+        <p style={textStyle}>
+          <RichText text={OTHER_TAB_TEXT} />
+        </p>
       </div>
     );
   }
   return (
-    <div style={cardStyle}>
+    <div style={cardStyle} {...drop.handlers}>
+      {drop.rejection && (
+        <p role="alert" style={refusalStyle}>
+          {drop.rejection}
+        </p>
+      )}
       {otherFile ? (
         <>
           <p style={textStyle}>{OTHER_FILE_TEXT}</p>

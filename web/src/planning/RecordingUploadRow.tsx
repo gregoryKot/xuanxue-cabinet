@@ -7,8 +7,8 @@ import { EXAM_VIDEO_CONTENT_TYPES } from '@xuanxue/shared';
 import { Button } from '../components/Button';
 import { FilePickerButton } from '../components/FilePickerButton';
 import { RichText } from '../components/RichText';
+import { TextLinkButton } from '../components/TextLinkButton';
 import { VideoUploadProgress } from '../video-upload/VideoUploadProgress';
-import { isAssemblingFile } from '../video-upload/uploadProgressText';
 import type { UseRecordingFormResult } from './useRecordingForm';
 
 const STAY_ON_TAB_HINT =
@@ -19,6 +19,7 @@ const NOT_BOUND_RESELECT_TEXT =
   'Файл загружен, но в занятие не встал. Выберите тот же файл — **заново грузить не придётся**.';
 const RETRY_LABEL = 'Повторить';
 const RESELECT_LABEL = 'Выбрать файл';
+const REMOVE_LABEL = 'Убрать загрузку';
 
 const rowStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
 const nameStyle: CSSProperties = { margin: 0, fontSize: 14, fontWeight: 600 };
@@ -27,8 +28,6 @@ const textStyle: CSSProperties = { margin: 0, fontSize: 14 };
 export function RecordingUploadRow({ form }: { form: UseRecordingFormResult }) {
   const { upload, retryFile } = form;
   const { state } = upload;
-  const isNotBound =
-    state.phase === 'failed' && isAssemblingFile(state) && !form.isLinkTaken;
   if (state.phase === 'idle' || state.phase === 'done') return null;
 
   return (
@@ -36,13 +35,13 @@ export function RecordingUploadRow({ form }: { form: UseRecordingFormResult }) {
       {upload.fileName && state.phase !== 'cancelled' && (
         <p style={nameStyle}>{upload.fileName}</p>
       )}
-      {isNotBound ? (
+      {form.isNotBound ? (
         <>
           <p role="alert" style={textStyle}>
             <RichText text={retryFile ? NOT_BOUND_TEXT : NOT_BOUND_RESELECT_TEXT} />
           </p>
           {retryFile ? (
-            <Button variant="secondary" onClick={() => upload.selectFile(retryFile)}>
+            <Button variant="primary" onClick={() => upload.selectFile(retryFile)}>
               {RETRY_LABEL}
             </Button>
           ) : (
@@ -50,9 +49,13 @@ export function RecordingUploadRow({ form }: { form: UseRecordingFormResult }) {
               label={RESELECT_LABEL}
               accept={EXAM_VIDEO_CONTENT_TYPES.join(',')}
               pending={false}
+              variant="primary"
               onFile={upload.selectFile}
             />
           )}
+          <TextLinkButton onClick={form.cancelUpload} danger>
+            {REMOVE_LABEL}
+          </TextLinkButton>
         </>
       ) : (
         <VideoUploadProgress

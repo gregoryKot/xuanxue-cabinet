@@ -3,12 +3,13 @@
 // секция, не завязанная на диалог занятия).
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
 import type * as HttpModule from '../api/http';
 import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
 import { mockApiByRoute } from '../test-support/mockApiByRoute';
 import { RecordingSection } from './RecordingSection';
+import { clearUploadSession } from './recordingUploadSession';
 
 vi.mock('../api/http', async () => {
   const actual = await vi.importActual<typeof HttpModule>('../api/http');
@@ -16,6 +17,8 @@ vi.mock('../api/http', async () => {
 });
 
 resetApiFetchBetweenTests();
+// Название и ссылка живут вне экрана (recordingUploadSession.ts): между тестами их стираем.
+beforeEach(() => clearUploadSession('lesson-recording:l1'));
 
 const LINK_RECORDING = { id: 'r2', title: '', url: 'https://youtu.be/2' };
 
@@ -78,7 +81,7 @@ describe('RecordingSection — запись одной ссылкой', () => {
     renderSection();
 
     expect(
-      screen.queryByRole('button', { name: 'Добавить запись по ссылке' }),
+      screen.queryByRole('button', { name: 'Добавить только ссылку, без файла' }),
     ).not.toBeInTheDocument();
   });
 
@@ -88,7 +91,9 @@ describe('RecordingSection — запись одной ссылкой', () => {
 
     await user.type(screen.getByLabelText('Название записи'), 'Часть 2');
     await user.type(screen.getByLabelText('Ссылка на запись'), 'https://youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись по ссылке' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     await waitFor(() => expect(onRecordings).toHaveBeenCalledWith([LINK_RECORDING]));
     expect(recordingBody()).toEqual({ title: 'Часть 2', url: 'https://youtu.be/2' });
@@ -101,7 +106,9 @@ describe('RecordingSection — запись одной ссылкой', () => {
     renderSection();
 
     await user.type(screen.getByLabelText('Ссылка на запись'), 'youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись по ссылке' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     expect(
       await screen.findAllByText('Ссылка должна начинаться с https://.'),
@@ -114,7 +121,9 @@ describe('RecordingSection — запись одной ссылкой', () => {
     renderSection([], new ApiError('Ссылка уже добавлена.', 409, 'conflict'));
 
     await user.type(screen.getByLabelText('Ссылка на запись'), 'https://youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись по ссылке' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     expect(await screen.findByText('Ссылка уже добавлена.')).toBeInTheDocument();
   });
@@ -124,7 +133,9 @@ describe('RecordingSection — запись одной ссылкой', () => {
     renderSection([], new Error('boom'));
 
     await user.type(screen.getByLabelText('Ссылка на запись'), 'https://youtu.be/2');
-    await user.click(screen.getByRole('button', { name: 'Добавить запись по ссылке' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     expect(
       await screen.findByText('Не удалось добавить запись. Попробуйте ещё раз.'),

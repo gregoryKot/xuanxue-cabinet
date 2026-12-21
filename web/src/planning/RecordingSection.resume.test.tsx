@@ -1,14 +1,15 @@
 // Незаконченная загрузка записи (ADR-0209): карточка «остановилась на N %», продолжение тем же
 // файлом, другой файл, «Убрать загрузку» и загрузка, которую ведёт другая вкладка.
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LessonDto, PendingRecordingUploadDto } from '@xuanxue/shared';
 import { ApiError } from '../api/http';
 import type * as HttpModule from '../api/http';
 import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
 import { mockApiByRoute } from '../test-support/mockApiByRoute';
 import { RecordingSection } from './RecordingSection';
+import { clearUploadSession } from './recordingUploadSession';
 
 vi.mock('../api/http', async () => {
   const actual = await vi.importActual<typeof HttpModule>('../api/http');
@@ -16,6 +17,8 @@ vi.mock('../api/http', async () => {
 });
 
 resetApiFetchBetweenTests();
+// Название и ссылка живут вне экрана (recordingUploadSession.ts): между тестами их стираем.
+beforeEach(() => clearUploadSession('lesson-recording:l1'));
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -179,12 +182,76 @@ describe('RecordingSection — загрузка остановилась', () =>
     renderSection();
 
     expect(
-      await screen.findByText('Эта запись загружается в другой вкладке.'),
+      await screen.findByText(/Эта запись загружается в другой вкладке/),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('Выбрать файл')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: 'Убрать загрузку' }),
     ).not.toBeInTheDocument();
+  });
+
+  it('файл бросили на карточку — продолжается, как после выбора', async () => {
+    serverRoutes([PENDING]);
+    const { onRecordings } = renderSection();
+    const text = await screen.findByText(/Загрузка записи остановилась на/);
+    serverRoutes([], { 'POST /recording-uploads/u1/complete': LESSON });
+
+    fireEvent.drop(text.parentElement as HTMLElement, {
+      dataTransfer: { types: ['Files'], files: [fileOf(20)] },
+    });
+
+    await waitFor(() => expect(onRecordings).toHaveBeenCalledWith(LESSON.recordings));
+  });
+
+  it('на карточку бросили два файла — понятный отказ, загрузка не начинается', async () => {
+    serverRoutes([PENDING]);
+    renderSection();
+    const text = await screen.findByText(/Загрузка записи остановилась на/);
+
+    fireEvent.drop(text.parentElement as HTMLElement, {
+      dataTransfer: { types: ['Files'], files: [fileOf(20), fileOf(20)] },
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Бросьте один файл');
+    expect(callsOf('PUT')).toHaveLength(0);
+  });
+
+  it('другая вкладка закончила — вернулись на эту, карточка снова с кнопками, список перечитан', async () => {
+    let isHeld = true;
+    vi.stubGlobal('navigator', {
+      locks: {
+        query: vi.fn(() =>
+          Promise.resolve({ held: isHeld ? [{ name: 'recording-upload:u1' }] : [] }),
+        ),
+      },
+    });
+    serverRoutes([PENDING]);
+    renderSection();
+    await screen.findByText(/Эта запись загружается в другой вкладке/);
+    const listCalls = () =>
+      mockedApiFetch.mock.calls.filter(([path]) => path.startsWith('/recording-uploads?'))
+        .length;
+    const before = listCalls();
+
+    isHeld = false;
+    fireEvent(document, new Event('visibilitychange'));
+
+    expect(await screen.findByLabelText('Выбрать файл')).toBeInTheDocument();
+    await waitFor(() => expect(listCalls()).toBeGreaterThan(before));
+  });
+
+  it('пока замок не проверен, карточки и зоны нет — макет не прыгает', async () => {
+    vi.stubGlobal('navigator', {
+      locks: { query: vi.fn(() => new Promise(() => {})) },
+    });
+    serverRoutes([PENDING]);
+    renderSection();
+
+    await waitFor(() => expect(mockedApiFetch).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(screen.queryByText(/Загрузка записи остановилась на/)).toBeNull();
+    expect(screen.queryByLabelText('Выбрать файл записи')).toBeNull();
   });
 
   it('экран закрыли, пока браузер отвечал про замки, — позднее «другая вкладка» уже никому не нужно', async () => {
@@ -209,7 +276,7 @@ describe('RecordingSection — загрузка остановилась', () =>
     answer({ held: [{ name: 'recording-upload:u1' }] });
 
     expect(
-      screen.queryByText('Эта запись загружается в другой вкладке.'),
+      screen.queryByText(/Эта запись загружается в другой вкладке/),
     ).not.toBeInTheDocument();
   });
 

@@ -11,14 +11,19 @@ import {
 } from '@xuanxue/shared';
 import { apiRoute } from '../api/apiRoute';
 import { serverNow } from '../api/serverClock';
-import { useLatest } from '../hooks/useLatest';
 import { useVideoUpload } from '../video-upload/useVideoUpload';
+import { isAssemblingFile } from '../video-upload/uploadProgressText';
 import { isVideoUploadActive } from '../video-upload/videoUploadState';
 import { lessonVideoTransport } from './lessonVideoTransport';
 import { lessonPagePath } from './lessonUploadLabel';
 import { holdUploadLock, runningUploadId } from './recordingUploadLock';
-import { toRecordingFields, validateRecordingForm } from './recordingFormInput';
+import {
+  clearUploadSession,
+  patchUploadSession,
+  readUploadSession,
+} from './recordingUploadSession';
 import { recordingReadyText } from './recordingReadyText';
+import { useRecordingFields } from './useRecordingFields';
 import { useRecordingByLink } from './useRecordingByLink';
 
 const STARTED_ANNOUNCEMENT = 'Файл выбран, загрузка началась';
@@ -29,36 +34,35 @@ export function useRecordingForm(
   uploadLabel: string,
   onChanged: () => void,
 ) {
-  const [title, setTitle] = useState('');
-  const [url, setUrl] = useState('');
+  const storeKey = `lesson-recording:${lessonId}`;
+  const fields = useRecordingFields(storeKey);
+  const { title, url, readFields, clearFields, checkUrlNow } = fields;
   const [readyText, setReadyText] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [file, setFile] = useState<File | null>(null);
-  const [isLinkTaken, setLinkTaken] = useState(false);
-  const storeKey = `lesson-recording:${lessonId}`;
-  // Поля читаются в момент запроса, а не при выборе файла: их правят и во время загрузки.
-  const fields = useLatest(toRecordingFields(title, url));
 
-  const clearFields = useCallback(() => {
-    setTitle('');
-    setUrl('');
-  }, []);
   const handleDone = useCallback(
     (lesson: LessonDto) => {
       onRecordings(lesson.recordings);
       setReadyText(recordingReadyText(lesson.startsAt, serverNow()));
+      // Текст итога читается скринридером сам (role=status), прежнее объявление не нужно.
+      setAnnouncement('');
+      clearUploadSession(storeKey);
       clearFields();
       onChanged();
     },
-    [onRecordings, onChanged, clearFields],
+    [onRecordings, onChanged, clearFields, storeKey],
   );
   const createTransport = useCallback(
     () =>
-      lessonVideoTransport(lessonId, () => fields.current, {
-        onStarted: (videoId) => holdUploadLock(videoId, storeKey),
-        onLinkTaken: () => setLinkTaken(true),
+      lessonVideoTransport(lessonId, readFields, {
+        onStarted: (videoId) => {
+          patchUploadSession(storeKey, { videoId });
+          holdUploadLock(videoId, storeKey);
+        },
+        onLinkTaken: () => patchUploadSession(storeKey, { isLinkTaken: true }),
       }),
-    [lessonId, fields, storeKey],
+    [lessonId, readFields, storeKey],
   );
   const upload = useVideoUpload<LessonDto>({
     createTransport,
@@ -73,29 +77,28 @@ export function useRecordingForm(
     returnTo: lessonPagePath(lessonId),
   });
   const { selectFile, reset } = upload;
-  const urlError = url.trim() ? validateRecordingForm(url, true) : null;
-
   const pickFile = useCallback(
     (picked: File) => {
-      if (urlError) {
-        // Файл не стартует с кривой ссылкой: поле с ошибкой уже открыто, скринридеру говорим то же.
-        setAnnouncement(urlError);
-        return;
-      }
+      // Файл стартует всегда: кривая ссылка с ним не уходит (toRecordingFields), а ошибка
+      // на поле открыта. «Бросил и свободен» важнее опечатки в необязательном поле.
+      checkUrlNow();
       setFile(picked);
-      setLinkTaken(false);
+      patchUploadSession(storeKey, { isLinkTaken: false });
       setReadyText(null);
       setAnnouncement(STARTED_ANNOUNCEMENT);
       selectFile(picked);
     },
-    [selectFile, urlError],
+    [selectFile, storeKey, checkUrlNow],
   );
 
   // «Отменить»: загрузка снимается и на сервере — иначе недокачанный файл висел бы там
   // до уборщика. Идёт ли она ещё в этой вкладке, знает реестр замков.
   const cancelUpload = useCallback(() => {
-    const videoId = runningUploadId(storeKey);
+    // После сбоя замок уже отпущен, id помнит сессия: «Убрать загрузку» снимает и её.
+    const videoId = runningUploadId(storeKey) ?? readUploadSession(storeKey).videoId;
     reset();
+    setAnnouncement('');
+    patchUploadSession(storeKey, { videoId: null, isLinkTaken: false });
     if (videoId === null) return;
     void apiRoute('DELETE /recording-uploads/:videoId', { params: { videoId } })
       .catch(() => undefined)
@@ -109,13 +112,16 @@ export function useRecordingForm(
     onRecordings,
     onAdded: clearFields,
   });
+  const isLinkTaken = readUploadSession(storeKey).isLinkTaken;
+  const { state } = upload;
 
   return {
     title,
     url,
-    setTitle,
-    setUrl,
-    urlError,
+    setTitle: fields.setTitle,
+    setUrl: fields.setUrl,
+    urlError: fields.urlError,
+    checkUrl: fields.markUrlChecked,
     upload,
     isUploading: isVideoUploadActive(upload.state),
     readyText,
@@ -126,6 +132,8 @@ export function useRecordingForm(
     retryFile: file,
     /** Сервер ответил «ссылка занята»: файл встанет в занятие сам, без ссылки. */
     isLinkTaken,
+    /** Все части приняты, а в занятие запись не встала: можно повторить `complete`. */
+    isNotBound: state.phase === 'failed' && isAssemblingFile(state) && !isLinkTaken,
     byLink,
   };
 }

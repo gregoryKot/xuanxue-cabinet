@@ -168,6 +168,31 @@ describe('lessonVideoTransport — поля во время загрузки', (
     ]);
   });
 
+  it('повторный старт упал по сети — следующий complete шлёт его снова, а не привязывает старые поля', async () => {
+    let isDown = false;
+    mockApiByRoute({
+      'POST /recording-uploads': () => {
+        if (isDown) throw new ApiError('Нет связи.', 0, 'network');
+        return SESSION;
+      },
+      'POST /recording-uploads/u1/complete': LESSON,
+    });
+    let fields = { title: 'А' };
+    const transport = lessonVideoTransport('l1', () => fields);
+    await transport.start(START_INPUT, { signal });
+    fields = { title: 'Б' };
+    isDown = true;
+
+    await expect(transport.complete('u1', {}, { signal })).rejects.toThrow('Нет связи.');
+    isDown = false;
+    await transport.complete('u1', {}, { signal });
+
+    const starts = mockedApiFetch.mock.calls
+      .filter(([path]) => path === '/recording-uploads')
+      .map(([, init]) => (init?.body as { title: string }).title);
+    expect(starts).toEqual(['А', 'Б', 'Б']);
+  });
+
   it('complete без старта в этом транспорте (докачка после перезагрузки) — сразу complete', async () => {
     mockApiByRoute(FIELDS_PATHS);
 

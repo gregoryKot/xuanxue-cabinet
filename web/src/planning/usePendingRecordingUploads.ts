@@ -7,6 +7,7 @@ import type { PendingRecordingUploadDto } from '@xuanxue/shared';
 import { apiRoute } from '../api/apiRoute';
 import { ApiError } from '../api/http';
 import { useAbortableFetch } from '../hooks/useAbortableFetch';
+import { useLatest } from '../hooks/useLatest';
 import { isUploadRunningElsewhere } from './recordingUploadLock';
 
 const LOAD_ERROR_MESSAGE = 'Не удалось проверить незаконченные загрузки.';
@@ -24,17 +25,36 @@ export function usePendingRecordingUploads(lessonId: string) {
   const [isElsewhere, setElsewhere] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
+  const [isChecked, setChecked] = useState(false);
+  const reloadRef = useLatest(reload);
+
+  // Замок смотрим при открытии и каждый раз, как учитель вернулся на вкладку: другая вкладка
+  // могла закончить или бросить загрузку. Пока ответа нет, карточку не рисуем (isCheckingLock).
   useEffect(() => {
     setElsewhere(false);
+    setChecked(false);
     if (pendingId === null) return;
     let isCurrent = true;
-    void isUploadRunningElsewhere(pendingId).then((value) => {
-      if (isCurrent) setElsewhere(value);
-    });
+    let wasElsewhere = false;
+    const check = () => {
+      void isUploadRunningElsewhere(pendingId).then((value) => {
+        if (!isCurrent) return;
+        setElsewhere(value);
+        setChecked(true);
+        // Та вкладка отпустила загрузку: возможно, она уже собрана — список надо перечитать.
+        if (wasElsewhere && !value) void reloadRef.current();
+        wasElsewhere = value;
+      });
+    };
+    check();
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
     return () => {
       isCurrent = false;
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
     };
-  }, [pendingId]);
+  }, [pendingId, reloadRef]);
 
   const remove = useCallback(
     async (videoId: string) => {
@@ -51,5 +71,12 @@ export function usePendingRecordingUploads(lessonId: string) {
     [reload],
   );
 
-  return { pending, isElsewhere, removeError, remove, reload };
+  return {
+    pending,
+    isCheckingLock: pendingId !== null && !isChecked,
+    isElsewhere,
+    removeError,
+    remove,
+    reload,
+  };
 }

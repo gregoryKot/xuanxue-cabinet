@@ -12,6 +12,7 @@ import { mockApiByRoute } from '../test-support/mockApiByRoute';
 import { getBannerVideoUploads } from '../video-upload/videoUploadBannerSource';
 import { getVideoUploadState } from '../video-upload/videoUploadStore';
 import { RecordingSection } from './RecordingSection';
+import { clearUploadSession } from './recordingUploadSession';
 
 vi.mock('../api/http', async () => {
   const actual = await vi.importActual<typeof HttpModule>('../api/http');
@@ -19,6 +20,8 @@ vi.mock('../api/http', async () => {
 });
 
 resetApiFetchBetweenTests();
+// Название и ссылка живут вне экрана (recordingUploadSession.ts): между тестами их стираем.
+beforeEach(() => clearUploadSession('lesson-recording:l1'));
 
 // Часы фиксируем: «ученики уже видят» зависит от того, началось ли занятие. Подменяется
 // только Date: таймеры настоящие, userEvent и ожидания работают как обычно.
@@ -97,6 +100,7 @@ describe('RecordingSection — файл записи: путь без кнопк
       screen.queryByRole('button', { name: /Загрузить|Добавить запись$/ }),
     ).not.toBeInTheDocument();
     expect(screen.getByText(/Ученики уже видят её в/)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(/Запись загружена/);
     expect(screen.getByLabelText('Выбрать файл записи')).toBeInTheDocument();
   });
 
@@ -154,14 +158,16 @@ describe('RecordingSection — файл записи: путь без кнопк
     ]);
   });
 
-  it('ссылка не https — загрузка не стартует, поле с ошибкой открыто', async () => {
-    serverRoutes();
+  it('ссылка не https — файл всё равно стартует без ссылки, ошибка на открытом поле', async () => {
+    serverRoutes({ 'PUT /lesson-videos/u1/parts/1': new Promise(() => {}) });
     const { user } = renderSection();
 
     await user.type(screen.getByLabelText('Ссылка на запись'), 'youtu.be/2');
     await pickFile(user);
 
-    expect(bodyOf('/recording-uploads', 'POST')).toBeUndefined();
+    await waitFor(() =>
+      expect(bodyOf('/recording-uploads', 'POST')).toMatchObject({ url: undefined }),
+    );
     expect(screen.getAllByText('Ссылка должна начинаться с https://.')).not.toHaveLength(
       0,
     );
@@ -170,6 +176,46 @@ describe('RecordingSection — файл записи: путь без кнопк
         .getByText('Название и ссылка для каналов — необязательно')
         .closest('details'),
     ).toHaveAttribute('open');
+  });
+
+  it('блок раскрыт вручную — набор ссылки не схлопывает его и не кричит на первой букве', async () => {
+    serverRoutes();
+    const { user } = renderSection();
+    const summary = screen.getByText('Название и ссылка для каналов — необязательно');
+    await user.click(summary);
+    const details = summary.closest('details');
+    expect(details).toHaveAttribute('open');
+
+    await user.type(screen.getByLabelText('Ссылка на запись'), 'h');
+    expect(screen.queryByText('Ссылка должна начинаться с https://.')).toBeNull();
+    await user.type(screen.getByLabelText('Ссылка на запись'), 'ttps://youtu.be/1');
+
+    expect(details).toHaveAttribute('open');
+    expect(screen.getByLabelText('Ссылка на запись')).toHaveValue('https://youtu.be/1');
+  });
+
+  it('вернулся на экран и вписал название во время загрузки — до сервера доходит оно', async () => {
+    let finishPart!: () => void;
+    const part = new Promise((resolve) => {
+      finishPart = () => resolve(session([1]));
+    });
+    serverRoutes({ 'PUT /lesson-videos/u1/parts/1': part });
+    const { user, view, props } = renderSection();
+    await pickFile(user);
+    await screen.findByRole('progressbar');
+    view.unmount();
+
+    const second = vi.fn();
+    render(<RecordingSection {...props} onRecordings={second} />);
+    await user.type(await screen.findByLabelText('Название записи'), 'Б');
+    act(() => finishPart());
+
+    await waitFor(() => expect(second).toHaveBeenCalled());
+    const titles = mockedApiFetch.mock.calls
+      .filter(([path, init]) => path === '/recording-uploads' && init?.method === 'POST')
+      .map(([, init]) => (init?.body as { title?: string }).title);
+    expect(titles).toEqual([undefined, 'Б']);
+    expect(screen.getByLabelText('Название записи')).toHaveValue('');
   });
 
   it('скринридеру объявляется «Файл выбран, загрузка началась»', async () => {
@@ -313,6 +359,44 @@ describe('RecordingSection — сбой привязки после всех ч�
 
     await waitFor(() => expect(onRecordings).toHaveBeenCalledWith([NEW_RECORDING]));
     expect(screen.queryByText(NOT_BOUND)).not.toBeInTheDocument();
+  });
+
+  it('сбой привязки — зоны выбора нет, «Повторить» главная, есть «Убрать загрузку»', async () => {
+    serverRoutes({
+      'POST /recording-uploads/u1/complete': new ApiError('Нет.', 404, 'not_found'),
+    });
+    const { user } = renderSection();
+    await pickFile(user);
+    await screen.findByText(NOT_BOUND);
+
+    expect(screen.queryByLabelText('Выбрать файл записи')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Убрать загрузку' }));
+
+    expect(await screen.findByLabelText('Выбрать файл записи')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        mockedApiFetch.mock.calls.some(
+          ([path, init]) => path === '/recording-uploads/u1' && init?.method === 'DELETE',
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('«ссылка занята» и возврат на экран — тот же текст сервера, без «Выбрать файл»', async () => {
+    const taken = 'В занятии уже есть запись с этой ссылкой. Файл встанет без ссылки.';
+    serverRoutes({
+      'POST /recording-uploads/u1/complete': new ApiError(taken, 409, 'conflict'),
+    });
+    const { user, view, props } = renderSection();
+    await pickFile(user);
+    await screen.findByText(taken);
+    view.unmount();
+
+    render(<RecordingSection {...props} />);
+
+    expect(await screen.findByText(taken)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Выбрать файл')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Выберите тот же файл/)).not.toBeInTheDocument();
   });
 
   it('«ссылка занята» (409) — текст сервера, без «Повторить»', async () => {

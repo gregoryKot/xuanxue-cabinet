@@ -470,7 +470,9 @@ describe('LessonEditorScreen — ссылка сейчас и записи', () 
       await screen.findByLabelText('Ссылка на запись'),
       'https://youtu.be/1',
     );
-    await user.click(screen.getByRole('button', { name: 'Добавить запись по ссылке' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Добавить только ссылку, без файла' }),
+    );
 
     expect(await screen.findByRole('link', { name: 'Часть 1' })).toHaveAttribute(
       'href',

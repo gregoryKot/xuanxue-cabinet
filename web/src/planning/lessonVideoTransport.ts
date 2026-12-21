@@ -43,15 +43,14 @@ export function lessonVideoTransport(
   readFields: () => RecordingFields,
   { onStarted, onLinkTaken }: TransportEvents = {},
 ): VideoUploadTransport<LessonDto> {
-  let started: {
-    sizeBytes: number;
-    fingerprint: string;
-    fields: RecordingFields;
-  } | null = null;
+  // Что и с какими полями сервер принял при последнем успешном старте. Поля запоминаются
+  // только после ответа: упавший повторный старт не должен выглядеть отправленным.
+  let identity: { sizeBytes: number; fingerprint: string } | null = null;
+  let sentFields: RecordingFields | null = null;
 
   const start: VideoUploadTransport<LessonDto>['start'] = async (input, request) => {
     const fields = readFields();
-    started = { ...input, fields };
+    identity = { sizeBytes: input.sizeBytes, fingerprint: input.fingerprint };
     let session: VideoUploadDto;
     try {
       session = await apiRoute('POST /recording-uploads', {
@@ -63,6 +62,7 @@ export function lessonVideoTransport(
         ? new ApiError(START_FAILED_MESSAGE, NOT_FOUND_STATUS, 'not_found')
         : err;
     }
+    sentFields = fields;
     onStarted?.(session.id);
     return session;
   };
@@ -78,9 +78,8 @@ export function lessonVideoTransport(
     complete: async (uploadId, input, request) => {
       // Сервер берёт название и ссылку из последнего старта той же загрузки: если поля
       // поменяли, повторный старт (он докачка, байты не идут) сообщает новые.
-      if (started && !sameFields(started.fields, readFields())) {
-        const { sizeBytes, fingerprint } = started;
-        await start({ sizeBytes, fingerprint }, request);
+      if (identity && sentFields && !sameFields(sentFields, readFields())) {
+        await start(identity, request);
       }
       try {
         return await apiRoute('POST /recording-uploads/:videoId/complete', {

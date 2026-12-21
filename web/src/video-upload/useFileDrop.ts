@@ -9,7 +9,7 @@ export const DROP_NOT_VIDEO_MESSAGE =
   'Это не видео. Бросьте файл записи в MP4, MOV или WebM.';
 
 /** Тянут именно файл, а не выделенный текст или картинку со страницы. */
-export function isFileDrag(event: Pick<DragEvent, 'dataTransfer'>): boolean {
+export function isFileDrag(event: { dataTransfer: DataTransfer | null }): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes('Files');
 }
 

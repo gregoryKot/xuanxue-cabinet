@@ -38,7 +38,7 @@ describe('isFileDrag и rejectDroppedFiles', () => {
   it('файл — да; текст со страницы и событие без dataTransfer — нет', () => {
     expect(isFileDrag({ dataTransfer: { types: ['Files'] } } as never)).toBe(true);
     expect(isFileDrag({ dataTransfer: { types: ['text/plain'] } } as never)).toBe(false);
-    expect(isFileDrag({ dataTransfer: null } as never)).toBe(false);
+    expect(isFileDrag({ dataTransfer: null })).toBe(false);
   });
 
   it('один видеофайл и файл без типа годятся; два файла, ноль и не-видео — отказ', () => {
