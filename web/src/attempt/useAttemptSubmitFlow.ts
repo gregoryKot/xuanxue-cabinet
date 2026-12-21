@@ -11,11 +11,12 @@
 //
 // Аудит 2026-10-01 (H): «Отправить» размонтировало блок загрузки видео, тот
 // обрывал свои запросы, и ученик думал, что видео ушло. Пока часть файла в
-// полёте (activeUploads.ts), отправка отказывает словами, не молча.
+// полёте (videoUploadStore.ts), отправка отказывает словами, не молча.
 import { useCallback, useState } from 'react';
 import { ApiError } from '../api/http';
 import type { FormError } from '../components/FormServerError';
-import { hasActiveUploads } from './activeUploads';
+import { hasActiveVideoUploads } from '../video-upload/videoUploadStore';
+import { attemptUploadKeyPrefix } from './attemptUploadKey';
 
 export const FLUSH_ERROR_MESSAGE =
   'Не удалось сохранить последний ответ. Проверьте интернет и попробуйте ещё раз.';
@@ -31,6 +32,7 @@ export interface UseAttemptSubmitFlowResult {
 }
 
 export function useAttemptSubmitFlow(
+  attemptId: string,
   flush: () => Promise<void>,
   onSubmit: () => Promise<void>,
 ): UseAttemptSubmitFlowResult {
@@ -38,7 +40,7 @@ export function useAttemptSubmitFlow(
   const [flushing, setFlushing] = useState(false);
 
   const handleSubmit = useCallback(async () => {
-    if (hasActiveUploads()) {
+    if (hasActiveVideoUploads(attemptUploadKeyPrefix(attemptId))) {
       setFlushError({ message: UPLOAD_IN_PROGRESS_MESSAGE });
       return;
     }
@@ -57,7 +59,7 @@ export function useAttemptSubmitFlow(
     }
     setFlushError(null);
     await onSubmit();
-  }, [flush, onSubmit]);
+  }, [attemptId, flush, onSubmit]);
 
   return { handleSubmit, flushing, flushError };
 }

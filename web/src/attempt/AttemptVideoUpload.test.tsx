@@ -16,7 +16,7 @@ import {
   IDLE_VIDEO_UPLOAD_STATE,
   type VideoUploadState,
 } from '../video-upload/videoUploadState';
-import { hasActiveUploads, resetActiveUploads } from './activeUploads';
+import { attemptUploadKey } from './attemptUploadKey';
 import { answerVideoTransport } from './answerVideoTransport';
 import { AttemptVideoUpload } from './AttemptVideoUpload';
 import type { AttemptVideoControls } from './useAttemptMedia';
@@ -67,16 +67,16 @@ const VIDEO: AttemptVideoControls = {
 };
 
 describe('AttemptVideoUpload — idle', () => {
-  // Аудит 2026-10-01 (H): пока часть файла летит, «Отправить» в подвале формы
-  // обязано знать об этом (activeUploads.ts) — иначе рвало загрузку молча.
-  it('пока идёт загрузка — отметка «идёт загрузка» стоит, после размонтирования снята', () => {
-    resetActiveUploads();
-    currentState = stateIn('uploading', { sentParts: 0, partCount: 3, totalBytes: 24 });
-    const { unmount } = render(<AttemptVideoUpload itemId="q1" video={VIDEO} />);
-    expect(hasActiveUploads()).toBe(true);
+  // Аудит 2026-10-01 (H): подвал формы узнаёт о загрузке по ключу в сторе —
+  // он у каждого видео-ответа свой (попытка + вопрос).
+  it('ключ загрузки — по попытке и вопросу, у разных вопросов разный', () => {
+    currentState = IDLE_VIDEO_UPLOAD_STATE;
+    render(<AttemptVideoUpload itemId="q1" video={VIDEO} />);
+    const first = lastOptions?.uploadKey;
+    render(<AttemptVideoUpload itemId="q2" video={VIDEO} />);
 
-    unmount();
-    expect(hasActiveUploads()).toBe(false);
+    expect(first).toBe(attemptUploadKey('a1', 'q1'));
+    expect(lastOptions?.uploadKey).toBe(attemptUploadKey('a1', 'q2'));
   });
 
   it('кнопка выбора файла — единственное главное действие, объяснение до неё', () => {

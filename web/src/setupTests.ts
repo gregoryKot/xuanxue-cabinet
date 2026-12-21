@@ -3,6 +3,7 @@ import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach } from 'vitest';
 import { ACCESS_MESSAGE } from '@xuanxue/shared';
 import { ASYNC_UTIL_TIMEOUT_MS } from './test-support/testTimeouts';
+import { cancelAllVideoUploads } from './video-upload/videoUploadStore';
 
 // web резолвит @xuanxue/shared из shared/dist (CommonJS-сборка, ADR-0016),
 // поэтому забытый `npm run build --workspace=shared` не ломает импорт, а
@@ -33,6 +34,9 @@ configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
 // несколько элементов вместо одного. Одно место для всех тестов web.
 afterEach(() => {
   cleanup();
+  // Загрузка видео живёт в сторе вне дерева (ADR-0205) и переживает размонтирование —
+  // без сброса незаконченная загрузка одного теста шла бы в следующий.
+  cancelAllVideoUploads();
 });
 
 // Черновик формы (ADR-0052) пишется в настоящий localStorage, а чистить его

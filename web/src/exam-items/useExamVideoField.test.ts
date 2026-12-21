@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { EXAM_VIDEO_LIMITS, EXAM_VIDEO_TOO_LARGE_MESSAGE } from '@xuanxue/shared';
 import { ApiError } from '../api/apiError';
 import { makeFakeTransport } from '../test-support/fakeVideoTransport';
+import { useVideoUploadGuards } from '../video-upload/useVideoUploadGuards';
 import { useExamVideoField } from './useExamVideoField';
 
 // vi.mock поднимается выше импортов, поэтому транспорт передаётся через
@@ -138,7 +139,11 @@ describe('useExamVideoField — загрузка файла', () => {
 
   it('пока файл грузится, закрытие вкладки переспрашивается (как у видео-ответа)', () => {
     useFakeTransport({ start: () => new Promise(() => {}) });
-    const { result } = renderHook(() => useExamVideoField(vi.fn()));
+    const { result } = renderHook(() => {
+      // Предупреждение включает страж из App.tsx по стору, а не сам хук поля.
+      useVideoUploadGuards();
+      return useExamVideoField(vi.fn());
+    });
     act(() => result.current.uploadFile(FILE));
 
     const event = new Event('beforeunload', { cancelable: true });

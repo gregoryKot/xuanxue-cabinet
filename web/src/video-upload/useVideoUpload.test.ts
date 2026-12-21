@@ -25,6 +25,7 @@ import {
 } from '../test-support/fakeVideoTransport';
 import type { CompressedVideo, compressVideo } from './compressVideo';
 import { useVideoUpload, type UseVideoUploadOptions } from './useVideoUpload';
+import { useVideoUploadGuards } from './useVideoUploadGuards';
 import type { VideoUploadSession } from './videoUploadTypes';
 
 removeFakeWakeLockAfterEach();
@@ -45,16 +46,19 @@ function renderUpload(
 ) {
   const onDone = vi.fn();
   const createTransport = () => transport;
-  const rendered = renderHook(() =>
-    useVideoUpload({
+  const rendered = renderHook(() => {
+    // Охрана страницы (экран не гаснет, закрытие вкладки, возврат сети) живёт в App.tsx
+    // и работает по стору, не по экрану: здесь монтируется рядом с хуком.
+    useVideoUploadGuards();
+    return useVideoUpload({
       createTransport,
       onDone,
       maxBytes: ANSWER_VIDEO_LIMITS.maxBytes,
       tooLargeMessage: ANSWER_VIDEO_TOO_LARGE_MESSAGE,
       sleep: neverSleep,
       ...options,
-    }),
-  );
+    });
+  });
   return { ...rendered, onDone };
 }
 

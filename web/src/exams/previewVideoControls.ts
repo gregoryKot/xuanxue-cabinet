@@ -16,7 +16,7 @@ import type { AuthConfigDto } from '@xuanxue/shared';
 import type { AttemptVideoControls } from '../attempt/useAttemptMedia';
 
 // Номера попытки в предпросмотре нет: значение уходит только в ключ отметки
-// загрузки (useUploadActiveMark) и не попадает ни в один запрос.
+// загрузки (videoUploadStore) и не попадает ни в один запрос.
 const PREVIEW_ATTEMPT_ID = 'preview';
 
 const IDLE_LINK_STATE = { pending: false, error: null };

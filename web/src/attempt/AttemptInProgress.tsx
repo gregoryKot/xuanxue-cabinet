@@ -72,7 +72,7 @@ export function AttemptInProgress({
   // тем же правилом, что и сервер (useReasonGuard.ts).
   const reasonGuard = useReasonGuard(attempt.blocks, autosave.getAnswer);
 
-  const submitFlow = useAttemptSubmitFlow(autosave.flush, onSubmit);
+  const submitFlow = useAttemptSubmitFlow(attempt.id, autosave.flush, onSubmit);
 
   return (
     <section style={attemptPageStyle}>

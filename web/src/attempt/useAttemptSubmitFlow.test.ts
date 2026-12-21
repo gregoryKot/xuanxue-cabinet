@@ -1,20 +1,20 @@
 import { act, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../api/http';
-import { markUploadActive, resetActiveUploads } from './activeUploads';
+import { startPendingVideoUpload } from '../test-support/startPendingVideoUpload';
+import { cancelVideoUpload } from '../video-upload/videoUploadStore';
+import { attemptUploadKey } from './attemptUploadKey';
 import {
   FLUSH_ERROR_MESSAGE,
   UPLOAD_IN_PROGRESS_MESSAGE,
   useAttemptSubmitFlow,
 } from './useAttemptSubmitFlow';
 
-afterEach(() => resetActiveUploads());
-
 describe('useAttemptSubmitFlow', () => {
   it('flush прошёл — зовётся onSubmit, ошибки нет', async () => {
     const flush = vi.fn().mockResolvedValue(undefined);
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useAttemptSubmitFlow(flush, onSubmit));
+    const { result } = renderHook(() => useAttemptSubmitFlow('a1', flush, onSubmit));
 
     await act(() => result.current.handleSubmit());
 
@@ -27,7 +27,7 @@ describe('useAttemptSubmitFlow', () => {
   it('flush упал — ошибка словами, onSubmit не зовётся', async () => {
     const flush = vi.fn().mockRejectedValue(new Error('сеть'));
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useAttemptSubmitFlow(flush, onSubmit));
+    const { result } = renderHook(() => useAttemptSubmitFlow('a1', flush, onSubmit));
 
     await act(() => result.current.handleSubmit());
 
@@ -40,7 +40,7 @@ describe('useAttemptSubmitFlow', () => {
     const flush = vi
       .fn()
       .mockRejectedValue(new ApiError('Слишком много запросов', 429, 'rate_limited'));
-    const { result } = renderHook(() => useAttemptSubmitFlow(flush, vi.fn()));
+    const { result } = renderHook(() => useAttemptSubmitFlow('a1', flush, vi.fn()));
 
     await act(() => result.current.handleSubmit());
 
@@ -50,10 +50,10 @@ describe('useAttemptSubmitFlow', () => {
   // Аудит 2026-10-01 (H): «Отправить» размонтировало блок загрузки видео и
   // рвало её молча.
   it('видео ещё грузится — отказ словами до flush и submit', async () => {
-    markUploadActive('a1:q3', true);
+    startPendingVideoUpload(attemptUploadKey('a1', 'q3'));
     const flush = vi.fn().mockResolvedValue(undefined);
     const onSubmit = vi.fn().mockResolvedValue(undefined);
-    const { result } = renderHook(() => useAttemptSubmitFlow(flush, onSubmit));
+    const { result } = renderHook(() => useAttemptSubmitFlow('a1', flush, onSubmit));
 
     await act(() => result.current.handleSubmit());
 
@@ -61,8 +61,21 @@ describe('useAttemptSubmitFlow', () => {
     expect(onSubmit).not.toHaveBeenCalled();
     expect(result.current.flushError).toEqual({ message: UPLOAD_IN_PROGRESS_MESSAGE });
 
-    markUploadActive('a1:q3', false);
+    cancelVideoUpload(attemptUploadKey('a1', 'q3'));
     await act(() => result.current.handleSubmit());
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(result.current.flushError).toBeNull();
+  });
+
+  it('загрузка видео другой попытки отправку этой не держит', async () => {
+    startPendingVideoUpload(attemptUploadKey('a2', 'q1'));
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    const { result } = renderHook(() =>
+      useAttemptSubmitFlow('a1', vi.fn().mockResolvedValue(undefined), onSubmit),
+    );
+
+    await act(() => result.current.handleSubmit());
+
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(result.current.flushError).toBeNull();
   });

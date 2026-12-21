@@ -13,7 +13,8 @@ import {
 import type * as HttpModule from '../api/http';
 import { apiFetch, ApiError } from '../api/http';
 import { stubViewerTimeZone } from '../test-support/viewerTimeZone';
-import { markUploadActive, resetActiveUploads } from './activeUploads';
+import { startPendingVideoUpload } from '../test-support/startPendingVideoUpload';
+import { attemptUploadKey } from './attemptUploadKey';
 import { AttemptInProgress } from './AttemptInProgress';
 import type { AttemptVideoControls } from './useAttemptMedia';
 
@@ -145,24 +146,20 @@ function renderAttempt(
 // обрывал свои запросы, а ученик думал, что видео ушло.
 describe('AttemptInProgress — видео ещё грузится', () => {
   it('«Отправить» отказывает словами и не шлёт отправку, пока часть файла в полёте', async () => {
-    markUploadActive('a1:q3', true);
-    try {
-      const user = userEvent.setup();
-      const { onSubmit } = renderAnswered();
+    startPendingVideoUpload(attemptUploadKey('a1', 'q3'));
+    const user = userEvent.setup();
+    const { onSubmit } = renderAnswered();
 
-      await user.click(screen.getByRole('button', { name: 'Отправить' }));
-      const dialog = screen.getByRole('dialog', { name: 'Отправить экзамен?' });
-      await user.click(within(dialog).getByRole('button', { name: 'Отправить' }));
+    await user.click(screen.getByRole('button', { name: 'Отправить' }));
+    const dialog = screen.getByRole('dialog', { name: 'Отправить экзамен?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Отправить' }));
 
-      expect(onSubmit).not.toHaveBeenCalled();
-      expect(
-        screen.getByText(
-          'Видео ещё загружается. Дождитесь конца загрузки и отправьте снова.',
-        ),
-      ).toBeInTheDocument();
-    } finally {
-      resetActiveUploads();
-    }
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByText(
+        'Видео ещё загружается. Дождитесь конца загрузки и отправьте снова.',
+      ),
+    ).toBeInTheDocument();
   });
 });
 
