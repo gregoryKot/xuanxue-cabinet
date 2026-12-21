@@ -183,6 +183,14 @@ describe('uploadBlob — зеркало ошибок apiFetch', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it('200 с не-JSON телом — отказ разбора, как у fetch (SyntaxError, не ApiError)', async () => {
+    vi.stubGlobal('XMLHttpRequest', FakeXhr);
+
+    const error = await viaXhr({ kind: 'response', status: 200, text: '<html>' });
+
+    expect(error).toBeInstanceOf(SyntaxError);
+  });
+
   it('успех: тело ответа как JSON, 204 — undefined', async () => {
     vi.stubGlobal('XMLHttpRequest', FakeXhr);
 

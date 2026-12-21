@@ -52,6 +52,18 @@ describe('createProgressTracker — перерисовки', () => {
     expect(holder.state).toBe(first);
   });
 
+  it('процент тот же, но появилась оценка — состояние новое', () => {
+    const { holder, send } = setup();
+    send(0, 0, 0);
+    send(0, 0.1, 3 * SECOND);
+    const before = holder.state;
+    expect(before.etaSeconds).toBeNull();
+    send(0, 0.2, 6 * SECOND);
+
+    expect(holder.state).not.toBe(before);
+    expect(holder.state.etaSeconds).not.toBeNull();
+  });
+
   it('целый процент сменился — новое состояние', () => {
     const { holder, send } = setup();
     send(0, 0);
@@ -73,6 +85,27 @@ describe('createProgressTracker — тишина', () => {
 
     expect(holder.state.etaSeconds).toBeNull();
     expect(holder.state.inFlightBytes).toBe(80);
+  });
+
+  it('оценки не было (первые секунды) — тишина ничего не меняет', () => {
+    const { holder, send } = setup();
+    send(0, 10, 0);
+    const before = holder.state;
+
+    vi.advanceTimersByTime(PROGRESS_STALL_MS);
+
+    expect(holder.state).toBe(before);
+  });
+
+  it('фаза уже не uploading (пауза) — тишина состояние не трогает', () => {
+    const { holder, send } = setup();
+    for (let second = 0; second <= 8; second += 1) send(0, second * 10, second * SECOND);
+    holder.state = { ...holder.state, phase: 'waiting' };
+    const before = holder.state;
+
+    vi.advanceTimersByTime(PROGRESS_STALL_MS);
+
+    expect(holder.state).toBe(before);
   });
 
   it('пока события идут, таймер перезапускается и оценка живёт', () => {

@@ -2,11 +2,12 @@
 // транспорта доходят до состояния экрана, оценка времени считается по явным
 // часам, повтор части не роняет процент ниже принятого. Сеть — фейковый
 // транспорт, часы — подставленные `nowMs`.
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeSessionUpTo, makeFakeTransport } from '../test-support/fakeVideoTransport';
 import { beginVideoUpload } from './beginVideoUpload';
 import { uploadPercent } from './uploadProgressText';
 import { IDLE_VIDEO_UPLOAD_STATE, type VideoUploadState } from './videoUploadState';
+import { runVideoUpload } from './videoUploadRunner';
 import type { VideoUploadTransport } from './videoUploadTypes';
 
 const FILE = new File([new Uint8Array(20)], 'form.mp4', { type: 'video/mp4' });
@@ -107,5 +108,32 @@ describe('прогресс по байтам', () => {
     const percents = afterRetryStart.map((state) => uploadPercent(state));
     expect(Math.min(...percents)).toBeGreaterThanOrEqual(40);
     expect(transport.uploadPart).toHaveBeenCalledTimes(4);
+  });
+});
+
+describe('прогон после отмены', () => {
+  it('событие прогресса отменённой загрузки на экран не попадает', async () => {
+    let cancelled = false;
+    const onProgress = vi.fn();
+    const transport = makeFakeTransport({
+      uploadPart: (_id, part, _body, request) => {
+        cancelled = true;
+        request.onUploadProgress?.(3);
+        return Promise.resolve(fakeSessionUpTo(part));
+      },
+    });
+
+    await runVideoUpload({
+      file: FILE,
+      transport,
+      signal: new AbortController().signal,
+      isCancelled: () => cancelled,
+      onProgress,
+      waitForResume: () => Promise.resolve(),
+      onFailed: vi.fn(),
+      onDone: vi.fn(),
+    });
+
+    expect(onProgress).toHaveBeenCalledTimes(1); // только ответ старта
   });
 });

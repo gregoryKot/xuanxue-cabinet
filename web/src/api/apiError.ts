@@ -79,7 +79,7 @@ export function setUnauthorizedListener(listener: UnauthorizedListener | null): 
 function errorFromEnvelope(
   envelope: ErrorEnvelope,
   responseStatus: number,
-  retryAfterHeader: string | null = null,
+  retryAfterHeader: string | null,
 ): ApiError {
   const status = envelope.statusCode ?? responseStatus;
   if (status === UNAUTHORIZED_STATUS) unauthorizedListener?.();

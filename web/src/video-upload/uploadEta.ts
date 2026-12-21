@@ -33,12 +33,11 @@ export class UploadEtaEstimator {
       this.samples = [];
     }
     this.samples.push({ atMs: nowMs, bytes });
-    while (
-      this.samples.length > 2 &&
-      nowMs - (this.samples[1]?.atMs ?? nowMs) >= WINDOW_MS
-    ) {
-      this.samples.shift();
-    }
+    // Оставляем одну отметку до начала окна: от неё считается скорость.
+    const firstInWindow = this.samples.findIndex(
+      (sample) => nowMs - sample.atMs < WINDOW_MS,
+    );
+    this.samples = this.samples.slice(Math.max(0, firstInWindow - 1));
   }
 
   /** Секунд до конца при нынешней скорости; `null` — оценки пока нет (мало

@@ -71,6 +71,25 @@ describe('UploadEtaEstimator', () => {
   });
 });
 
+describe('UploadEtaEstimator — окно и пределы', () => {
+  it('отметки старше окна отбрасываются: скорость считается по последним 20 секундам', () => {
+    const eta = new UploadEtaEstimator();
+    for (let second = 0; second <= 40; second += 1) {
+      eta.add(second * SECOND, (second < 20 ? second : 20 + (second - 20) * 5) * MB);
+    }
+
+    expect(eta.secondsLeft(100 * MB)).toBeCloseTo(20, 0);
+  });
+
+  it('скорость, от которой остаток даёт бесконечность, — null', () => {
+    const eta = new UploadEtaEstimator();
+    eta.add(0, 0);
+    eta.add(6 * SECOND, 1e-320);
+
+    expect(eta.secondsLeft(1e10)).toBeNull();
+  });
+});
+
 describe('formatEtaPhrase', () => {
   it.each([
     [0, false, 'меньше минуты'],

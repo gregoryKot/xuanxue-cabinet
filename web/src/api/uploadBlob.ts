@@ -60,8 +60,8 @@ export function uploadBlob<T>(path: string, init: UploadBlobInit): Promise<T> {
         if (xhr.status >= OK_STATUS_MIN && xhr.status <= OK_STATUS_MAX) {
           try {
             return resolve(JSON.parse(xhr.responseText) as T);
-          } catch (error) {
-            return reject(error instanceof Error ? error : new Error(String(error)));
+          } catch {
+            return reject(new SyntaxError('Ответ сервера не JSON.'));
           }
         }
         const retryAfter = xhr.getResponseHeader('Retry-After');
