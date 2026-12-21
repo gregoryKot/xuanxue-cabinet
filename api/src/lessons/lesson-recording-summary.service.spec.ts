@@ -60,7 +60,23 @@ describe('LessonRecordingSummaryService', () => {
       lessonsPast: 0,
       lessonsWithRecording: 0,
       playback: { plays: 0, playFailures: 0, firstFrameMsTotal: 0, firstFrameSamples: 0 },
+      uploads: { uploaded: 0, pending: 0 },
     });
+  });
+
+  it('загрузки файлом: готовые за окно и незаконченные видны в сводке (ADR-0209)', async () => {
+    await createVideoAt(videoModel, NOW.minus({ days: 3 }).toJSDate(), {});
+    await createVideoAt(videoModel, NOW.minus({ days: 50 }).toJSDate(), {});
+    await videoModel.create({
+      key: 'lesson-videos/pending',
+      sizeBytes: 1,
+      fingerprint: 'f',
+      status: 'uploading',
+    });
+
+    const result = await service.get(NOW);
+
+    expect(result.uploads).toEqual({ uploaded: 1, pending: 1 });
   });
 
   it('запуски считаются по записям, загруженным за окно (ADR-0206)', async () => {

@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatRecordingSummary } from './lesson-recording-summary';
 
+const uploads = { uploaded: 0, pending: 0 };
 const playback = {
   plays: 0,
   playFailures: 0,
@@ -18,6 +19,7 @@ describe('formatRecordingSummary', () => {
         lessonsPast: 0,
         lessonsWithRecording: 0,
         playback,
+        uploads,
       }),
     ).toBe('Пока нечего показать: за 30 дней ни одного прошедшего занятия.');
   });
@@ -29,6 +31,7 @@ describe('formatRecordingSummary', () => {
         lessonsPast: 1,
         lessonsWithRecording: 1,
         playback,
+        uploads,
       }),
     ).toBe('За 30 дней прошло 1 занятие, у всех есть запись.');
   });
@@ -40,6 +43,7 @@ describe('formatRecordingSummary', () => {
         lessonsPast: 5,
         lessonsWithRecording: 5,
         playback,
+        uploads,
       }),
     ).toBe('За 30 дней прошло 5 занятий, у всех есть запись.');
   });
@@ -51,6 +55,7 @@ describe('formatRecordingSummary', () => {
         lessonsPast: 4,
         lessonsWithRecording: 0,
         playback,
+        uploads,
       }),
     ).toBe('За 30 дней прошло 4 занятия, ни у одного нет записи.');
   });
@@ -62,6 +67,7 @@ describe('formatRecordingSummary', () => {
         lessonsPast: 12,
         lessonsWithRecording: 5,
         playback,
+        uploads,
       }),
     ).toBe('За 30 дней прошло 12 занятий, у 5 есть запись.');
   });
@@ -73,6 +79,7 @@ describe('formatRecordingSummary', () => {
         lessonsPast: 0,
         lessonsWithRecording: 0,
         playback,
+        uploads,
       }),
     ).toBe('Пока нечего показать: за 1 день ни одного прошедшего занятия.');
   });

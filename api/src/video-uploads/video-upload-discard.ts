@@ -35,13 +35,24 @@ export async function abortQuietly(
   }
 }
 
+/** Отдать хранилище: прервать multipart и убрать объект журналом сирот. Документ не
+ * трогает — им распоряжается вызывающий (отмена забирает его атомарно раньше). */
+export async function releaseUploadStorage(
+  { multipart, orphans }: Pick<DiscardDeps<VideoUploadRecord>, 'multipart' | 'orphans'>,
+  upload: Pick<RawLeanVideoUpload, 'key' | 'uploadId'>,
+  now: DateTime,
+  what: string,
+): Promise<void> {
+  await abortQuietly(multipart, upload, now, what);
+  await orphans.removeNow(upload.key, now);
+}
+
 export async function discardUpload<T extends VideoUploadRecord>(
   { model, multipart, orphans }: DiscardDeps<T>,
   upload: Pick<RawLeanVideoUpload, '_id' | 'key' | 'uploadId'>,
   now: DateTime,
   what: string,
 ): Promise<void> {
-  await abortQuietly(multipart, upload, now, what);
-  await orphans.removeNow(upload.key, now);
+  await releaseUploadStorage({ multipart, orphans }, upload, now, what);
   await model.deleteOne({ _id: upload._id });
 }

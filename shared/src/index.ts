@@ -360,7 +360,11 @@ export {
   EXAM_VIDEO_UPLOADING_MESSAGE,
 } from './exam-videos';
 export type { LessonVideoDto, StartLessonVideoInput } from './lesson-videos';
-export type { StartRecordingUploadInput } from './recording-uploads';
+export type {
+  ListRecordingUploadsQuery,
+  PendingRecordingUploadDto,
+  StartRecordingUploadInput,
+} from './recording-uploads';
 export {
   LESSON_VIDEO_LIMITS,
   LESSON_VIDEO_TOO_LARGE_MESSAGE,
@@ -528,7 +532,10 @@ export {
 } from './settings';
 export type { SummaryDto } from './summary';
 export { SUMMARY_PERIOD_DAYS } from './summary';
-export type { LessonRecordingSummaryDto } from './lesson-recording-summary';
+export type {
+  LessonRecordingSummaryDto,
+  RecordingUploadsSummaryDto,
+} from './lesson-recording-summary';
 export type {
   VideoPlaybackEvent,
   VideoPlaybackKind,

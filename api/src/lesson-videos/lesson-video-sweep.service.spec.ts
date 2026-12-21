@@ -135,6 +135,28 @@ describe('LessonVideoSweepService', () => {
     await expect(videoModel.countDocuments({})).resolves.toBe(1);
   });
 
+  it('начато давно, но готово только что — не сирота: привязка ещё успеет (ADR-0209)', async () => {
+    const id = await makeVideo(OLD);
+    await videoModel.collection.updateOne(
+      { _id: new Types.ObjectId(id) },
+      { $set: { completedAt: NOW.minus({ minutes: 2 }).toJSDate() } },
+    );
+
+    await expect(service.removeOrphans(NOW)).resolves.toEqual({ removed: 0 });
+    await expect(videoModel.countDocuments({})).resolves.toBe(1);
+    expect(removedKeys).toHaveLength(0);
+  });
+
+  it('готово давно (completedAt старше суток) — сирота уходит', async () => {
+    const id = await makeVideo(OLD);
+    await videoModel.collection.updateOne(
+      { _id: new Types.ObjectId(id) },
+      { $set: { completedAt: NOW.minus({ hours: 25 }).toJSDate() } },
+    );
+
+    await expect(service.removeOrphans(NOW)).resolves.toEqual({ removed: 1 });
+  });
+
   it('старое видео, на которое ссылается запись занятия, остаётся', async () => {
     const id = await makeVideo(OLD);
     await attachToLesson(id);
