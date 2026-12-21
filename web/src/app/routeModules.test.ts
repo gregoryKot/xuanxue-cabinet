@@ -233,6 +233,7 @@ describe('ROUTE_MODULES', () => {
       '/login/telegram',
       '/logout',
       '/privacy',
+      '/r/:token',
       '/welcome',
       '/wiki',
     ]);

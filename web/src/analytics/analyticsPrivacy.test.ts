@@ -34,6 +34,30 @@ describe('sanitizeUrl', () => {
   });
 });
 
+// Токен записи без входа (ADR-0204) лежит в пути: в PostHog он не должен уйти
+// ни адресом, ни путём, ни реферером.
+const TOKEN = 'Ab_-'.repeat(8);
+
+describe('токен записи без входа не уходит в PostHog', () => {
+  it('адрес и пути события заменяются шаблоном /r/:token', () => {
+    const result = sanitizeEvent({
+      uuid: '1',
+      event: '$pageview',
+      properties: {
+        $current_url: `${ORIGIN}/r/${TOKEN}`,
+        $referrer: `${ORIGIN}/r/${TOKEN}`,
+        $pathname: `/r/${TOKEN}`,
+        $prev_pageview_pathname: `/r/${TOKEN}`,
+      },
+    });
+    expect(result?.properties.$current_url).toBe(`${ORIGIN}/r/:token`);
+    expect(result?.properties.$referrer).toBe(`${ORIGIN}/r/:token`);
+    expect(result?.properties.$pathname).toBe('/r/:token');
+    expect(result?.properties.$prev_pageview_pathname).toBe('/r/:token');
+    expect(JSON.stringify(result)).not.toContain(TOKEN);
+  });
+});
+
 describe('sanitizeEvent (before_send)', () => {
   it('null проходит как есть', () => {
     expect(sanitizeEvent(null)).toBeNull();
@@ -89,6 +113,10 @@ describe('isRecordingAllowed', () => {
     expect(isRecordingAllowed('/join/abc123')).toBe(false);
     expect(isRecordingAllowed('/login/email')).toBe(false);
     expect(isRecordingAllowed('/email/confirm')).toBe(false);
+  });
+
+  it('запись по ссылке без входа (токен в пути) — запись запрещена', () => {
+    expect(isRecordingAllowed(`/r/${TOKEN}`)).toBe(false);
   });
 
   it('обычный экран кабинета — запись разрешена', () => {

@@ -67,6 +67,29 @@ describe('reportClientError', () => {
     });
   });
 
+  it('токен записи без входа в адресе страницы не уходит в отчёте (ADR-0204)', async () => {
+    apiFetchMock.mockResolvedValue(undefined);
+    const token = 'Ab_-'.repeat(8);
+    const location = window.location;
+    Object.defineProperty(window, 'location', {
+      value: { ...location, pathname: `/r/${token}` },
+      configurable: true,
+      writable: true,
+    });
+
+    try {
+      await reportClientError('render', new Error('упал экран'));
+    } finally {
+      Object.defineProperty(window, 'location', {
+        value: location,
+        configurable: true,
+        writable: true,
+      });
+    }
+
+    expect(lastRequestBody().path).toBe('/r/:token');
+  });
+
   it('для не-Error значения шлёт его строковое представление', async () => {
     apiFetchMock.mockResolvedValue(undefined);
 

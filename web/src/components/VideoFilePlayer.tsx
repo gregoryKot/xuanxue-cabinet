@@ -34,11 +34,22 @@ interface VideoFilePlayerProps {
   /** Доступное имя видео — формулировка вопроса или подпись варианта. */
   title?: string;
   size: VideoFileSize;
+  /** Один раз за жизнь плеера, на первое `playing`: страница записи без входа
+   * считает так запуски просмотра для учителя (ADR-0204). Перемотка и пауза
+   * счёт не увеличивают. */
+  onFirstPlay?: () => void;
 }
 
-export function VideoFilePlayer({ src, title, size }: VideoFilePlayerProps) {
+export function VideoFilePlayer({ src, title, size, onFirstPlay }: VideoFilePlayerProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const hasPlayedRef = useRef(false);
   const { failure, retry } = useVideoRecovery(videoRef, src);
+
+  function handlePlaying(): void {
+    if (hasPlayedRef.current) return;
+    hasPlayedRef.current = true;
+    onFirstPlay?.();
+  }
 
   return (
     <div style={{ ...wrapStyle, height: size === 'tile' ? '100%' : undefined }}>
@@ -57,6 +68,7 @@ export function VideoFilePlayer({ src, title, size }: VideoFilePlayerProps) {
         poster={`${src}/poster`}
         src={src}
         aria-label={title}
+        onPlaying={handlePlaying}
         style={{
           ...baseStyle,
           maxHeight: VIDEO_MAX_HEIGHT[size],

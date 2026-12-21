@@ -12,13 +12,15 @@ import { matchRoute } from '../app/routeMatch';
  * составили ссылку (SECURITY, минимум персональных данных). */
 export const UNKNOWN_ROUTE_PATH = '/:unknown';
 
-// Маршруты с секретом прямо в адресе (код приглашения, токен письма) — на
+// Маршруты с секретом прямо в адресе (код приглашения, токен письма, токен
+// записи без входа, ADR-0204) — на
 // них запись экрана не идёт вовсе, до всякой маскировки текста (ADR-0143):
 // содержимое поля видно и замаскированному вводу, а адрес виден всегда.
 const NO_RECORDING_ROUTES: ReadonlySet<RouteModule> = new Set([
   ROUTE_MODULES.join,
   ROUTE_MODULES.emailLogin,
   ROUTE_MODULES.emailConfirm,
+  ROUTE_MODULES.publicRecording,
 ]);
 
 function routeTemplateFor(pathname: string): string {

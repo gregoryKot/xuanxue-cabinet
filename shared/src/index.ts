@@ -479,6 +479,7 @@ export {
   PUBLIC_RECORDING_PATH_PREFIX,
   PUBLIC_RECORDING_TOKEN_BYTES,
   PUBLIC_RECORDING_TOKEN_PATTERN,
+  publicRecordingVideoSrc,
 } from './public-recordings';
 export type {
   ChannelConfig,
