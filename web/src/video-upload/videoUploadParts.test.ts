@@ -5,7 +5,6 @@ import {
   nextMissingVideoPart,
   sliceVideoPart,
   videoUploadPartCount,
-  videoUploadProgress,
 } from './videoUploadParts';
 
 function makeFile(bytes: number): File {
@@ -82,17 +81,5 @@ describe('nextMissingVideoPart', () => {
 
   it('null, когда всё уже принято', () => {
     expect(nextMissingVideoPart(3, [1, 2, 3])).toBeNull();
-  });
-});
-
-describe('videoUploadProgress', () => {
-  it('доля от 0 до 1', () => {
-    expect(videoUploadProgress(0, 4)).toBe(0);
-    expect(videoUploadProgress(2, 4)).toBe(0.5);
-    expect(videoUploadProgress(4, 4)).toBe(1);
-  });
-
-  it('0 при partCount <= 0, не деление на ноль', () => {
-    expect(videoUploadProgress(0, 0)).toBe(0);
   });
 });

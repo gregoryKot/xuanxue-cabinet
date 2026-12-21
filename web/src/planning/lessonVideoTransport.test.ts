@@ -56,6 +56,19 @@ describe('lessonVideoTransport — маршруты', () => {
     );
   });
 
+  it('uploadPart: колбэк прогресса доходит до apiFetch тем же значением', async () => {
+    mockedApiFetch.mockResolvedValue({ ...SESSION, receivedParts: [2] });
+    const body = new Blob([new Uint8Array(8)]);
+    const onUploadProgress = vi.fn();
+
+    await transport.uploadPart('u1', 2, body, { signal, onUploadProgress });
+
+    expect(mockedApiFetch).toHaveBeenCalledWith(
+      apiRoutePath('PUT /lesson-videos/:id/parts/:n', { params: { id: 'u1', n: '2' } }),
+      expect.objectContaining({ method: 'PUT', body, onUploadProgress }),
+    );
+  });
+
   it('complete: POST /lesson-videos/:id/complete с кадром-превью, ответ — видео', async () => {
     mockedApiFetch.mockResolvedValue(VIDEO);
 

@@ -272,6 +272,10 @@ export default tseslint.config(
       'no-restricted-globals': [
         'error',
         { name: 'fetch', message: 'Сеть только через web/src/api/http.ts.' },
+        {
+          name: 'XMLHttpRequest',
+          message: 'Отправка с прогрессом только через web/src/api/uploadBlob.ts.',
+        },
       ],
       'no-restricted-syntax': ['error', NO_ENUM, NO_DATE_CTOR],
       'no-restricted-properties': ['error', ...NO_HISTORY_MUTATION],

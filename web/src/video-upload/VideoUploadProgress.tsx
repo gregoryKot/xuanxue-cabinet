@@ -1,6 +1,6 @@
 // Что человек видит, пока видео сжимается, грузится и после (ADR-0137,
 // ADR-0165): полоса прогресса (при сжатии — «Сжимаем видео — 40%» и «Отправить
-// без сжатия» с пояснением, при загрузке по частям — «N из M»), просьба не
+// без сжатия» с пояснением, при загрузке — «42 % · осталось около 6 минут»), просьба не
 // закрывать страницу, «Отменить», на паузе — «Продолжить сейчас»;
 // после «Отменить» — подсказка выбрать тот же файл; после отказа — текст
 // сервера. Выбор файла и объяснение «откуда это и зачем» остаются за экраном
@@ -10,9 +10,9 @@ import type { CSSProperties } from 'react';
 import { FormServerError } from '../components/FormServerError';
 import { RichText } from '../components/RichText';
 import { TextLinkButton } from '../components/TextLinkButton';
-import { formatFileSize } from '../lib/formatFileSize';
+import { UploadProgressBar } from './UploadProgressBar';
+import { uploadPercent, uploadProgressText } from './uploadProgressText';
 import { isVideoUploadActive, type VideoUploadState } from './videoUploadState';
-import { videoUploadProgress } from './videoUploadParts';
 
 const UPLOAD_BAR_LABEL = 'Загрузка видео';
 const COMPRESS_BAR_LABEL = 'Сжатие видео';
@@ -37,12 +37,6 @@ const WAITING_TEXT = 'Связь пропала — продолжим сами,
 const RESELECT_CONTINUES_TEXT =
   'Выберите тот же файл ещё раз — загрузка продолжится с места остановки.';
 
-const progressTrackStyle: CSSProperties = {
-  height: 8,
-  borderRadius: 4,
-  background: 'var(--panel)',
-  overflow: 'hidden',
-};
 const progressTextStyle: CSSProperties = {
   margin: 0,
   fontSize: 13,
@@ -55,14 +49,6 @@ const waitingRowStyle: CSSProperties = {
   flexWrap: 'wrap',
 };
 const controlsStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
-
-function progressFillStyle(fraction: number): CSSProperties {
-  return {
-    height: '100%',
-    width: `${Math.round(fraction * 100)}%`,
-    background: 'var(--terracotta)',
-  };
-}
 
 interface VideoUploadProgressProps {
   state: VideoUploadState;
@@ -78,33 +64,27 @@ export function VideoUploadProgress({
   onSkipCompression,
 }: VideoUploadProgressProps) {
   const isCompressing = state.phase === 'compressing';
-  const uploadedBytes = Math.min(state.sentParts * state.partBytes, state.totalBytes);
-  const fraction = isCompressing
-    ? state.compressProgress
-    : videoUploadProgress(state.sentParts, state.partCount);
-  const percent = Math.round(fraction * 100);
+  // На паузе оборванная часть и оценка не показываются, даже если остались в
+  // состоянии: считается только принятое.
+  const isWaiting = state.phase === 'waiting';
+  const bytes = isWaiting ? { ...state, inFlightBytes: 0 } : state;
+  const percent = isCompressing
+    ? Math.round(state.compressProgress * 100)
+    : uploadPercent(bytes);
+  const text = isCompressing
+    ? `Сжимаем видео — **${percent}%**`
+    : uploadProgressText(bytes, isWaiting ? null : state.etaSeconds);
 
   return (
     <>
       {isVideoUploadActive(state) && (
         <div style={controlsStyle}>
-          <div
-            role="progressbar"
-            aria-valuenow={percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label={isCompressing ? COMPRESS_BAR_LABEL : UPLOAD_BAR_LABEL}
-            style={progressTrackStyle}
-          >
-            <div style={progressFillStyle(fraction)} />
-          </div>
-          <p style={progressTextStyle}>
-            {isCompressing ? (
-              <RichText text={`Сжимаем видео — **${percent}%**`} />
-            ) : (
-              `${formatFileSize(uploadedBytes)} из ${formatFileSize(state.totalBytes)}`
-            )}
-          </p>
+          <UploadProgressBar
+            label={isCompressing ? COMPRESS_BAR_LABEL : UPLOAD_BAR_LABEL}
+            percent={percent}
+            text={text}
+            announcedPercent={isCompressing ? undefined : state.peakPercent}
+          />
           {isCompressing && state.canSkipCompression && (
             <>
               <p style={progressTextStyle}>

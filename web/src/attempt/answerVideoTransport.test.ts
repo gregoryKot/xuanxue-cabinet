@@ -103,6 +103,19 @@ describe('answerVideoTransport — маршруты', () => {
     });
   });
 
+  it('uploadPart: колбэк прогресса доходит до apiFetch тем же значением', async () => {
+    mockedApiFetch.mockResolvedValue(dto([2]));
+    const body = new Blob([new Uint8Array(8)]);
+    const onUploadProgress = vi.fn();
+
+    await transport.uploadPart('u1', 2, body, { signal, onUploadProgress });
+
+    expect(mockedApiFetch).toHaveBeenCalledWith(
+      partPath('u1', 2),
+      expect.objectContaining({ method: 'PUT', body, onUploadProgress }),
+    );
+  });
+
   it('complete: POST /answer-videos/:id/complete с кадром-превью и кодеком в теле', async () => {
     mockedApiFetch.mockResolvedValue(MEDIA);
 
