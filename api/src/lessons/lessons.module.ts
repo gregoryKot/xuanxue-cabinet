@@ -26,6 +26,8 @@ import { MaterialModelModule } from '../materials/material-model.module';
 import { MaterialsModule } from '../materials/materials.module';
 import { UserModelModule } from '../users/user-model.module';
 import { LessonModelModule } from './lesson-model.module';
+import { LessonRecordingUploadsController } from './lesson-recording-uploads.controller';
+import { LessonRecordingUploadsService } from './lesson-recording-uploads.service';
 import { LessonRecordingSummaryService } from './lesson-recording-summary.service';
 import { LessonsController } from './lessons.controller';
 import { LessonsTopicService } from './lessons-topic.service';
@@ -48,9 +50,14 @@ import { PublicLessonsService } from './public-lessons.service';
     UserModelModule,
     MaterialModelModule,
     MaterialsModule,
-    LessonVideosModule, // addRecording проверяет videoId (ADR-0180)
+    LessonVideosModule, // addRecording проверяет videoId (ADR-0180); загрузка занятия (ADR-0207)
   ],
-  controllers: [LessonsController, MyLessonsController, PublicLessonsController],
+  controllers: [
+    LessonsController,
+    MyLessonsController,
+    PublicLessonsController,
+    LessonRecordingUploadsController,
+  ],
   providers: [
     LessonsService,
     LessonsTopicService,
@@ -58,6 +65,7 @@ import { PublicLessonsService } from './public-lessons.service';
     MyLessonsArchiveService,
     PublicLessonsService,
     LessonRecordingSummaryService,
+    LessonRecordingUploadsService,
   ],
   // MyLessonsService — ещё и боту: экран «Ближайшие занятия» показывает тот
   // же подбор, что `GET /me/lessons` (menu-command.handler.ts).

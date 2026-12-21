@@ -39,6 +39,11 @@ import { PublicRecordingsService } from './public-recordings.service';
     LessonVideoPlaybackService,
     PublicRecordingsService,
   ],
-  exports: [MongooseModule, LessonVideosService, LessonVideoSweepService],
+  exports: [
+    MongooseModule,
+    LessonVideosService,
+    LessonVideoSweepService,
+    LessonVideoUploadsService, // загрузка занятия в LessonsModule (ADR-0207)
+  ],
 })
 export class LessonVideosModule {}
