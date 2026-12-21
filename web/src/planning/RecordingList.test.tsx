@@ -14,8 +14,12 @@ describe('RecordingList — запись с файлом (videoId)', () => {
 
     const video = container.querySelector('video');
     expect(video).toHaveAttribute('src', '/api/lesson-videos/v1');
-    expect(video).toHaveAttribute('poster', '/api/lesson-videos/v1/poster');
-    expect(video).toHaveAttribute('controls');
+    // ADR-0208: кадр рисует сцена с кнопкой, нативные controls — после запуска.
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      '/api/lesson-videos/v1/poster',
+    );
+    expect(screen.getByRole('button', { name: 'Смотреть запись' })).toBeInTheDocument();
     expect(video).toHaveAttribute('aria-label', 'Занятие целиком');
     expect(screen.getByText('Занятие целиком')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();

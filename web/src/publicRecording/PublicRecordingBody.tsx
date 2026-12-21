@@ -42,6 +42,7 @@ export function PublicRecordingBody({
         src={publicRecordingVideoSrc(token)}
         title={caption.recordingTitle ?? caption.heading}
         size="full"
+        hasCover
         onFirstPlay={onFirstPlay}
         onFailure={onPlayerFailure}
         reportPlayback={publicRecordingPlaybackSender(token)}

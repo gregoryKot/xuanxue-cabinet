@@ -57,6 +57,7 @@ function RecordingItem({
               src={lessonVideoSrc(videoId)}
               title={label}
               size="full"
+              hasCover
               reportPlayback={lessonVideoPlaybackSender(videoId)}
             />
           </div>

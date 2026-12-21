@@ -58,6 +58,7 @@ export function ArchivedRecordingRow({ recording }: { recording: ArchivedRecordi
             src={lessonVideoSrc(videoId)}
             title={title ?? DEFAULT_RECORDING_TITLE}
             size="full"
+            hasCover
             reportPlayback={lessonVideoPlaybackSender(videoId)}
           />
         </div>
