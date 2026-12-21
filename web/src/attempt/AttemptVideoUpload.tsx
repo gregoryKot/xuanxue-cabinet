@@ -20,7 +20,7 @@ import { VideoUploadProgress } from '../video-upload/VideoUploadProgress';
 import { isVideoUploadActive } from '../video-upload/videoUploadState';
 import { answerVideoTransport } from './answerVideoTransport';
 import { attemptVideoHintStyle } from './attemptVideoStyles';
-import { useUploadActiveMark } from './useUploadActiveMark';
+import { attemptUploadKey } from './attemptUploadKey';
 import type { AttemptVideoControls } from './useAttemptMedia';
 
 const BYTES_IN_GB = 1024 * 1024 * 1024;
@@ -50,14 +50,12 @@ export function AttemptVideoUpload({ itemId, video, disabled }: AttemptVideoUplo
   const { state, selectFile, cancel, resumeNow, skipCompression } = useVideoUpload({
     createTransport,
     onDone: applyMedia,
+    uploadKey: attemptUploadKey(attemptId, itemId),
     maxBytes: ANSWER_VIDEO_LIMITS.maxBytes,
     tooLargeMessage: ANSWER_VIDEO_TOO_LARGE_MESSAGE,
   });
 
   const active = isVideoUploadActive(state);
-  // Подвал формы спрашивает, идёт ли загрузка, прежде чем отправить
-  // (useAttemptSubmitFlow.ts, аудит 2026-10-01).
-  useUploadActiveMark(attemptId, itemId, active);
 
   return (
     <>

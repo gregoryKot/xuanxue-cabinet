@@ -51,7 +51,7 @@ export const IDLE_VIDEO_UPLOAD_STATE: VideoUploadState = {
 
 /** Видео в работе прямо сейчас: сжимается, грузится или стоит на паузе до повтора — по
  * этому признаку экран прячет выбор файла и показывает полосу, подвал формы
- * отказывает «Отправить» (useUploadActiveMark.ts, аудит 2026-10-01), а экран
+ * отказывает «Отправить» (videoUploadStore.ts, аудит 2026-10-01), а экран
  * телефона не гаснет (useScreenWakeLock.ts). Новая фаза «в работе»
  * добавляется здесь — и получает все три сразу. */
 export function isVideoUploadActive(state: VideoUploadState): boolean {

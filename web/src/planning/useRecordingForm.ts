@@ -60,6 +60,7 @@ export function useRecordingForm(
     // Файл уже смонтирован; сжатие часа видео держало бы результат в памяти
     // вкладки (ADR-0180).
     canCompress: false,
+    uploadKey: `lesson-recording:${lessonId}`,
   });
   const { selectFile, reset } = upload;
 

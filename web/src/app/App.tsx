@@ -10,6 +10,7 @@ import { AuthProvider } from '../auth/AuthProvider';
 import { RequireAuth } from '../auth/RequireAuth';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { SkeletonLines } from '../components/Skeleton';
+import { VideoUploadGuards } from '../video-upload/VideoUploadGuards';
 import { AppShell } from './AppShell';
 import { cabinetRoutes } from './cabinetRoutes';
 import { FirstScreenPrefetch } from './FirstScreenPrefetch';
@@ -45,6 +46,7 @@ export default function App() {
             чанк экрана не пришёл — то есть ровно после него, а не параллельно. */}
         <FirstScreenPrefetch />
         <AnalyticsTracker />
+        <VideoUploadGuards />
         <Suspense fallback={routeFallback}>
           <Routes>
             <Route path={ROUTE_MODULES.login.path} element={<LoginScreen />} />

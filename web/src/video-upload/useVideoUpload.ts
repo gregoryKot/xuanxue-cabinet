@@ -1,27 +1,30 @@
-// Загрузка видео частями (ADR-0137, ADR-0165): состояние одного экземпляра, экран заводит
-// хук на каждое видео. Прогон — videoUploadRunner.ts, маршруты — транспорт вида видео; здесь
-// React state machine: idle → compressing → uploading → waiting → done | failed | cancelled.
-import { useCallback, useRef, useState } from 'react';
+// Загрузка видео частями (ADR-0137, ADR-0165): экран заводит хук на каждое видео, а
+// состояние и управление живут в сторе (videoUploadStore.ts, ADR-0205) — уход экрана
+// загрузку не обрывает. Прогон — videoUploadRunner.ts, маршруты — транспорт вида видео;
+// фазы: idle → compressing → uploading → waiting → done | failed | cancelled.
+import { useCallback, useEffect, useId, useSyncExternalStore } from 'react';
+import { startVideoUpload } from './startVideoUpload';
+import { realSleep } from './uploadPause';
+import { compressVideo } from './compressVideo';
+import { type VideoUploadState } from './videoUploadState';
 import {
-  IDLE_VIDEO_UPLOAD_STATE,
-  isVideoUploadActive,
-  toWaitingState,
-  type VideoUploadState,
-} from './videoUploadState';
+  cancelVideoUpload,
+  discardVideoUpload,
+  getVideoUploadState,
+  resumeVideoUpload,
+  skipVideoCompression,
+  subscribeVideoUploads,
+  watchVideoUpload,
+  type VideoUploadMeta,
+} from './videoUploadStore';
 import type { VideoUploadTransport } from './videoUploadTypes';
-import { beginVideoUpload } from './beginVideoUpload';
-import { compressThenUpload, type CompressThenUploadParams } from './compressThenUpload';
-import { useWarnBeforeUnload } from '../hooks/useWarnBeforeUnload';
-import { canCompressVideo, compressVideo } from './compressVideo';
-import { useScreenWakeLock } from './useScreenWakeLock';
-import { realSleep, useUploadPause } from './useUploadPause';
 
-export interface UseVideoUploadOptions<TResult extends object> {
+export interface UseVideoUploadOptions<TResult extends object> extends VideoUploadMeta {
   /** Собирает транспорт на каждый выбор файла — так он видит актуальные
    * `attemptId`/`itemId`. */
   createTransport: () => VideoUploadTransport<TResult>;
-  /** Готовый результат — кладёт его на экран без второго GET
-   * (ADR-0087). */
+  /** Готовый результат — кладёт его на экран без второго GET (ADR-0087). Зовётся
+   * сразу и один раз, даже если экран уже ушёл. */
   onDone: (result: TResult) => void;
   /** Потолок размера и текст отказа у каждого вида видео свой. */
   maxBytes: number;
@@ -32,6 +35,9 @@ export interface UseVideoUploadOptions<TResult extends object> {
   canCompress?: boolean;
   /** Подмена сжатия в тестах (сам перегон — compressVideo.ts). */
   compress?: typeof compressVideo;
+  /** Ключ загрузки по сущности («занятие», «ответ на вопрос»): экран, вернувшийся с
+   * тем же ключом, видит её ход. Без него — свой ключ у каждого экземпляра хука. */
+  uploadKey?: string;
 }
 
 export interface UseVideoUploadResult {
@@ -60,89 +66,51 @@ export function useVideoUpload<TResult extends object>({
   sleep = realSleep,
   canCompress = true,
   compress = compressVideo,
+  uploadKey,
+  label,
+  returnTo,
 }: UseVideoUploadOptions<TResult>): UseVideoUploadResult {
-  const [state, setState] = useState<VideoUploadState>(IDLE_VIDEO_UPLOAD_STATE);
-  // Пока видео в работе — экран не гаснет (iOS усыпляет страницу, ADR-0165) и
-  // закрытие вкладки браузер переспросит: так у всех видов видео.
-  const isActive = isVideoUploadActive(state);
-  useScreenWakeLock(isActive);
-  useWarnBeforeUnload(isActive);
-  const runIdRef = useRef(0);
-  const controllerRef = useRef<AbortController | null>(null);
-  const skipRef = useRef<(() => void) | null>(null);
-
-  const markWaiting = useCallback(() => setState(toWaitingState), []);
-  // Размонтирование загрузку не обрывает (аудит 2026-10-01, F04): «Отправить»
-  // переключает экран, части идут дальше, результат придёт через onDone.
-  const { waitForResume, release } = useUploadPause(sleep, markWaiting);
-
-  const cancel = useCallback(() => {
-    runIdRef.current += 1;
-    controllerRef.current?.abort();
-    release();
-    setState((prev) =>
-      prev.phase === 'idle' || prev.phase === 'done'
-        ? prev
-        : { ...prev, phase: 'cancelled', error: null, canSkipCompression: false },
-    );
-  }, [release]);
+  const ownKey = useId();
+  const key = uploadKey ?? ownKey;
+  const isKeyed = uploadKey !== undefined;
+  const state = useSyncExternalStore(subscribeVideoUploads, () =>
+    getVideoUploadState(key),
+  );
+  useEffect(() => watchVideoUpload(key), [key]);
 
   const selectFile = useCallback(
-    (file: File) => {
-      runIdRef.current += 1;
-      const thisRun = runIdRef.current;
-      controllerRef.current?.abort();
-      skipRef.current = null;
-      const controller = new AbortController();
-      controllerRef.current = controller;
-      const isCancelled = () => runIdRef.current !== thisRun || controller.signal.aborted;
-
-      const upload: CompressThenUploadParams['upload'] = (prepared, codec) =>
-        beginVideoUpload({
-          prepared,
-          codec,
-          transport: createTransport(),
-          signal: controller.signal,
-          isCancelled,
-          waitForResume,
-          setState,
-          onDone,
-          maxBytes,
-          tooLargeMessage,
-        });
-
-      // Без сжатия: beginVideoUpload сам ставит `uploading` или отказ по размеру.
-      if (!canCompress || !canCompressVideo()) {
-        upload(file);
-        return;
-      }
-      skipRef.current = compressThenUpload({
+    (file: File) =>
+      startVideoUpload(key, {
         file,
-        signal: controller.signal,
-        isCancelled,
-        compress,
+        createTransport,
+        onDone,
         maxBytes,
-        setState,
-        upload,
-      });
-    },
+        tooLargeMessage,
+        sleep,
+        canCompress,
+        compress,
+        isKeyed,
+        label,
+        returnTo,
+      }),
     [
+      key,
       createTransport,
       onDone,
       maxBytes,
       tooLargeMessage,
-      waitForResume,
+      sleep,
       canCompress,
       compress,
+      isKeyed,
+      label,
+      returnTo,
     ],
   );
+  const cancel = useCallback(() => cancelVideoUpload(key), [key]);
+  const resumeNow = useCallback(() => resumeVideoUpload(key), [key]);
+  const skipCompression = useCallback(() => skipVideoCompression(key), [key]);
+  const reset = useCallback(() => discardVideoUpload(key), [key]);
 
-  const reset = useCallback(() => {
-    cancel();
-    setState(IDLE_VIDEO_UPLOAD_STATE);
-  }, [cancel]);
-
-  const skipCompression = useCallback(() => skipRef.current?.(), []);
-
-  return { state, selectFile, cancel, resumeNow: release, skipCompression, reset };
+  return { state, selectFile, cancel, resumeNow, skipCompression, reset };
 }

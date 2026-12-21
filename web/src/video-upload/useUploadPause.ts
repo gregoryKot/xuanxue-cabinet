@@ -1,22 +1,9 @@
 // Пауза загрузки видео перед повтором (ADR-0137): ждёт таймера, но «Продолжить
 // сейчас», возврат сети (`online`) или отмена снимают её досрочно. Вынесено из
-// useVideoUpload.ts (файловый лимит, CLAUDE.md «Храповики»): хуку загрузки
-// нужны только `waitForResume` для прогона и `release` для отмены и кнопки.
+// useVideoUpload.ts. После ADR-0205 загрузки видео ведёт стор (uploadPause.ts), хук
+// остался у проверки кодеков (useExamVideoCodecBackfill.ts).
 import { useCallback, useEffect, useRef } from 'react';
-
-/** Настоящая пауза — по умолчанию; тесты подставляют свою без реальных
- * таймеров (CLAUDE.md «Детерминизм»). */
-export function realSleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-const MS_IN_SECOND = 1000;
-
-export interface UploadPause {
-  waitForResume: (delaySec: number) => Promise<void>;
-  /** Снимает текущую паузу; без паузы ничего не делает. */
-  release: () => void;
-}
+import { MS_IN_SECOND, type UploadPause } from './uploadPause';
 
 /** `onWaiting` зовётся при входе в паузу — хук загрузки по нему ставит фазу
  * `waiting`. */
