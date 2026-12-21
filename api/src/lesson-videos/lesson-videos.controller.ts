@@ -9,6 +9,7 @@ import {
   Body,
   Controller,
   Delete,
+  Get,
   HttpCode,
   HttpStatus,
   Param,
@@ -21,6 +22,7 @@ import { DateTime } from 'luxon';
 import type {
   LessonVideoDto,
   LessonVideoShareLinkDto,
+  LessonVideoShareStateDto,
   VideoUploadDto,
 } from '@xuanxue/shared';
 import { CurrentUser, Roles } from '../auth/auth.decorators';
@@ -85,8 +87,15 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
     return this.uploads.complete(id, user.id, DateTime.utc(), poster, codec);
   }
 
-  // Ссылка на запись без входа (ADR-0204): открыть — идемпотентно, закрыть — 204.
+  // Ссылка на запись без входа (ADR-0204): прочитать, открыть (идемпотентно), закрыть (204).
   // Вызов открывает видео всему интернету по ссылке, поэтому только штат.
+  @Get(':id/share-link')
+  @ApiRoute('GET /lesson-videos/:id/share-link')
+  @Roles('teacher', 'assistant', 'admin')
+  getShareLink(@Param('id') id: string): Promise<LessonVideoShareStateDto> {
+    return this.share.get(id);
+  }
+
   @Post(':id/share-link')
   @ApiRoute('POST /lesson-videos/:id/share-link')
   @HttpCode(HttpStatus.OK)

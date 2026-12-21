@@ -33,7 +33,14 @@ export class LessonVideoRecord extends VideoUploadRecord {
   @Prop({ type: String, required: false })
   shareToken?: string;
 
-  // Сколько раз открыли ссылку (`$inc` на отдаче видео). Переживает закрытие ссылки.
+  // Занятие, к которому привязана ссылка: пара «видео + занятие». Видео сняли с
+  // этого занятия — ссылка отвечает 404, даже если видео поставили в другое.
+  // Снимается вместе с токеном.
+  @Prop({ type: SchemaTypes.ObjectId, required: false })
+  shareLessonId?: Types.ObjectId;
+
+  // Сколько раз по ссылке запускали просмотр (`POST /public/recordings/:token/views`,
+  // один раз на первое событие playing). Переживает закрытие ссылки.
   @Prop({ type: Number, required: false })
   shareViews?: number;
 }

@@ -364,6 +364,7 @@ export {
   LESSON_VIDEO_TOO_LARGE_MESSAGE,
   LESSON_VIDEO_UPLOADING_MESSAGE,
   LESSON_VIDEO_NOT_FOUND_MESSAGE,
+  LESSON_VIDEO_NOT_ATTACHED_MESSAGE,
 } from './lesson-videos';
 export type {
   StartAnswerVideoInput,
@@ -468,7 +469,11 @@ export {
   PUBLIC_LESSONS_WINDOW_MAX_WEEKS,
 } from './public-lessons';
 export type { PublicLessonDto, ListPublicLessonsQuery } from './public-lessons';
-export type { LessonVideoShareLinkDto, PublicRecordingDto } from './public-recordings';
+export type {
+  LessonVideoShareLinkDto,
+  LessonVideoShareStateDto,
+  PublicRecordingDto,
+} from './public-recordings';
 export {
   PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
   PUBLIC_RECORDING_PATH_PREFIX,

@@ -1,12 +1,25 @@
-// Запись занятия по ссылке без входа (ADR-0204). Все три маршрута @Public(): токен
-// в пути — единственное, что даёт доступ, роль и сессия не нужны. Троттлинг —
-// глобальный, бакет по IP (CLAUDE.md правило 4): @SkipThrottle не ставим. Токен в
-// логах маскируется (logging/request-serializer.ts), SECURITY §3.
-import { Controller, Get, HttpStatus, Param, Res, StreamableFile } from '@nestjs/common';
+// Запись занятия по ссылке без входа (ADR-0204). Все маршруты @Public(): токен в пути —
+// единственное, что даёт доступ. Адреса `/video` и `/video/poster` — под существующий
+// плеер (VideoFilePlayer: кадр `${src}/poster`, скачивание `${src}?download=1`).
+// Троттлинг — глобальный, бакет по IP (CLAUDE.md правило 4); мутирующий POST под
+// CSRF-гвардом, как все. Токен в логах маскируется (logging/request-serializer.ts).
+import {
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  Post,
+  Query,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
 import { DateTime } from 'luxon';
 import type { PublicRecordingDto } from '@xuanxue/shared';
 import { Public } from '../auth/auth.decorators';
 import { ApiRoute } from '../common/api-route.decorator';
+import { VideoDownloadQueryDto } from '../common/video-download-query.dto';
+import { VIEW_VIDEO } from '../common/video-link';
 import {
   posterResponse,
   setVideoRedirect,
@@ -29,18 +42,28 @@ export class PublicRecordingsController {
   @Public()
   async video(
     @Param('token') token: string,
+    @Query() query: VideoDownloadQueryDto,
     @Res({ passthrough: true }) res: RedirectResponseLike,
   ): Promise<void> {
-    const url = await this.recordings.openVideo(token, DateTime.utc());
+    const options = query.download ? { download: true } : VIEW_VIDEO;
+    const url = await this.recordings.signedUrl(token, DateTime.utc(), options);
     setVideoRedirect(res, url, HttpStatus.FOUND);
   }
 
-  @Get(':token/poster')
+  @Get(':token/video/poster')
   @Public()
   async poster(
     @Param('token') token: string,
     @Res({ passthrough: true }) res: RedirectResponseLike,
   ): Promise<StreamableFile> {
     return posterResponse(res, await this.recordings.loadPoster(token));
+  }
+
+  @Post(':token/views')
+  @Public()
+  @ApiRoute('POST /public/recordings/:token/views')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  views(@Param('token') token: string): Promise<void> {
+    return this.recordings.countView(token);
   }
 }

@@ -16,15 +16,20 @@ export interface PublicRecordingDto {
   hasPoster: boolean;
 }
 
-/** Ссылка на запись для учителя: токен и сколько раз её открывали. */
+/** Ссылка на запись для учителя: токен и сколько раз по ней запускали просмотр. */
 export interface LessonVideoShareLinkDto {
   token: string;
   views: number;
 }
 
+/** Состояние ссылки без побочного эффекта: `null` — ссылка закрыта или не открывалась. */
+export interface LessonVideoShareStateDto {
+  token: string | null;
+  views: number;
+}
+
 /** Случайные 24 байта в base64url: 32 знака, угадать нельзя. */
 export const PUBLIC_RECORDING_TOKEN_BYTES = 24;
-export const PUBLIC_RECORDING_TOKEN_LENGTH = 32;
 /** Формат проверяется до похода в базу: мусор отсекается без запроса. */
 export const PUBLIC_RECORDING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 
@@ -34,9 +39,6 @@ export const PUBLIC_RECORDING_TOKEN_PATTERN = /^[A-Za-z0-9_-]{32}$/;
 export const PUBLIC_RECORDING_NOT_FOUND_MESSAGE =
   'Эта ссылка на запись больше не работает. Попросите у учителя новую.';
 
-/** Путь страницы записи на сайте: `/r/<токен>`. */
+/** Путь страницы записи на сайте: `/r/<токен>`. Страница приедет следующим PR;
+ * здесь префикс нужен маске токена в логах. */
 export const PUBLIC_RECORDING_PATH_PREFIX = '/r';
-
-export function publicRecordingPath(token: string): string {
-  return `${PUBLIC_RECORDING_PATH_PREFIX}/${token}`;
-}

@@ -51,14 +51,19 @@ async function buildController(
 }
 
 describe('LessonVideosController', () => {
-  it('openShareLink() и closeShareLink() отдают id сервису ссылок', async () => {
+  it('getShareLink(), openShareLink() и closeShareLink() отдают id сервису ссылок', async () => {
     const link = { token: 't', views: 0 };
+    const get = jest.fn().mockResolvedValue({ token: null, views: 0 });
     const open = jest.fn().mockResolvedValue(link);
     const close = jest.fn().mockResolvedValue(undefined);
-    const controller = await buildController({}, {}, { open, close });
+    const controller = await buildController({}, {}, { get, open, close });
 
     await expect(controller.openShareLink('v1')).resolves.toBe(link);
     await controller.closeShareLink('v1');
+    await expect(controller.getShareLink('v1')).resolves.toEqual({
+      token: null,
+      views: 0,
+    });
 
     expect(open).toHaveBeenCalledWith('v1');
     expect(close).toHaveBeenCalledWith('v1');

@@ -2,7 +2,10 @@
 // (ADR-0180): загрузка частями, как у видео вопроса (ADR-0165): старт → части →
 // complete. `GET /lesson-videos/:id` — 302 для `<video src>` — в карту не входит.
 import type { LessonVideoDto, StartLessonVideoInput } from './lesson-videos';
-import type { LessonVideoShareLinkDto } from './public-recordings';
+import type {
+  LessonVideoShareLinkDto,
+  LessonVideoShareStateDto,
+} from './public-recordings';
 import type { RawBody } from './raw-body';
 import type { CompleteVideoUploadInput, VideoUploadDto } from './video-uploads';
 
@@ -23,6 +26,11 @@ export interface LessonVideosRoutes {
     response: LessonVideoDto;
   };
   // Ссылка на запись без входа (ADR-0204): создать (идемпотентно) и закрыть.
+  'GET /lesson-videos/:id/share-link': {
+    query: undefined;
+    body: undefined;
+    response: LessonVideoShareStateDto;
+  };
   'POST /lesson-videos/:id/share-link': {
     query: undefined;
     body: undefined;
@@ -39,6 +47,7 @@ export const LESSON_VIDEOS_ROUTE_KEYS: Record<keyof LessonVideosRoutes, true> = 
   'POST /lesson-videos/uploads': true,
   'PUT /lesson-videos/:id/parts/:n': true,
   'POST /lesson-videos/:id/complete': true,
+  'GET /lesson-videos/:id/share-link': true,
   'POST /lesson-videos/:id/share-link': true,
   'DELETE /lesson-videos/:id/share-link': true,
 };
