@@ -20,8 +20,9 @@ export interface UseRecordingShareLinkResult {
   pending: boolean;
   /** Сбой открытия или закрытия; пропадает при следующей попытке. */
   actionError: string | null;
-  open: () => Promise<void>;
-  close: () => Promise<void>;
+  /** `true` — получилось; при сбое причина лежит в `actionError`. */
+  open: () => Promise<boolean>;
+  close: () => Promise<boolean>;
 }
 
 function messageOf(err: unknown, fallback: string): string {
@@ -40,13 +41,15 @@ export function useRecordingShareLink(
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
-  async function run(action: () => Promise<void>, fallback: string): Promise<void> {
+  async function run(action: () => Promise<void>, fallback: string): Promise<boolean> {
     setPending(true);
     setActionError(null);
     try {
       await action();
+      return true;
     } catch (err) {
       setActionError(messageOf(err, fallback));
+      return false;
     } finally {
       setPending(false);
     }

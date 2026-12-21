@@ -8,7 +8,7 @@
 // заливки, ни контура, только текст. Три разных силуэта, не три оттенка
 // одной формы (docs/adr/0031-visual-direction-quiet-and-noble.md, правило
 // осталось в силе после ADR-0043).
-import type { ButtonHTMLAttributes, CSSProperties } from 'react';
+import type { ButtonHTMLAttributes, CSSProperties, Ref } from 'react';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger';
 type ButtonSize = 'default' | 'large';
@@ -87,6 +87,9 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   pending?: boolean;
+  /** React 19 передаёт ref обычным пропом: нужен, чтобы вернуть кнопке фокус
+   * после действия (planning/useShareLinkFeedback.ts). */
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({

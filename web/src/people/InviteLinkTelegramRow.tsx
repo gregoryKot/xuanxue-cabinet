@@ -9,11 +9,8 @@
 // механики, не два разных компонента, CLAUDE.md «Одна механика — один
 // компонент»).
 import type { CSSProperties } from 'react';
-import { TextLinkButton } from '../components/TextLinkButton';
+import { CopyButton } from '../components/CopyButton';
 import { useCopyText } from '../broadcasts/useCopyText';
-
-const COPY_LABEL = 'Скопировать';
-const COPIED_LABEL = 'Скопировано';
 
 const rowStyle: CSSProperties = {
   display: 'flex',
@@ -48,9 +45,7 @@ export function InviteLinkTelegramRow({ url }: { url: string }) {
       <span className="xuanxue-eyebrow">Для Telegram</span>
       <div style={lineStyle}>
         <span style={urlStyle}>{url}</span>
-        <TextLinkButton onClick={() => void copy(url)}>
-          {copied ? COPIED_LABEL : COPY_LABEL}
-        </TextLinkButton>
+        <CopyButton copied={copied} onCopy={() => copy(url)} variant="link" />
       </div>
       {error && (
         <p role="alert" style={alertTextStyle}>

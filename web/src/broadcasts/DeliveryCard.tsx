@@ -17,6 +17,7 @@ import type {
   DeliveryStatus,
 } from '@xuanxue/shared';
 import { Button } from '../components/Button';
+import { CopyButton } from '../components/CopyButton';
 import { PostPreview } from '../components/PostPreview';
 import { formatDateTime } from '../lib/formatDate';
 import { tzBadge } from '../schedule/timezoneLabel';
@@ -115,9 +116,7 @@ export function DeliveryCard({
             >
               {revealed ? 'Скрыть текст' : 'Показать текст'}
             </Button>
-            <Button type="button" variant="secondary" onClick={() => void handleCopy()}>
-              {copyState.copied ? 'Скопировано' : 'Скопировать'}
-            </Button>
+            <CopyButton copied={copyState.copied} onCopy={handleCopy} />
             {canMarkSent && (
               <Button
                 type="button"

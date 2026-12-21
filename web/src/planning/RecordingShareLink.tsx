@@ -6,6 +6,7 @@ import { useState, type CSSProperties } from 'react';
 import { formatShareViews, publicRecordingPath } from '@xuanxue/shared';
 import { useCopyText } from '../broadcasts/useCopyText';
 import { Button } from '../components/Button';
+import { CopyButton } from '../components/CopyButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Field, inputStyle } from '../components/Field';
 import { LoadErrorBanner } from '../components/LoadErrorBanner';
@@ -13,14 +14,14 @@ import { RichText } from '../components/RichText';
 import { dangerNoteStyle, noteStyle } from '../components/screenLayout';
 import { Skeleton } from '../components/Skeleton';
 import { useRecordingShareLink } from './useRecordingShareLink';
+import { useShareLinkFeedback } from './useShareLinkFeedback';
 
 const EXPLANATION =
   'Ссылка, по которой запись откроется **без входа в кабинет** и без YouTube. ' +
   'Её можно отправить в любой чат.';
 const OPEN_LABEL = 'Открыть доступ по ссылке';
-const FIELD_LABEL = 'Ссылка на запись';
-const COPY_LABEL = 'Скопировать';
-const COPIED_LABEL = 'Скопировано';
+// Не «Ссылка на запись»: так уже подписано поле внешней ссылки в форме записи.
+const FIELD_LABEL = 'Ссылка без входа';
 const CLOSE_LABEL = 'Закрыть доступ';
 const CLOSE_CONFIRM_TITLE = 'Закрыть доступ по ссылке?';
 const CLOSE_CONFIRM_MESSAGE =
@@ -44,6 +45,7 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
   const link = useRecordingShareLink(videoId, lessonId);
   const copy = useCopyText();
   const [isConfirmingClose, setIsConfirmingClose] = useState(false);
+  const feedback = useShareLinkFeedback(link.open, link.close, isConfirmingClose);
 
   if (link.loadError) {
     return (
@@ -65,7 +67,8 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
           <Button
             variant="secondary"
             pending={link.pending}
-            onClick={() => void link.open()}
+            ref={feedback.openButtonRef}
+            onClick={() => void feedback.handleOpen()}
             style={{ alignSelf: 'flex-start' }}
           >
             {OPEN_LABEL}
@@ -75,6 +78,7 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
         <>
           <Field label={FIELD_LABEL}>
             <input
+              ref={feedback.fieldRef}
               readOnly
               style={inputStyle}
               value={url}
@@ -82,7 +86,11 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
             />
           </Field>
           <div style={rowStyle}>
-            <Button onClick={() => void copy.copy(url)}>{COPY_LABEL}</Button>
+            <CopyButton
+              copied={copy.copied}
+              onCopy={() => copy.copy(url)}
+              variant="primary"
+            />
             <Button
               variant="secondary"
               pending={link.pending}
@@ -90,18 +98,18 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
             >
               {CLOSE_LABEL}
             </Button>
-            {/* Живая область стоит всегда: скринридер объявляет текст, который
-                в неё вписали, а не только что появившийся элемент. */}
-            <span role="status" style={noteStyle}>
-              {copy.copied ? COPIED_LABEL : ''}
-            </span>
           </div>
           <p style={noteStyle}>{formatShareViews(views)}</p>
         </>
       )}
-      {(copy.error ?? link.actionError) && (
+      {/* Область стоит всегда, пока блок на экране: скринридер объявляет текст,
+          вписанный в уже существующий элемент, а не появившийся вместе с ним. */}
+      <p role="status" className="xuanxue-sr-only">
+        {feedback.announcement}
+      </p>
+      {(link.actionError ?? copy.error) && (
         <p role="alert" style={dangerNoteStyle}>
-          {copy.error ?? link.actionError}
+          {link.actionError ?? copy.error}
         </p>
       )}
       {isConfirmingClose && (
@@ -110,7 +118,7 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
           message={CLOSE_CONFIRM_MESSAGE}
           confirmLabel={CLOSE_LABEL}
           pending={link.pending}
-          onConfirm={link.close}
+          onConfirm={feedback.handleClose}
           onCancel={() => setIsConfirmingClose(false)}
         />
       )}

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type * as HttpModule from '../api/http';
 import { ApiError } from '../api/http';
 import { mockedApiFetch, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
+import { SHARE_LINK_PATH, serveShareLink } from './shareLinkServer';
 import { useRecordingShareLink } from './useRecordingShareLink';
 
 vi.mock('../api/http', async () => {
@@ -12,7 +13,6 @@ vi.mock('../api/http', async () => {
 
 resetApiFetchBetweenTests();
 
-const SHARE_PATH = '/lesson-videos/v1/share-link';
 const TOKEN = 'a'.repeat(32);
 
 function renderShare() {
@@ -21,27 +21,30 @@ function renderShare() {
 
 describe('useRecordingShareLink', () => {
   it('читает состояние ссылки видео', async () => {
-    mockedApiFetch.mockResolvedValue({ token: null, views: 3 });
+    serveShareLink({ token: null, views: 3 });
 
     const { result } = renderShare();
 
     await waitFor(() => expect(result.current.share).toEqual({ token: null, views: 3 }));
     expect(mockedApiFetch).toHaveBeenCalledWith(
-      SHARE_PATH,
+      SHARE_LINK_PATH,
       expect.objectContaining({ method: 'GET' }),
     );
   });
 
   it('open шлёт lessonId и кладёт токен в состояние без нового GET', async () => {
-    mockedApiFetch.mockResolvedValueOnce({ token: null, views: 0 });
+    serveShareLink({ token: null, views: 0 }, TOKEN);
     const { result } = renderShare();
     await waitFor(() => expect(result.current.share).not.toBeNull());
-    mockedApiFetch.mockResolvedValueOnce({ token: TOKEN, views: 0 });
 
-    await act(() => result.current.open());
+    let isOpened = false;
+    await act(async () => {
+      isOpened = await result.current.open();
+    });
 
+    expect(isOpened).toBe(true);
     expect(mockedApiFetch).toHaveBeenLastCalledWith(
-      SHARE_PATH,
+      SHARE_LINK_PATH,
       expect.objectContaining({ method: 'POST', body: { lessonId: 'l1' } }),
     );
     expect(result.current.share).toEqual({ token: TOKEN, views: 0 });
@@ -49,39 +52,40 @@ describe('useRecordingShareLink', () => {
   });
 
   it('409 при открытии — текст сервера, ссылка остаётся закрытой', async () => {
-    mockedApiFetch.mockResolvedValueOnce({ token: null, views: 0 });
+    const server = serveShareLink({ token: null, views: 0 });
+    server.faults.post = new ApiError('Эта запись не из этого занятия.', 409, 'conflict');
     const { result } = renderShare();
     await waitFor(() => expect(result.current.share).not.toBeNull());
-    mockedApiFetch.mockRejectedValueOnce(
-      new ApiError('Эта запись не из этого занятия.', 409, 'conflict'),
-    );
 
-    await act(() => result.current.open());
+    let isOpened = true;
+    await act(async () => {
+      isOpened = await result.current.open();
+    });
 
+    expect(isOpened).toBe(false);
     expect(result.current.actionError).toBe('Эта запись не из этого занятия.');
     expect(result.current.share?.token).toBeNull();
   });
 
   it('close снимает токен и оставляет число запусков', async () => {
-    mockedApiFetch.mockResolvedValueOnce({ token: TOKEN, views: 7 });
+    serveShareLink({ token: TOKEN, views: 7 });
     const { result } = renderShare();
     await waitFor(() => expect(result.current.share?.token).toBe(TOKEN));
-    mockedApiFetch.mockResolvedValueOnce(undefined);
 
     await act(() => result.current.close());
 
     expect(mockedApiFetch).toHaveBeenLastCalledWith(
-      SHARE_PATH,
+      SHARE_LINK_PATH,
       expect.objectContaining({ method: 'DELETE' }),
     );
     expect(result.current.share).toEqual({ token: null, views: 7 });
   });
 
   it('сбой закрытия без текста от сервера — общий текст, ссылка осталась открытой', async () => {
-    mockedApiFetch.mockResolvedValueOnce({ token: TOKEN, views: 1 });
+    const server = serveShareLink({ token: TOKEN, views: 1 });
+    server.faults.delete = new Error('сеть');
     const { result } = renderShare();
     await waitFor(() => expect(result.current.share?.token).toBe(TOKEN));
-    mockedApiFetch.mockRejectedValueOnce(new Error('сеть'));
 
     await act(() => result.current.close());
 
