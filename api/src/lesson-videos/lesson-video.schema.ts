@@ -75,6 +75,15 @@ export class LessonVideoRecord extends VideoUploadRecord {
 
   @Prop({ type: String, required: false })
   url?: string;
+
+  // Бот уже сообщил учителю (ADR-0210): «запись загружена и встала в занятие» и «загрузка
+  // остановилась». Ставятся атомарно ДО отправки (claim-once), при сбое отправки снимаются.
+  // Нет поля — не сообщали (expand: старый код их не знает). Срок: живут с документом.
+  @Prop({ type: Date, required: false })
+  readyNoticeAt?: Date;
+
+  @Prop({ type: Date, required: false })
+  stalledNoticeAt?: Date;
 }
 
 export const LessonVideoSchema = SchemaFactory.createForClass(LessonVideoRecord);
@@ -85,6 +94,8 @@ LessonVideoSchema.index({ createdAt: 1, _id: 1 });
 LessonVideoSchema.index({ createdBy: 1, status: 1 });
 // Незаконченные и готовые загрузки занятия (ADR-0207): число и страховочная привязка.
 LessonVideoSchema.index({ lessonId: 1, status: 1 });
+// Готовые за последние сутки: шаг тика «запись загружена» (ADR-0210).
+LessonVideoSchema.index({ status: 1, completedAt: 1 });
 // Уборщик брошенных загрузок (`status: 'uploading'` старше недели).
 LessonVideoSchema.index({ status: 1, updatedAt: 1 });
 

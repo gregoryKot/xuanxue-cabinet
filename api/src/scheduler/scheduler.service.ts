@@ -1,7 +1,6 @@
-// Единственная точка входа планировщика: здесь и только здесь строка `scheduler.tick`,
-// которую ждёт RUNBOOK §2 п.4. Шаги идут по порядку: рассылка не раньше своего занятия,
-// доставка и предпросмотр — не раньше рассылки. Ошибка шага остальных не блокирует (свой
-// try/catch), итоговая строка лога печатается всегда, с нулями у упавшего.
+// Единственная точка входа планировщика: здесь и только здесь строка `scheduler.tick`, которую ждёт
+// RUNBOOK §2 п.4. Шаги идут по порядку: рассылка не раньше занятия, доставка и предпросмотр — не
+// раньше рассылки. Ошибка шага остальных не блокирует (свой try/catch), итоговая строка печатается всегда.
 import { Inject, Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { DateTime } from 'luxon';
@@ -21,6 +20,7 @@ import { LessonReminderService } from '../lessons/lesson-reminder.service';
 import { StorageOrphansService } from '../storage/storage-orphans.service';
 import { RecordingPromptService } from '../lessons/recording-prompt.service';
 import { RecordingReadyNoticeService } from '../lessons/recording-ready-notice.service';
+import { RecordingUploadNoticeService } from '../lessons/recording-upload-notice.service';
 import { MaterialNewNoticeService } from '../materials/material-new-notice.service';
 import { PaymentReminderService } from '../payments/payment-reminder.service';
 import { PaymentScreenshotSweepService } from '../payments/payment-screenshot-sweep.service';
@@ -58,6 +58,7 @@ export class SchedulerService implements OnApplicationShutdown {
     private readonly storageOrphansService: StorageOrphansService,
     private readonly answerVideoSweepService: AnswerVideoSweepService,
     private readonly examAttemptRetentionSweep: ExamAttemptRetentionSweepService,
+    private readonly recordingUploadNotice: RecordingUploadNoticeService,
     @Inject(TEACHER_NOTIFIER) private readonly notifier: TeacherNotifier,
     private readonly heartbeat: SchedulerHeartbeat,
   ) {}
@@ -103,6 +104,7 @@ export class SchedulerService implements OnApplicationShutdown {
       announceMaterials: (n) => this.materialNewNoticeService.announce(n),
       remindPayments: (n) => this.paymentReminderService.remind(n),
       backfillExamResults: () => this.unreadExamBackfill.backfill(),
+      announceUploads: (n) => this.recordingUploadNotice.announce(n),
     });
     const { prompted: manualPrompted } = (await this.step('ручные каналы', now, (n) =>
       this.manualPromptService.prompt(n),

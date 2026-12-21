@@ -29,11 +29,12 @@ describe('runNoticeSteps', () => {
       announceMaterials: () => Promise.resolve(ok),
       remindPayments: () => Promise.resolve({ reminded: 3 }),
       backfillExamResults: () => Promise.resolve({ sent: 4 }),
+      announceUploads: () => Promise.resolve({ notified: 5 }),
     });
 
     expect(formatNoticeResults(results)).toBe(
       'reminded=2 cancelNotices=1 recordingNotices=1 materialNotices=1 ' +
-        'paymentReminders=3 examBackfills=4',
+        'paymentReminders=3 examBackfills=4 uploadNotices=5',
     );
   });
 
@@ -46,6 +47,7 @@ describe('runNoticeSteps', () => {
       announceMaterials: fail,
       remindPayments: fail,
       backfillExamResults: fail,
+      announceUploads: fail,
     });
 
     expect(results).toEqual({
@@ -55,6 +57,7 @@ describe('runNoticeSteps', () => {
       materialNotices: 0,
       paymentReminders: 0,
       examBackfills: 0,
+      uploadNotices: 0,
     });
   });
 });

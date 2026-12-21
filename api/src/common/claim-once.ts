@@ -12,6 +12,7 @@ export async function claimOnce<T>(
   id: Types.ObjectId,
   field: string,
   now: DateTime,
+  keepUpdatedAt = false,
 ): Promise<boolean> {
   // Имя поля — параметром (три вызывающих сервиса, три разных поля), поэтому
   // фильтр/апдейт не выражаются типизированным `QueryFilter<T>`/`UpdateQuery<T>`
@@ -19,7 +20,11 @@ export async function claimOnce<T>(
   // (splitUpdate), просто оформленный как cast на настоящий тип, не `any`.
   const filter: Record<string, unknown> = { _id: id, [field]: { $exists: false } };
   const update: Record<string, unknown> = { $set: { [field]: now.toJSDate() } };
-  const { modifiedCount } = await model.updateOne(filter as QueryFilter<T>, update);
+  // keepUpdatedAt: у загрузки записи `updatedAt` — момент последней части (ADR-0210),
+  // отметка «сообщили» его двигать не должна.
+  const { modifiedCount } = await model.updateOne(filter as QueryFilter<T>, update, {
+    timestamps: !keepUpdatedAt,
+  });
   return modifiedCount === 1;
 }
 
@@ -34,10 +39,11 @@ export async function releaseClaim<T>(
   model: Model<T>,
   id: Types.ObjectId,
   field: string,
+  keepUpdatedAt = false,
 ): Promise<void> {
   const filter: Record<string, unknown> = { _id: id };
   const update: Record<string, unknown> = { $unset: { [field]: '' } };
-  await model.updateOne(filter as QueryFilter<T>, update);
+  await model.updateOne(filter as QueryFilter<T>, update, { timestamps: !keepUpdatedAt });
 }
 
 // Общая механика для всех четырёх циклов, которые сейчас держат claimOnce

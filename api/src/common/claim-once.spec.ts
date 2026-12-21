@@ -64,6 +64,31 @@ describe('claimOnce', () => {
     expect(updated?.previewSentAt?.toISOString()).toBe(earlier.toJSDate().toISOString());
   });
 
+  it('keepUpdatedAt: отметка не двигает updatedAt, снятие тоже', async () => {
+    const doc = await seed();
+    const before = new Date(0);
+    await model.collection.updateOne({ _id: doc._id }, { $set: { updatedAt: before } });
+
+    await claimOnce(model, doc._id, 'previewSentAt', NOW, true);
+    await releaseClaim(model, doc._id, 'previewSentAt', true);
+
+    const after = (await model.findById(doc._id).lean<{ updatedAt: Date }>())?.updatedAt;
+    expect(after).toEqual(before);
+  });
+
+  it('без keepUpdatedAt отметка двигает updatedAt, как любая запись', async () => {
+    const doc = await seed();
+    await model.collection.updateOne(
+      { _id: doc._id },
+      { $set: { updatedAt: new Date(0) } },
+    );
+
+    await claimOnce(model, doc._id, 'previewSentAt', NOW);
+
+    const after = (await model.findById(doc._id).lean<{ updatedAt: Date }>())?.updatedAt;
+    expect(after?.getTime()).toBeGreaterThan(0);
+  });
+
   it('гонка двух параллельных вызовов на одном документе — true ровно один раз', async () => {
     const doc = await seed();
 
