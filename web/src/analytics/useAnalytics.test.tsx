@@ -98,6 +98,16 @@ describe('useAnalytics', () => {
     expect(startAnalytics).not.toHaveBeenCalled();
   });
 
+  it('вошедший на маршруте с секретом в адресе (/r/<токен>) — клиент не стартует, конфиг не запрашивается', () => {
+    authStatus = 'ok';
+    authMe = makeMe();
+
+    renderHook(() => useAnalytics(), { wrapper: wrapperAt(`/r/${'a'.repeat(32)}`) });
+
+    expect(mockedApiFetch).not.toHaveBeenCalled();
+    expect(startAnalytics).not.toHaveBeenCalled();
+  });
+
   it('есть ключ — клиент стартует с id и ролью/статусом человека', async () => {
     authStatus = 'ok';
     authMe = makeMe({ id: 'u42', roles: ['admin'], status: 'active' });

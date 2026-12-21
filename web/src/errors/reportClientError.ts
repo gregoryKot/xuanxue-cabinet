@@ -16,6 +16,7 @@ import {
 } from '@xuanxue/shared';
 import { apiRoute } from '../api/apiRoute';
 import { ApiError } from '../api/http';
+import { maskReportedPath } from './maskReportedPath';
 
 /** Потолок отчётов за одну загрузку страницы — сломанный экран, который
  * дёргает отчёт на каждый ре-рендер, не должен превратиться в очередь из
@@ -75,7 +76,10 @@ export async function reportClientError(
   if (reportsSentCount >= MAX_REPORTS_PER_PAGE_LOAD) return;
 
   const message = clampClientErrorText(messageOf(error), CLIENT_ERROR_LIMITS.message);
-  const path = clampClientErrorText(window.location.pathname, CLIENT_ERROR_LIMITS.path);
+  const path = clampClientErrorText(
+    maskReportedPath(window.location.pathname),
+    CLIENT_ERROR_LIMITS.path,
+  );
 
   // Дубль — тот же вид, адрес и текст за одну загрузку страницы (например,
   // сбой на каждом ре-рендере одного и того же экрана) — уходит один раз.

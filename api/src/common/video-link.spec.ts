@@ -3,7 +3,12 @@
 import { DateTime } from 'luxon';
 import { EXAM_VIDEO_CONTENT_TYPES } from '@xuanxue/shared';
 import type { SignedDownload } from '../storage/file-store.service';
-import { VIEW_VIDEO, signedVideoUrl, videoDownload } from './video-link';
+import {
+  LESSON_VIEWER_VIDEO_URL_TTL_SECONDS,
+  VIEW_VIDEO,
+  signedVideoUrl,
+  videoDownload,
+} from './video-link';
 
 const DOWNLOAD = { download: true };
 
@@ -95,6 +100,20 @@ describe('signedVideoUrl', () => {
         download: { name: 'video.mov', contentType: 'video/quicktime' },
       },
     ]);
+  });
+
+  it('срок ссылки задаёт вызывающий: 12 часов для записи занятия', () => {
+    const { fileStore, calls } = fakeStore();
+
+    signedVideoUrl({
+      fileStore,
+      doc: { key: 'lesson-videos/z' },
+      now: NOW,
+      options: VIEW_VIDEO,
+      ttlSeconds: LESSON_VIEWER_VIDEO_URL_TTL_SECONDS,
+    });
+
+    expect(calls[0]?.ttl).toBe(12 * HOUR_SECONDS);
   });
 
   it('у записи нет типа — скачивание как video.mp4', () => {

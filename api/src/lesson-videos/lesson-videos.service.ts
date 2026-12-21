@@ -6,6 +6,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import type { Model } from 'mongoose';
 import { LessonRecord } from '../lessons/lesson.schema';
+import { LESSON_VIEWER_VIDEO_URL_TTL_SECONDS } from '../common/video-link';
 import { FileStoreService } from '../storage/file-store.service';
 import type { UserLean } from '../users/users.service';
 import { SignedVideoService } from '../video-uploads/signed-video.service';
@@ -18,6 +19,8 @@ export class LessonVideosService extends SignedVideoService<
   UserLean,
   RawLeanLessonVideo
 > {
+  protected override readonly urlTtlSeconds = LESSON_VIEWER_VIDEO_URL_TTL_SECONDS;
+
   constructor(
     @InjectModel(LessonVideoRecord.name) private readonly model: Model<LessonVideoRecord>,
     @InjectModel(LessonRecord.name) private readonly lessonModel: Model<LessonRecord>,

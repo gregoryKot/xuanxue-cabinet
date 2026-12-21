@@ -20,7 +20,11 @@
 // prefetchFirstScreen.ts кладёт их в prefetchCache.ts, а apiFetch хука
 // экрана заберёт готовый промис при монтировании.
 import type { ComponentType } from 'react';
-import { APP_ERRORS_SCREEN_PATH, NATIVE_CONTINUATION_PATH } from '@xuanxue/shared';
+import {
+  APP_ERRORS_SCREEN_PATH,
+  NATIVE_CONTINUATION_PATH,
+  PUBLIC_RECORDING_PATH_PREFIX,
+} from '@xuanxue/shared';
 import {
   CLASSES_LIST_PATH,
   EXAM_EDITOR_ITEMS_PATH,
@@ -134,6 +138,13 @@ export const ROUTE_MODULES = {
   accessibility: {
     path: ACCESSIBILITY_PATH,
     load: () => import('../accessibility/AccessibilityScreen'),
+    warm: false,
+  },
+  // Запись занятия по ссылке без входа (ADR-0204) — публичный маршрут, как
+  // privacy: и гостю, и вошедшему, вошедшему чанк заранее не нужен.
+  publicRecording: {
+    path: `${PUBLIC_RECORDING_PATH_PREFIX}/:token`,
+    load: () => import('../publicRecording/PublicRecordingScreen'),
     warm: false,
   },
   // Подтверждение почты вторым ключом входа (ADR-0059) — публичный маршрут,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PUBLIC_RECORDING_TOKEN_BYTES,
   PUBLIC_RECORDING_TOKEN_PATTERN,
+  publicRecordingVideoSrc,
 } from './public-recordings';
 
 describe('токен публичной записи', () => {
@@ -16,4 +17,10 @@ describe('токен публичной записи', () => {
       expect(PUBLIC_RECORDING_TOKEN_PATTERN.test(value)).toBe(false);
     },
   );
+});
+
+describe('publicRecordingVideoSrc', () => {
+  it('адрес файла лежит под /api/public/recordings/<токен>/video', () => {
+    expect(publicRecordingVideoSrc('abc')).toBe('/api/public/recordings/abc/video');
+  });
 });

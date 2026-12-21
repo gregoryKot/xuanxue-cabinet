@@ -192,6 +192,38 @@ describe('App', () => {
     expect(screen.queryByRole('heading', { name: 'Главная' })).not.toBeInTheDocument();
   });
 
+  // Запись по ссылке без входа (ADR-0204) — публичный маршрут вне RequireAuth
+  // и AppShell: гость и вошедший видят одну страницу, без редиректов.
+  const RECORDING_PATH = `/r/${'Ab_-'.repeat(8)}`;
+  const PUBLIC_RECORDING = {
+    title: '',
+    className: 'Цигун по вечерам',
+    topic: '',
+    startsAt: '2026-11-08T17:00:00.000Z',
+    hasPoster: false,
+  };
+
+  it('гость на /r/:token — открывается запись без входа', async () => {
+    mockRoute(null, { '/public/recordings/': PUBLIC_RECORDING });
+
+    renderAt(RECORDING_PATH);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Цигун по вечерам' }),
+    ).toBeInTheDocument();
+  });
+
+  it('вошедший на /r/:token — та же страница, без оболочки кабинета', async () => {
+    mockRoute(TEACHER, { '/public/recordings/': PUBLIC_RECORDING });
+
+    renderAt(RECORDING_PATH);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Цигун по вечерам' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Главная' })).not.toBeInTheDocument();
+  });
+
   // Заявление о доступности (ADR-0158) — публичное, как политика: правила
   // требуют держать его на виду у всех, а не только у вошедших.
   it('гость на /accessibility — маршрут открывает AccessibilityScreen, без входа', async () => {
