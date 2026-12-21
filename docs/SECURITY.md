@@ -368,7 +368,13 @@ HTTP-запросы, подделывает тело, заголовки, cookie
   регистра в `req.url`, алёрте админу и журнале сбоев (`maskSecretPath`,
   `pathWithoutQuery`). Троттлинг глобальный, по IP. Гейты: `public-recordings.e2e-spec.ts`,
   `secret-path-log.spec.ts` (настоящий запрос, токена нет во всей строке лога),
-  `public-recording.mapper.spec.ts`.
+  `public-recording.mapper.spec.ts`. Страница зрителя `/r/<токен>` (web): токен не попадает
+  в заголовок вкладки, маршрут в `NO_RECORDING_ROUTES` (запись экрана не идёт), PostHog
+  получает шаблон `/r/:token` (`sanitizeUrl`, `$pathname`, `$session_entry_*`), любое строковое
+  свойство события дополнительно проходит маску токена, а у вошедшего на этой странице клиент не
+  стартует вовсе (posthog-js сам кладёт адрес первой страницы в localStorage и cookie), отчёт о сбое шлёт путь без
+  токена (`maskReportedPath`), `Referrer-Policy: no-referrer` (умолчание helmet) не выдаёт адрес
+  странице R2. Гейты: `analyticsPrivacy.test.ts`, `maskReportedPath.test.ts`.
 - Контроллер без гварда — открытый эндпоинт для всего интернета. Исключения —
   только то, что по смыслу работает до входа или без него: `/api/health`, вебхук
   Telegram (своя проверка `secret_token`), маршруты входа и приглашения под

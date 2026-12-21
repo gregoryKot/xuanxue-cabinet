@@ -475,10 +475,12 @@ export type {
   PublicRecordingDto,
 } from './public-recordings';
 export {
+  PUBLIC_RECORDING_BAD_ADDRESS_MESSAGE,
   PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
   PUBLIC_RECORDING_PATH_PREFIX,
   PUBLIC_RECORDING_TOKEN_BYTES,
   PUBLIC_RECORDING_TOKEN_PATTERN,
+  publicRecordingVideoSrc,
 } from './public-recordings';
 export type {
   ChannelConfig,

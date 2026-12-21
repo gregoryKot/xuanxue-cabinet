@@ -5,6 +5,7 @@
 import type { CaptureResult, Properties } from 'posthog-js';
 import { ROUTE_MODULES, type RouteModule } from '../app/routeModules';
 import { matchRoute } from '../app/routeMatch';
+import { maskReportedPath } from '../errors/maskReportedPath';
 
 /** Путь не совпал ни с одним маршрутом кабинета (или адрес вообще не
  * распарсился) — в PostHog уходит эта константа, а не сырой путь: сырой
@@ -12,13 +13,15 @@ import { matchRoute } from '../app/routeMatch';
  * составили ссылку (SECURITY, минимум персональных данных). */
 export const UNKNOWN_ROUTE_PATH = '/:unknown';
 
-// Маршруты с секретом прямо в адресе (код приглашения, токен письма) — на
+// Маршруты с секретом прямо в адресе (код приглашения, токен письма, токен
+// записи без входа, ADR-0204) — на
 // них запись экрана не идёт вовсе, до всякой маскировки текста (ADR-0143):
 // содержимое поля видно и замаскированному вводу, а адрес виден всегда.
 const NO_RECORDING_ROUTES: ReadonlySet<RouteModule> = new Set([
   ROUTE_MODULES.join,
   ROUTE_MODULES.emailLogin,
   ROUTE_MODULES.emailConfirm,
+  ROUTE_MODULES.publicRecording,
 ]);
 
 function routeTemplateFor(pathname: string): string {
@@ -50,6 +53,9 @@ const URL_PROPERTY_KEYS = [
   '$referrer',
   '$initial_current_url',
   '$initial_referrer',
+  // Первая страница сессии: PostHog кладёт её сам при старте сессии.
+  '$session_entry_url',
+  '$session_entry_referrer',
 ] as const;
 
 // Только путь — PostHog кладёт их отдельно от полного адреса при каждом
@@ -58,6 +64,7 @@ const PATHNAME_PROPERTY_KEYS = [
   '$pathname',
   '$initial_pathname',
   '$prev_pageview_pathname',
+  '$session_entry_pathname',
 ] as const;
 
 // Перегрузка: у события `properties` есть всегда, у `$set`/`$set_once` — не
@@ -83,6 +90,17 @@ function sanitizeProperties(properties: Properties | undefined): Properties | un
       next[key] = routeTemplateFor(value);
       changed = true;
     }
+  }
+  // Страховка поверх перечня ключей: PostHog добавляет адресные свойства
+  // сам и в новых версиях — любое строковое значение без токена записи в
+  // пути (ADR-0204). Перечень выше остаётся нужен: он заменяет весь адрес
+  // шаблоном маршрута, а не только токен.
+  for (const [key, value] of Object.entries(next)) {
+    if (typeof value !== 'string') continue;
+    const masked = maskReportedPath(value);
+    if (masked === value) continue;
+    next[key] = masked;
+    changed = true;
   }
   return changed ? next : properties;
 }
@@ -110,4 +128,11 @@ export function sanitizeEvent(event: CaptureResult | null): CaptureResult | null
 export function isRecordingAllowed(pathname: string): boolean {
   const route = matchRoute(pathname);
   return route === null || !NO_RECORDING_ROUTES.has(route);
+}
+
+/** Страница записи по ссылке без входа (`/r/<токен>`, ADR-0204) — токен в самом
+ * пути. useAnalytics.ts не запускает на ней клиента: posthog-js при старте сам
+ * сохраняет адрес первой страницы в localStorage и cookie. */
+export function isPublicRecordingRoute(pathname: string): boolean {
+  return matchRoute(pathname) === ROUTE_MODULES.publicRecording;
 }

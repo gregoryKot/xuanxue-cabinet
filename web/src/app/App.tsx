@@ -23,6 +23,7 @@ const TelegramLoginCallbackScreen = lazyRoute(ROUTE_MODULES.telegramLogin.load);
 const NativeLoginScreen = lazyRoute(ROUTE_MODULES.nativeLogin.load);
 const JoinScreen = lazyRoute(ROUTE_MODULES.join.load);
 const PrivacyScreen = lazyRoute(ROUTE_MODULES.privacy.load);
+const PublicRecordingScreen = lazyRoute(ROUTE_MODULES.publicRecording.load);
 const AccessibilityScreen = lazyRoute(ROUTE_MODULES.accessibility.load);
 const WelcomeScreen = lazyRoute(ROUTE_MODULES.welcome.load);
 const EmailConfirmScreen = lazyRoute(ROUTE_MODULES.emailConfirm.load);
@@ -85,6 +86,14 @@ export default function App() {
             <Route
               path={ROUTE_MODULES.accessibility.path}
               element={<AccessibilityScreen />}
+            />
+            {/* Запись занятия по ссылке без входа (ADR-0204) — публичный
+                маршрут, вне RequireAuth и AppShell: ученик открывает ссылку
+                из чата, ничего не вводя, и меню кабинета ему не нужно; вошедшему
+                тот же экран, без редиректа в обе стороны. */}
+            <Route
+              path={ROUTE_MODULES.publicRecording.path}
+              element={<PublicRecordingScreen />}
             />
             {/* Подтверждение почты (ADR-0059) — публичный маршрут, вне
                 RequireAuth: экран не требует сессии и не выдаёт её, письмо

@@ -86,16 +86,14 @@ describe('WeekRulesScreen — сбой загрузки', () => {
   it('ApiError — текст ошибки и «Обновить», клик повторяет запрос', async () => {
     const user = userEvent.setup();
     const { ApiError } = await import('../api/http');
-    mockedApiFetch.mockRejectedValueOnce(
-      new ApiError('Сервис недоступен', 503, 'unknown'),
-    );
+    mockApiByPath({ '/classes': new ApiError('Сервис недоступен', 503, 'unknown') });
 
     renderScreen();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Сервис недоступен');
     const retry = screen.getByRole('button', { name: 'Обновить' });
 
-    mockedApiFetch.mockResolvedValueOnce([makeClass()]);
+    mockApiByPath({ '/classes': [makeClass()] });
     await user.click(retry);
 
     expect(await screen.findByText('19:00')).toBeInTheDocument();

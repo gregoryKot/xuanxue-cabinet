@@ -7,6 +7,7 @@ import { useLocation } from 'react-router-dom';
 import type { MeDto } from '@xuanxue/shared';
 import { apiRoute } from '../api/apiRoute';
 import { useAuth } from '../auth/AuthProvider';
+import { isPublicRecordingRoute } from './analyticsPrivacy';
 import type * as PosthogClientModule from './posthogClient';
 
 // Текст только в консоль разработчика — пользователю тут решать нечего,
@@ -39,9 +40,16 @@ export function useAnalytics(): void {
   // адреса, хотя гвард requestedConfig всё равно погасил бы повтор).
   const pathnameRef = useRef(location.pathname);
   pathnameRef.current = location.pathname;
+  // posthog-js при init сам кладёт адрес первой страницы в localStorage и cookie
+  // ($initial_person_info, $client_session_props), раньше нашего before_send.
+  // Пока человек стоит на странице записи по ссылке (токен в пути), клиент не
+  // стартует; начнёт с первого обычного экрана. Код приглашения в `/join/…` так
+  // же лежит в хранилище, но там клиент стартует и сегодня (запись экрана
+  // выключена) — это отдельное решение.
+  const isSecretRoute = isPublicRecordingRoute(location.pathname);
 
   useEffect(() => {
-    if (status !== 'ok' || !me) return;
+    if (status !== 'ok' || !me || isSecretRoute) return;
     if (requestedConfig.current) return; // не переспрашиваем конфиг на каждый рендер
     requestedConfig.current = true;
 
@@ -69,7 +77,7 @@ export function useAnalytics(): void {
       // запросить заново, иначе аналитика тихо не запустится вовсе.
       if (!clientRef.current) requestedConfig.current = false;
     };
-  }, [status, me]);
+  }, [status, me, isSecretRoute]);
 
   // ok → guest (выход) — новый человек за тем же браузером не должен
   // унаследовать чужой distinct_id; следующий вход запросит конфиг заново.
