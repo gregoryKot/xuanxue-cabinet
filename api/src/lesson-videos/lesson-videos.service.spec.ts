@@ -23,6 +23,11 @@ function user(roles: UserRole[]): UserLean {
   return { id: new Types.ObjectId().toString(), roles } as unknown as UserLean;
 }
 
+const signedGetUrl = jest.fn(
+  (key: string, _ttl: number, _now: DateTime) => `https://r2.example/${key}`,
+);
+const TWELVE_HOURS_SECONDS = 12 * 3600;
+
 describe('LessonVideosService', () => {
   let memory: MemoryMongo;
   let connection: Connection;
@@ -39,7 +44,7 @@ describe('LessonVideosService', () => {
     );
     lessonModel = connection.model<LessonRecord>(LessonRecord.name, LessonSchema);
     const fileStore = {
-      signedGetUrl: (key: string) => `https://r2.example/${key}`,
+      signedGetUrl,
     } as unknown as FileStoreService;
     service = new LessonVideosService(videoModel, lessonModel, fileStore);
   }, 60_000);
@@ -80,6 +85,20 @@ describe('LessonVideosService', () => {
       const url = await service.signedUrl(id, user(['teacher']), NOW);
 
       expect(url).toMatch(/^https:\/\/r2\.example\/lesson-videos\//);
+    });
+
+    it('ссылка для вошедших живёт 12 часов: пауза в середине записи её не рвёт', async () => {
+      const id = await makeVideo();
+      signedGetUrl.mockClear();
+
+      await service.signedUrl(id, user(['teacher']), NOW);
+
+      expect(signedGetUrl).toHaveBeenCalledWith(
+        expect.any(String),
+        TWELVE_HOURS_SECONDS,
+        NOW,
+        undefined,
+      );
     });
 
     it('ученик получает ссылку, когда видео стоит в записи занятия', async () => {

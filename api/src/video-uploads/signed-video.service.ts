@@ -6,7 +6,12 @@
 // инстанс (ADR-0057).
 import type { DateTime } from 'luxon';
 import type { VideoAccess } from '../common/video-redirect';
-import { VIEW_VIDEO, signedVideoUrl, type VideoUrlOptions } from '../common/video-link';
+import {
+  VIDEO_URL_TTL_SECONDS,
+  VIEW_VIDEO,
+  signedVideoUrl,
+  type VideoUrlOptions,
+} from '../common/video-link';
 import type { FileStoreService, ObjectStream } from '../storage/file-store.service';
 import { parseVideoRange } from './video-bytes';
 import { readPoster } from './video-poster';
@@ -24,6 +29,9 @@ export abstract class SignedVideoService<
   U,
   Doc extends SignedVideoDoc,
 > implements VideoAccess<U> {
+  /** Срок подписанной ссылки; вид, которому нужен другой, переопределяет поле. */
+  protected readonly urlTtlSeconds: number = VIDEO_URL_TTL_SECONDS;
+
   protected constructor(protected readonly fileStore: FileStoreService) {}
 
   /** Права и готовность: чужому, не готовому и несуществующему — один и тот же
@@ -42,7 +50,13 @@ export abstract class SignedVideoService<
     options: VideoUrlOptions = VIEW_VIDEO,
   ): Promise<string> {
     const doc = await this.loadAccessibleDoc(id, user);
-    return signedVideoUrl({ fileStore: this.fileStore, doc, now, options });
+    return signedVideoUrl({
+      fileStore: this.fileStore,
+      doc,
+      now,
+      options,
+      ttlSeconds: this.urlTtlSeconds,
+    });
   }
 
   /** Кадр-превью — те же права, что у видео (ADR-0165). */
