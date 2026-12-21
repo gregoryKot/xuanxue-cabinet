@@ -62,3 +62,25 @@ export async function openLessonVideoDb(): Promise<LessonVideoDb> {
     },
   };
 }
+
+export type PlaybackCounters = Pick<
+  LessonVideoRecord,
+  'plays' | 'playFailures' | 'firstFrameMsTotal' | 'firstFrameSamples'
+>;
+
+/** Готовое видео с заданной датой загрузки и счётчиками воспроизведения (ADR-0206):
+ * `createdAt` в схеме ставит mongoose, поэтому правим мимо него. */
+export async function createVideoAt(
+  model: Model<LessonVideoRecord>,
+  createdAt: Date,
+  counters: PlaybackCounters,
+): Promise<void> {
+  const doc = await model.create({
+    key: `lesson-videos/${new Types.ObjectId().toString()}`,
+    sizeBytes: 1,
+    fingerprint: 'f',
+    status: 'ready',
+    ...counters,
+  });
+  await model.collection.updateOne({ _id: doc._id }, { $set: { createdAt } });
+}

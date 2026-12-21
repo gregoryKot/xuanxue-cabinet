@@ -4,6 +4,7 @@
 // Троттлинг — глобальный, бакет по IP (CLAUDE.md правило 4); мутирующий POST под
 // CSRF-гвардом, как все. Токен в логах маскируется (logging/request-serializer.ts).
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -26,6 +27,9 @@ import {
   setVideoRedirect,
   type RedirectResponseLike,
 } from '../common/video-redirect';
+import { PLAY_EVENTS_THROTTLE } from './play-events-throttle';
+import { VideoPlaybackEventDto } from './dto/video-playback-event.dto';
+import { LessonVideoPlaybackService } from './lesson-video-playback.service';
 import { PublicRecordingsService } from './public-recordings.service';
 
 // Счётчик пишет в базу: строже глобального лимита (120/мин по IP), тот же профиль, что у
@@ -37,7 +41,10 @@ const VIEWS_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
 // `${src}/poster`); литералами, чтобы их читал check-route-collisions.
 @Controller('public/recordings')
 export class PublicRecordingsController {
-  constructor(private readonly recordings: PublicRecordingsService) {}
+  constructor(
+    private readonly recordings: PublicRecordingsService,
+    private readonly playback: LessonVideoPlaybackService,
+  ) {}
 
   @Get(':token')
   @Public()
@@ -74,5 +81,19 @@ export class PublicRecordingsController {
   @HttpCode(HttpStatus.NO_CONTENT)
   views(@Param('token') token: string): Promise<void> {
     return this.recordings.countView(token);
+  }
+
+  // Бакет троттлинга — IP (токен неверифицирован, CLAUDE.md правило 4); отказ любого
+  // рода — тот же 404, что у остальных адресов записи.
+  @Post(':token/play-events')
+  @Public()
+  @Throttle(PLAY_EVENTS_THROTTLE)
+  @ApiRoute('POST /public/recordings/:token/play-events')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  playEvents(
+    @Param('token') token: string,
+    @Body() body: VideoPlaybackEventDto,
+  ): Promise<void> {
+    return this.playback.recordForToken(token, body);
   }
 }

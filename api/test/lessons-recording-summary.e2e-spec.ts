@@ -67,6 +67,11 @@ describe('Lessons recording summary (e2e)', () => {
 
     expect(res.status).toBe(200);
     const dto = res.body as LessonRecordingSummaryDto;
-    expect(dto).toEqual({ periodDays: 30, lessonsPast: 2, lessonsWithRecording: 1 });
+    expect(dto).toEqual({
+      periodDays: 30,
+      lessonsPast: 2,
+      lessonsWithRecording: 1,
+      playback: { plays: 0, playFailures: 0, firstFrameMsTotal: 0, firstFrameSamples: 0 },
+    });
   });
 });

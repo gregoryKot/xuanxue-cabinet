@@ -17,6 +17,7 @@ import { putPrefetched } from '../api/prefetchCache';
 import { makeClass, makeLesson } from '../test-support/planningFixtures';
 import { stubViewerTimeZone } from '../test-support/viewerTimeZone';
 import PlanningScreen from './PlanningScreen';
+import { EMPTY_SUMMARY } from '../test-support/recordingSummaryFixtures';
 
 stubViewerTimeZone();
 
@@ -54,10 +55,7 @@ describe('PlanningScreen — данные из prefetchCache', () => {
     putPrefetched(CLASSES_LIST_PATH, Promise.resolve([cls]));
     putPrefetched(CHANNELS_LIST_PATH, Promise.resolve([]));
     putPrefetched(apiRoutePath('GET /groups'), Promise.resolve([]));
-    putPrefetched(
-      LESSON_RECORDING_SUMMARY_PATH,
-      Promise.resolve({ periodDays: 30, lessonsPast: 0, lessonsWithRecording: 0 }),
-    );
+    putPrefetched(LESSON_RECORDING_SUMMARY_PATH, Promise.resolve(EMPTY_SUMMARY));
 
     renderScreen();
 
@@ -71,7 +69,11 @@ describe('PlanningScreen — данные из prefetchCache', () => {
 
   it('кэш пуст — экран идёт в сеть, как обычно (предзагрузка не обязательна)', async () => {
     const fetchMock = vi.fn().mockImplementation((url: string) => {
-      const body = url.startsWith('/api/lessons') ? [makeLesson()] : [makeClass()];
+      const body = url.startsWith('/api/lessons/recording-summary')
+        ? EMPTY_SUMMARY
+        : url.startsWith('/api/lessons')
+          ? [makeLesson()]
+          : [makeClass()];
       return Promise.resolve({
         ok: true,
         status: 200,

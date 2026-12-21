@@ -4,11 +4,14 @@
 // расширяет shared/src/lessons.ts (134 строки, файл-храповик CLAUDE.md
 // «Храповики») — отдельный файл под своё DTO и форматтер.
 import { pluralRu, type PluralForms } from './plural-ru';
+import type { VideoPlaybackSummaryDto } from './video-playback';
 
 export interface LessonRecordingSummaryDto {
   periodDays: number;
   lessonsPast: number;
   lessonsWithRecording: number;
+  /** Запуски записей, загруженных за период (ADR-0206); текст — в web, там акценты. */
+  playback: VideoPlaybackSummaryDto;
 }
 
 /** За сколько последних дней считается число — рядом с типом, как
