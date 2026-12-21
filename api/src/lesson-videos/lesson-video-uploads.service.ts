@@ -120,7 +120,7 @@ export class LessonVideoUploadsService extends StaffVideoUploads<
       if (value === undefined) $unset[name] = '';
       else $set[name] = value;
     }
-    await this.model.updateOne({ _id: id }, { ...($set && { $set }), $unset });
+    await this.model.updateOne({ _id: id }, { $set, $unset });
   }
 
   async complete(

@@ -15,11 +15,15 @@ import type {
   StartRecordingUploadInput,
   VideoUploadDto,
 } from '@xuanxue/shared';
-import { NotFoundError } from '../common/errors';
+import { ConflictError, NotFoundError } from '../common/errors';
 import { LessonVideoUploadsService } from '../lesson-videos/lesson-video-uploads.service';
 import { LessonRecord } from './lesson.schema';
 import { LESSON_NOT_FOUND, assertLessonId } from './lessons.queries';
 import { LessonsService } from './lessons.service';
+
+/** Запись с этой ссылкой уже лежит в занятии: `addRecording` по url ничего не добавил. */
+export const RECORDING_URL_TAKEN_MESSAGE =
+  'В занятии уже есть запись с этой ссылкой, файл к ней не добавился. Уберите ссылку у загрузки или удалите прежнюю запись и повторите.';
 
 @Injectable()
 export class LessonRecordingUploadsService {
@@ -59,6 +63,16 @@ export class LessonRecordingUploadsService {
       body.poster,
       body.codec,
     );
-    return this.lessons.addRecording(lessonId, { videoId, title, url }, now);
+    const lesson = await this.lessons.addRecording(
+      lessonId,
+      { videoId, title, url },
+      now,
+    );
+    // `addRecording` молчит, если запись с той же ссылкой уже есть: без проверки клиент
+    // увидел бы успех, а видео осталось бы сиротой и ушло к уборщику.
+    if (!lesson.recordings.some((recording) => recording.videoId === videoId)) {
+      throw new ConflictError(RECORDING_URL_TAKEN_MESSAGE);
+    }
+    return lesson;
   }
 }
