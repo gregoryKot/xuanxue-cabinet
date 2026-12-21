@@ -55,7 +55,15 @@ export function videoDownload(
 // Ссылка живёт час — дольше, чем у файла материала (десять минут, ADR-0057):
 // файл скачивают один раз, а ролик плеер докачивает range-запросами по тому
 // же подписанному адресу всё время, пока его смотрят и перематывают.
-const VIDEO_URL_TTL_SECONDS = 3600;
+export const VIDEO_URL_TTL_SECONDS = 3600;
+
+// Запись занятия для вошедших — 12 часов: занятие идёт 60–90 минут, и зритель
+// ставит паузу, уходит и возвращается; на часовой ссылке просмотр рвётся посреди
+// записи. Ссылку выдаёт `GET /lesson-videos/:id`, каждый раз после проверки
+// входа, так что утечка ограничена тем, кому право уже дано. Публичной ссылке
+// без входа, видео вопросов и ответов это не распространяется: на часе держится
+// обещание «закрыть ссылку — доступ пропадёт в пределах часа» (ADR-0204).
+export const LESSON_VIEWER_VIDEO_URL_TTL_SECONDS = 12 * 3600;
 
 interface SignedVideoUrlInput {
   fileStore: Pick<FileStoreService, 'signedGetUrl'>;
@@ -63,6 +71,8 @@ interface SignedVideoUrlInput {
   doc: { key: string; contentType?: string };
   now: DateTime;
   options: VideoUrlOptions;
+  /** Срок жизни ссылки; по умолчанию час. */
+  ttlSeconds?: number;
 }
 
 /** Подписанная ссылка на видео для просмотра или скачивания. Право доступа
@@ -72,7 +82,8 @@ export function signedVideoUrl({
   doc,
   now,
   options,
+  ttlSeconds = VIDEO_URL_TTL_SECONDS,
 }: SignedVideoUrlInput): string {
   const download = videoDownload(options, doc.contentType);
-  return fileStore.signedGetUrl(doc.key, VIDEO_URL_TTL_SECONDS, now, download);
+  return fileStore.signedGetUrl(doc.key, ttlSeconds, now, download);
 }

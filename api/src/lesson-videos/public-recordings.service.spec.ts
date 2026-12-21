@@ -16,9 +16,10 @@ describe('PublicRecordingsService', () => {
   let db: LessonVideoDb;
   let share: LessonVideoShareService;
   let service: PublicRecordingsService;
-  const fileStore = {
-    signedGetUrl: (key: string) => `https://r2.example/${key}`,
-  } as unknown as FileStoreService;
+  const signedGetUrl = jest.fn(
+    (key: string, _ttl: number, _now: DateTime) => `https://r2.example/${key}`,
+  );
+  const fileStore = { signedGetUrl } as unknown as FileStoreService;
 
   beforeAll(async () => {
     db = await openLessonVideoDb();
@@ -94,6 +95,15 @@ describe('PublicRecordingsService', () => {
     await db.attach(id);
     await expectNotFound(service.get(token));
     await expectNotFound(service.signedUrl(token, NOW, { download: false }));
+  });
+
+  it('публичная ссылка R2 живёт час, не дольше: на этом держится «закрыть — за час» (ADR-0204)', async () => {
+    const { token } = await sharedVideo();
+    signedGetUrl.mockClear();
+
+    await service.signedUrl(token, NOW, { download: false });
+
+    expect(signedGetUrl).toHaveBeenCalledWith(expect.any(String), 3600, NOW, undefined);
   });
 
   it('сбой счётчика просмотров не роняет запрос, но попадает в error-лог', async () => {
