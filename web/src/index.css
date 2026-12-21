@@ -747,6 +747,78 @@ main[tabindex='-1']:focus {
   opacity: 0;
   animation: xuanxue-fade-in var(--motion-fast) 700ms forwards;
 }
+/* Две кнопки кадра, когда место просмотра запомнено (PlayerPoster.tsx): главная
+   «Продолжить с 23:10» терракотой, «С начала» — тёмной пилюлей с белой рамкой
+   (AA на любом кадре). Цели ≥44 px; на 360 px длинное «1:23:10» помещается, а
+   на узком экране текст переносится, не вылезая за сцену. Запуск: главная
+   показывает кольцо вместо текста, «С начала» тускнеет. */
+.xuanxue-player-choice {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 28px);
+}
+.xuanxue-player-resume,
+.xuanxue-player-restart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 24px;
+  border: 0;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity var(--motion-fast);
+}
+.xuanxue-player-resume {
+  min-height: 56px;
+  background: var(--terracotta);
+  color: var(--terracotta-contrast);
+  box-shadow:
+    0 0 0 3px var(--on-stage),
+    0 2px 14px rgba(0, 0, 0, 0.35);
+}
+.xuanxue-player-restart {
+  background: var(--stage-pill);
+  color: var(--on-stage);
+  box-shadow: 0 0 0 2px var(--on-stage);
+}
+/* Фокус — светлая обводка с тёмной прослойкой между ней и кнопкой, как у
+   «Смотреть»: на светлом кадре одна светлая обводка сливается с картинкой. */
+.xuanxue-player-resume:focus-visible {
+  outline: 3px solid var(--on-stage);
+  outline-offset: 6px;
+  box-shadow:
+    0 0 0 3px var(--on-stage),
+    0 0 0 6px var(--stage);
+}
+.xuanxue-player-restart:focus-visible {
+  outline: 3px solid var(--on-stage);
+  outline-offset: 5px;
+  box-shadow:
+    0 0 0 2px var(--on-stage),
+    0 0 0 5px var(--stage);
+}
+.xuanxue-player-choice[data-starting='true'] .xuanxue-player-restart {
+  opacity: 0.5;
+}
+/* Блок из двух кнопок (112 px) стоит по центру кадра 185 px и занимает почти всю
+   высоту: плашка уходит под него, к нижнему краю, а не на верх главной кнопки. */
+.xuanxue-player-hint[data-pair='true'] {
+  top: auto;
+  bottom: 4px;
+  padding-block: 4px;
+}
 @keyframes xuanxue-fade-in {
   to {
     opacity: 1;
@@ -949,6 +1021,47 @@ main[tabindex='-1']:focus {
 }
 .xuanxue-player-note[data-empty='true'] {
   opacity: 0;
+}
+
+/* Светлый пульт под видео (video-player/PlayerTray.tsx): пилюли 44 px на
+   карточке, включённая — тушью. Две пилюли с подписями 16 px рядом занимают
+   около 300 px и помещаются в 328 px плеера на 360-м экране; шире — переносятся.
+   Анимируется только цвет фона (гасится блоком reduced-motion ниже). */
+.xuanxue-player-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  font-family: var(--font-text);
+}
+.xuanxue-player-pill {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--control-border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--motion-fast);
+}
+.xuanxue-player-pill[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ink-contrast);
+}
+.xuanxue-player-pill:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.xuanxue-player-tray-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 16px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -75,15 +75,17 @@ export function useCoverStart({
     videoRef.current?.focus({ preventScroll: true });
   }, [status, videoRef]);
 
-  function rememberFocus(): void {
+  function isFocusOnStage(): boolean {
     const video = videoRef.current;
     const active = document.activeElement;
-    refocusRef.current =
-      !!video && active !== video && !!video.parentElement?.contains(active);
+    return !!video && active !== video && !!video.parentElement?.contains(active);
   }
 
   function press(): void {
     if (status === 'starting') return;
+    // Фокус запоминаем в самом нажатии: «С начала» убирает пару кнопок ещё до
+    // `playing`, и к тому времени фокус уже упал бы на body.
+    refocusRef.current = isFocusOnStage();
     dispatch('press');
     // Синхронно, до любого await. Отказ (политика автозапуска, прерванная
     // загрузка) возвращает кадр с кнопкой, а не вечную «Загрузку».
@@ -100,7 +102,7 @@ export function useCoverStart({
     preload: isEnabled && result !== 'missing' ? 'none' : 'metadata',
     press,
     onPlaying: () => {
-      rememberFocus();
+      if (isFocusOnStage()) refocusRef.current = true;
       dispatch('playing');
     },
     onPosterLoad: () => setResult('loaded'),
