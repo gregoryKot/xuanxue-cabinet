@@ -8,18 +8,26 @@ import { Injectable } from '@nestjs/common';
 import type { DateTime } from 'luxon';
 import { ExamVideoSweepService } from '../exam-videos/exam-video-sweep.service';
 import { LessonVideoSweepService } from '../lesson-videos/lesson-video-sweep.service';
+import { RecordingBindSweepService } from '../lessons/recording-bind-sweep.service';
 
 @Injectable()
 export class VideoOrphansSweepService {
   constructor(
     private readonly examVideos: ExamVideoSweepService,
     private readonly lessonVideos: LessonVideoSweepService,
+    private readonly recordingBind: RecordingBindSweepService,
   ) {}
 
   async removeOrphans(now: DateTime): Promise<{ removed: number }> {
+    // Записи занятий: сначала привязка (ADR-0209) — готовый файл без записи в занятии не
+    // должен попасть под уборщика. Её сбой поднимается наверх и пропускает уборку записей:
+    // не зная, что привязано, файлы не удаляем. Видео вопросов от этого не зависит.
+    const lessonSweep = this.recordingBind
+      .bindReady(now)
+      .then(() => this.lessonVideos.removeOrphans(now));
     const results = await Promise.allSettled([
       this.examVideos.removeOrphans(now),
-      this.lessonVideos.removeOrphans(now),
+      lessonSweep,
     ]);
     let removed = 0;
     for (const result of results) {

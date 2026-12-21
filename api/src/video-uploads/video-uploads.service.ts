@@ -18,6 +18,7 @@ import { StorageOrphansService } from '../storage/storage-orphans.service';
 import { assembleVideoUpload } from './video-upload-assemble';
 import { uploadVideoPart, type UploadPartInput } from './video-upload-part';
 import { completeVideoUpload, type CompleteInput } from './video-upload-complete';
+import { releaseUploadStorage } from './video-upload-discard';
 import { sweepStaleUploads, type SweepStaleInput } from './video-upload-stale';
 import { startVideoUpload, type StartUploadInput } from './video-upload-start';
 import type { RawLeanVideoUpload } from './video-upload.mapper';
@@ -74,6 +75,16 @@ export class VideoUploadsService {
     input: SweepStaleInput,
   ): Promise<number> {
     return sweepStaleUploads({ model, ...this.storage() }, input);
+  }
+
+  /** Освободить хранилище отменённой загрузки: прервать multipart, объект — журналу
+   * сирот. Документ уже забрал вызывающий. Тот же код, что у «начали другой файл» и
+   * у уборщика брошенных. */
+  releaseStorage(
+    upload: Pick<RawLeanVideoUpload, 'key' | 'uploadId'>,
+    now: DateTime,
+  ): Promise<void> {
+    return releaseUploadStorage(this.storage(), upload, now, 'отменённую загрузку');
   }
 
   private storage(): {

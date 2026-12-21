@@ -6,12 +6,21 @@
 import { pluralRu, type PluralForms } from './plural-ru';
 import type { VideoPlaybackSummaryDto } from './video-playback';
 
+/** Загрузки записей файлом за период (ADR-0209): сколько дошло до готового файла и
+ * сколько загрузок сейчас не закончены. Текст — в web, там акценты. */
+export interface RecordingUploadsSummaryDto {
+  uploaded: number;
+  pending: number;
+}
+
 export interface LessonRecordingSummaryDto {
   periodDays: number;
   lessonsPast: number;
   lessonsWithRecording: number;
   /** Запуски записей, загруженных за период (ADR-0206); текст — в web, там акценты. */
   playback: VideoPlaybackSummaryDto;
+  /** Загрузки файлом за период (ADR-0209). */
+  uploads: RecordingUploadsSummaryDto;
 }
 
 /** За сколько последних дней считается число — рядом с типом, как

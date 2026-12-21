@@ -3,6 +3,7 @@
 // называет занятие, а `complete` сам ставит запись в занятие, отдельного шага
 // `POST /lessons/:id/recording` у экрана больше нет.
 import type { StartLessonVideoInput } from './lesson-videos';
+import type { VideoUploadDto } from './video-uploads';
 
 export interface StartRecordingUploadInput extends StartLessonVideoInput {
   lessonId: string;
@@ -10,4 +11,26 @@ export interface StartRecordingUploadInput extends StartLessonVideoInput {
   title?: string;
   /** Ссылка для каналов (https). Нет — запись видна только в кабинете. */
   url?: string;
+}
+
+/** Незаконченная загрузка записи (ADR-0209): то, что нужно экрану, чтобы показать её и
+ * продолжить, без имени файла, ключа в хранилище и отпечатка. Части и их размер те же,
+ * что у `VideoUploadDto`, — по ним браузер докачивает недостающие. */
+export interface PendingRecordingUploadDto extends VideoUploadDto {
+  lessonId: string;
+  /** Заявленный размер файла, байты. */
+  sizeBytes: number;
+  /** Название будущей записи, если учитель его задал. */
+  title?: string;
+  /** ISO 8601, UTC. */
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Query `GET /recording-uploads`: незаконченные загрузки записи того, кто спрашивает. */
+export interface ListRecordingUploadsQuery {
+  /** Только загрузки в это занятие. */
+  lessonId?: string;
+  /** По умолчанию 50, максимум 200 (LIST_LIMIT_DEFAULT / LIST_LIMIT_MAX). */
+  limit?: number;
 }
