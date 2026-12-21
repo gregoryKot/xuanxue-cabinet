@@ -21,9 +21,10 @@ import { LessonRecord } from './lesson.schema';
 import { LESSON_NOT_FOUND, assertLessonId } from './lessons.queries';
 import { LessonsService } from './lessons.service';
 
-/** Запись с этой ссылкой уже лежит в занятии: `addRecording` по url ничего не добавил. */
+/** Запись с этой ссылкой уже лежит в занятии: `addRecording` по url ничего не добавил.
+ * Файл не теряется: страховочная привязка (ADR-0208) поставит его без ссылки. */
 export const RECORDING_URL_TAKEN_MESSAGE =
-  'В занятии уже есть запись с этой ссылкой, файл к ней не добавился. Уберите ссылку у загрузки или удалите прежнюю запись и повторите.';
+  'В занятии уже есть запись с этой ссылкой. Файл загружен и сам встанет в занятие без ссылки через несколько минут, загружать его заново не нужно.';
 
 @Injectable()
 export class LessonRecordingUploadsService {

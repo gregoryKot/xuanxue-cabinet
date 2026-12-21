@@ -74,6 +74,10 @@ export class LessonVideoSweepService {
         {
           ...LESSON_VIDEO_READY_FILTER,
           createdAt: { $lt: boundary },
+          // Возраст сироты — от готовности: загрузка, которую докачивали несколько дней,
+          // готова только что, и страховочная привязка (ADR-0208) ждёт её ещё минуты.
+          // Нет `completedAt` (старые документы) — хватает `createdAt`.
+          $or: [{ completedAt: { $exists: false } }, { completedAt: { $lt: boundary } }],
           _id: { $nin: used },
         },
         { _id: 1, key: 1 },

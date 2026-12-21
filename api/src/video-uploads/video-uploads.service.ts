@@ -18,7 +18,7 @@ import { StorageOrphansService } from '../storage/storage-orphans.service';
 import { assembleVideoUpload } from './video-upload-assemble';
 import { uploadVideoPart, type UploadPartInput } from './video-upload-part';
 import { completeVideoUpload, type CompleteInput } from './video-upload-complete';
-import { discardUpload } from './video-upload-discard';
+import { releaseUploadStorage } from './video-upload-discard';
 import { sweepStaleUploads, type SweepStaleInput } from './video-upload-stale';
 import { startVideoUpload, type StartUploadInput } from './video-upload-start';
 import type { RawLeanVideoUpload } from './video-upload.mapper';
@@ -77,19 +77,14 @@ export class VideoUploadsService {
     return sweepStaleUploads({ model, ...this.storage() }, input);
   }
 
-  /** Убрать одну незаконченную загрузку: прервать multipart, объект — журналу сирот,
-   * документ — удалить. Тот же код, что у «начали другой файл» и у уборщика брошенных. */
-  discard<T extends VideoUploadRecord>(
-    model: Model<T>,
-    upload: Pick<RawLeanVideoUpload, '_id' | 'key' | 'uploadId'>,
+  /** Освободить хранилище отменённой загрузки: прервать multipart, объект — журналу
+   * сирот. Документ уже забрал вызывающий. Тот же код, что у «начали другой файл» и
+   * у уборщика брошенных. */
+  releaseStorage(
+    upload: Pick<RawLeanVideoUpload, 'key' | 'uploadId'>,
     now: DateTime,
   ): Promise<void> {
-    return discardUpload(
-      { model, ...this.storage() },
-      upload,
-      now,
-      'отменённую загрузку',
-    );
+    return releaseUploadStorage(this.storage(), upload, now, 'отменённую загрузку');
   }
 
   private storage(): {

@@ -94,9 +94,7 @@ export class RecordingBindSweepService {
       }
     }
     if (result.bound + result.detached > 0) {
-      this.logger.warn(
-        `recording.bind bound=${result.bound} detached=${result.detached}`,
-      );
+      this.logger.log(`recording.bind bound=${result.bound} detached=${result.detached}`);
     }
     return result;
   }

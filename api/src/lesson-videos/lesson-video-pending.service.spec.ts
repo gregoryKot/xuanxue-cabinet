@@ -75,6 +75,7 @@ describe('LessonVideoPendingService', () => {
       await upload({ createdBy: other });
       await upload({ status: 'ready' });
       await upload({ lessonId: undefined });
+      await upload({ r2CompletedAt: new Date() });
 
       const list = await service.list(me.toString(), {});
 
@@ -116,6 +117,18 @@ describe('LessonVideoPendingService', () => {
       );
       expect(removeNow).toHaveBeenCalledTimes(1);
       await expect(db.model.countDocuments({})).resolves.toBe(0);
+    });
+
+    it('документ забран раньше, чем тронут R2: идущий рядом complete не найдёт загрузку', async () => {
+      const id = await upload();
+      let leftWhenAborted = -1;
+      abortMultipartUpload.mockImplementationOnce(async () => {
+        leftWhenAborted = await db.model.countDocuments({ _id: id });
+      });
+
+      await service.cancel(id, me.toString(), NOW);
+
+      expect(leftWhenAborted).toBe(0);
     });
 
     it('сбой прерывания в R2 не мешает убрать документ', async () => {
