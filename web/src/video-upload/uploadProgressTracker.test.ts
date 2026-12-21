@@ -15,7 +15,7 @@ function setup(initial: Partial<VideoUploadState> = {}) {
   const holder = {
     state: {
       ...IDLE_VIDEO_UPLOAD_STATE,
-      phase: 'uploading',
+      phase: 'uploading' as const,
       totalBytes: TOTAL,
       ...initial,
     },
