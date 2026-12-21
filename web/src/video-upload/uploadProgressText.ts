@@ -11,7 +11,7 @@ const PERCENT_SCALE = 100;
 // остановки и заглушал всё остальное на экране.
 const ANNOUNCE_STEPS = [75, 50, 25] as const;
 // Неразрывный пробел: «42 %» не переносится на две строки.
-const PERCENT_SIGN = ' %';
+export const PERCENT_SIGN = ' %';
 
 const ASSEMBLING_TEXT = 'Собираем файл…';
 

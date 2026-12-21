@@ -57,7 +57,7 @@ describe('LessonRecordingUploadsService', () => {
       startsAt: NOW.toJSDate(),
       durationMin: 60,
     });
-    return lesson.id as string;
+    return lesson.id;
   }
 
   describe('start', () => {

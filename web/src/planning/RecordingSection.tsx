@@ -34,10 +34,17 @@ interface RecordingSectionProps {
   lessonId: string;
   recordings: RecordingDto[];
   onAdd: (lessonId: string, input: AddRecordingInput) => Promise<void>;
+  /** Название занятия для плашки загрузки (lessonUploadLabel.ts). */
+  uploadLabel: string;
 }
 
-export function RecordingSection({ lessonId, recordings, onAdd }: RecordingSectionProps) {
-  const form = useRecordingForm(lessonId, onAdd);
+export function RecordingSection({
+  lessonId,
+  recordings,
+  onAdd,
+  uploadLabel,
+}: RecordingSectionProps) {
+  const form = useRecordingForm(lessonId, onAdd, uploadLabel);
 
   return (
     <section style={rowStyle}>

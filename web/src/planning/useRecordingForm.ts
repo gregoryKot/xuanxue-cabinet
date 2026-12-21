@@ -16,6 +16,7 @@ import {
 } from '../video-upload/useVideoUpload';
 import { isVideoUploadActive } from '../video-upload/videoUploadState';
 import { lessonVideoTransport } from './lessonVideoTransport';
+import { lessonPagePath } from './lessonUploadLabel';
 import { toAddRecordingInput, validateRecordingForm } from './recordingFormInput';
 
 export interface UseRecordingFormResult {
@@ -43,6 +44,7 @@ const ADD_RECORDING_ERROR = 'Не удалось добавить запись. 
 export function useRecordingForm(
   lessonId: string,
   onAdd: (lessonId: string, input: AddRecordingInput) => Promise<void>,
+  uploadLabel: string,
 ): UseRecordingFormResult {
   const [title, setTitle] = useState('');
   const [url, setUrl] = useState('');
@@ -61,6 +63,9 @@ export function useRecordingForm(
     // вкладки (ADR-0180).
     canCompress: false,
     uploadKey: `lesson-recording:${lessonId}`,
+    // Плашка загрузки на других экранах (UploadBanner.tsx): что грузится и куда вернуться.
+    label: uploadLabel,
+    returnTo: lessonPagePath(lessonId),
   });
   const { selectFile, reset } = upload;
   // Вернувшийся экран не выбирал файл сам: имя берём из стора (загрузка с этим ключом

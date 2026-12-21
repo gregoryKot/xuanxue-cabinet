@@ -9,6 +9,7 @@ import type { AddRecordingInput, LessonVideoDto } from '@xuanxue/shared';
 import { ApiError } from '../api/http';
 import type * as HttpModule from '../api/http';
 import { mockApiByPath, resetApiFetchBetweenTests } from '../test-support/apiFetchMock';
+import { getBannerVideoUploads } from '../video-upload/videoUploadBannerSource';
 import { getVideoUploadState } from '../video-upload/videoUploadStore';
 import { RecordingSection } from './RecordingSection';
 
@@ -52,7 +53,9 @@ function renderSection() {
   const onAdd = vi
     .fn<(lessonId: string, input: AddRecordingInput) => Promise<void>>()
     .mockResolvedValue(undefined);
-  render(<RecordingSection lessonId="l1" recordings={[]} onAdd={onAdd} />);
+  render(
+    <RecordingSection lessonId="l1" recordings={[]} onAdd={onAdd} uploadLabel="Тайцзи" />,
+  );
   return { onAdd, user: userEvent.setup() };
 }
 
@@ -190,7 +193,12 @@ describe('RecordingSection — файл записи', () => {
       .mockResolvedValue(undefined);
     const user = userEvent.setup();
     const first = render(
-      <RecordingSection lessonId="l1" recordings={[]} onAdd={onAdd} />,
+      <RecordingSection
+        lessonId="l1"
+        recordings={[]}
+        onAdd={onAdd}
+        uploadLabel="Тайцзи"
+      />,
     );
     await pickFile(user);
     await screen.findByRole('progressbar');
@@ -200,7 +208,14 @@ describe('RecordingSection — файл записи', () => {
     await waitFor(() =>
       expect(getVideoUploadState('lesson-recording:l1').phase).toBe('done'),
     );
-    render(<RecordingSection lessonId="l1" recordings={[]} onAdd={onAdd} />);
+    render(
+      <RecordingSection
+        lessonId="l1"
+        recordings={[]}
+        onAdd={onAdd}
+        uploadLabel="Тайцзи"
+      />,
+    );
 
     expect(await screen.findByText('zanyatie.mp4')).toBeInTheDocument();
     expect(screen.queryByLabelText('Выбрать файл записи')).not.toBeInTheDocument();
@@ -211,6 +226,24 @@ describe('RecordingSection — файл записи', () => {
         url: undefined,
         videoId: 'v1',
       }),
+    );
+  });
+
+  // Плашка загрузки на других экранах знает, что грузится и куда вернуть (ADR-0205).
+  it('передаёт загрузке подпись занятия и адрес его страницы', async () => {
+    mockApiByPath({
+      [START_PATH]: session([]),
+      [PART_PATH]: session([1]),
+      [COMPLETE_PATH]: new Promise<LessonVideoDto>(() => {}),
+    });
+    const { user } = renderSection();
+
+    await pickFile(user);
+
+    await waitFor(() =>
+      expect(getBannerVideoUploads()).toMatchObject([
+        { key: 'lesson-recording:l1', label: 'Тайцзи', returnTo: '/planning/l1' },
+      ]),
     );
   });
 });
