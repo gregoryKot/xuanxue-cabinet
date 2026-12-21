@@ -13,7 +13,7 @@ vi.mock('./http', async () => {
 
 resetApiFetchBetweenTests();
 
-describe('отправители отчётов о воспроизведении (ADR-0205)', () => {
+describe('отправители отчётов о воспроизведении (ADR-0206)', () => {
   it('вошедший — на адрес видео, тело — само событие', async () => {
     mockedApiFetch.mockResolvedValue(undefined);
 

@@ -1,4 +1,4 @@
-// Запросы к счётчикам воспроизведения записей (ADR-0205). Чистые функции с моделью
+// Запросы к счётчикам воспроизведения записей (ADR-0206). Чистые функции с моделью
 // параметром — как lesson-recording-summary.queries.ts.
 import type { Model, Types } from 'mongoose';
 import type { VideoPlaybackEvent, VideoPlaybackSummaryDto } from '@xuanxue/shared';

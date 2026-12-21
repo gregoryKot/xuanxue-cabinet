@@ -43,7 +43,7 @@ export interface LessonVideosRoutes {
     body: undefined;
     response: void;
   };
-  // Плеер сообщает: запись пошла или не открылась (ADR-0205). Только счётчики.
+  // Плеер сообщает: запись пошла или не открылась (ADR-0206). Только счётчики.
   'POST /lesson-videos/:id/play-events': {
     query: undefined;
     body: VideoPlaybackReport;

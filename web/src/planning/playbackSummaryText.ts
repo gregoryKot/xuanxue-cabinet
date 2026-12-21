@@ -1,4 +1,4 @@
-// Вторая фраза числа раздела «Занятия» (ADR-0025, ADR-0205): сколько раз запускали записи,
+// Вторая фраза числа раздела «Занятия» (ADR-0025, ADR-0206): сколько раз запускали записи,
 // загруженные за период, сколько раз видео не открылось и сколько ждали первый кадр.
 // Акценты `**…**` рисует RichText, поэтому фраза живёт в web, а не в shared (там маркер
 // показался бы звёздочками в Telegram — check-text-accents.mjs). Склонение — pluralRu.
@@ -32,7 +32,11 @@ function firstFramePhrase({
 /** Пустая строка, когда сказать нечего: ни занятий, ни запусков — первая часть строки
  * («Пока нечего показать…») уже честна, вторая «никто не запускал» была бы повтором. */
 export function formatPlaybackSummary(summary: LessonRecordingSummaryDto): string {
-  const { periodDays, lessonsPast, playback } = summary;
+  // При выкате старый инстанс ещё отвечает без `playback` (expand → contract):
+  // новый экран на таком ответе молчит, а не падает.
+  const playback: VideoPlaybackSummaryDto | undefined = summary.playback;
+  if (!playback) return '';
+  const { periodDays, lessonsPast } = summary;
   const { plays, playFailures } = playback;
   const period = formatDaysRu(periodDays);
   if (plays === 0 && playFailures === 0) {

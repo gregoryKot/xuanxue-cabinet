@@ -1,4 +1,4 @@
-// e2e счётчиков воспроизведения записей (ADR-0205): вошедший сообщает по id видео, зритель
+// e2e счётчиков воспроизведения записей (ADR-0206): вошедший сообщает по id видео, зритель
 // без входа — по токену ссылки. Право — как у просмотра; чужому и без права — 404 с тем же
 // телом, что у остальных адресов. Счётчики читаем из базы: запись → чтение.
 import { getModelToken } from '@nestjs/mongoose';
@@ -16,7 +16,7 @@ import {
 
 const STARTED = { kind: 'started', firstFrameMs: 1800 };
 
-describe('Счётчики воспроизведения записи (e2e, ADR-0205)', () => {
+describe('Счётчики воспроизведения записи (e2e, ADR-0206)', () => {
   let testApp: TestApp;
   const h = createPublicRecordingHelpers(() => testApp);
   const { server, uploadReady, staffRequest, sharedRecording, notFoundBody } = h;

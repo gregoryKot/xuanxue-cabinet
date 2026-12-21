@@ -10,7 +10,7 @@ export interface LessonRecordingSummaryDto {
   periodDays: number;
   lessonsPast: number;
   lessonsWithRecording: number;
-  /** Запуски записей, загруженных за период (ADR-0205); текст — в web, там акценты. */
+  /** Запуски записей, загруженных за период (ADR-0206); текст — в web, там акценты. */
   playback: VideoPlaybackSummaryDto;
 }
 

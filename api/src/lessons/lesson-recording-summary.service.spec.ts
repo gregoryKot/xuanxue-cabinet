@@ -63,7 +63,7 @@ describe('LessonRecordingSummaryService', () => {
     });
   });
 
-  it('запуски считаются по записям, загруженным за окно (ADR-0205)', async () => {
+  it('запуски считаются по записям, загруженным за окно (ADR-0206)', async () => {
     await createVideoAt(videoModel, NOW.minus({ days: 3 }).toJSDate(), {
       plays: 4,
       playFailures: 1,

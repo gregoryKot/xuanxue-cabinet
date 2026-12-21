@@ -1,4 +1,4 @@
-// Счётчики воспроизведения записи (ADR-0205), сторона плеера. Чистая часть — с
+// Счётчики воспроизведения записи (ADR-0206), сторона плеера. Чистая часть — с
 // подставными часами и отправителем; хук и плеер — через настоящие события `<video>`.
 import { fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

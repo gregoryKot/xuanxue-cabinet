@@ -16,7 +16,7 @@ export interface PublicRecordingsRoutes {
     body: undefined;
     response: void;
   };
-  // Плеер сообщает: запись пошла или не открылась (ADR-0205). Не то же, что `views`:
+  // Плеер сообщает: запись пошла или не открылась (ADR-0206). Не то же, что `views`:
   // там «по ссылке смотрели» для учителя, здесь счётчики для школы.
   'POST /public/recordings/:token/play-events': {
     query: undefined;

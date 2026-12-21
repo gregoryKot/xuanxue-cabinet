@@ -68,7 +68,7 @@ export type PlaybackCounters = Pick<
   'plays' | 'playFailures' | 'firstFrameMsTotal' | 'firstFrameSamples'
 >;
 
-/** Готовое видео с заданной датой загрузки и счётчиками воспроизведения (ADR-0205):
+/** Готовое видео с заданной датой загрузки и счётчиками воспроизведения (ADR-0206):
  * `createdAt` в схеме ставит mongoose, поэтому правим мимо него. */
 export async function createVideoAt(
   model: Model<LessonVideoRecord>,

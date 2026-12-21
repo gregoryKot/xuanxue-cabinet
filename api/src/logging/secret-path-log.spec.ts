@@ -36,7 +36,7 @@ class ProbeController {
     return { length: token.length };
   }
 
-  // Счётчики воспроизведения (ADR-0205) — POST по тому же токену в пути.
+  // Счётчики воспроизведения (ADR-0206) — POST по тому же токену в пути.
   @Post(':token/play-events')
   playEvents(@Param('token') token: string): { length: number } {
     return { length: token.length };

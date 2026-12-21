@@ -356,7 +356,7 @@ HTTP-запросы, подделывает тело, заголовки, cookie
   `GET …/:token/video` (302 на R2, `?download=1`), `GET …/:token/video/poster` и
   `POST …/:token/views` (204, счётчик; CSRF-заголовок обязателен, как у любого
   мутирующего; свой лимит 5 в минуту по IP, как у client-errors) и
-  `POST …/:token/play-events` (204, счётчики воспроизведения, ADR-0205; лимит 10 в
+  `POST …/:token/play-events` (204, счётчики воспроизведения, ADR-0206; лимит 10 в
   минуту по IP). Все `@Public()`: доступ даёт токен (24 случайных байта, base64url,
   `lesson_videos.shareToken`), открывает и закрывает его только штат
   (`GET`/`POST`/`DELETE /api/lesson-videos/:id/share-link`, `POST` с `lessonId`) и только
@@ -377,7 +377,7 @@ HTTP-запросы, подделывает тело, заголовки, cookie
   стартует вовсе (posthog-js сам кладёт адрес первой страницы в localStorage и cookie), отчёт о сбое шлёт путь без
   токена (`maskReportedPath`), `Referrer-Policy: no-referrer` (умолчание helmet) не выдаёт адрес
   странице R2. Гейты: `analyticsPrivacy.test.ts`, `maskReportedPath.test.ts`.
-- Счётчики воспроизведения записей (ADR-0205): плеер записи занятия шлёт `POST
+- Счётчики воспроизведения записей (ADR-0206): плеер записи занятия шлёт `POST
 /api/lesson-videos/:id/play-events` (вошедший, право как у просмотра) или `POST
 /api/public/recordings/:token/play-events` (зритель по ссылке). Собираем четыре
   числа на самой записи: запусков, сбоев, сумму миллисекунд до первого кадра и число

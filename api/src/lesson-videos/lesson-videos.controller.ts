@@ -121,7 +121,7 @@ export class LessonVideosController extends VideoRedirectController<UserLean> {
     return this.share.close(id);
   }
 
-  // Плеер сообщает, что запись пошла или не открылась (ADR-0205): без @Roles, как у GET
+  // Плеер сообщает, что запись пошла или не открылась (ADR-0206): без @Roles, как у GET
   // :id — доступ решает сервис по тому же правилу, что у просмотра.
   @Post(':id/play-events')
   @ApiRoute('POST /lesson-videos/:id/play-events')

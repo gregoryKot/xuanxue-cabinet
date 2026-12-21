@@ -16,6 +16,11 @@ describe('formatPlaybackSummary', () => {
     expect(formatPlaybackSummary(summary({}, 0))).toBe('');
   });
 
+  it('ответ старого сервера без поля playback (момент выката) — пусто, без падения', () => {
+    const { playback: _omitted, ...old } = summary({});
+    expect(formatPlaybackSummary(old as LessonRecordingSummaryDto)).toBe('');
+  });
+
   it('занятия есть, запусков нет — честное «пока никто не запускал», без нулей и NaN', () => {
     expect(formatPlaybackSummary(summary({}))).toBe(
       'Записи, загруженные за 30 дней, пока никто не запускал.',

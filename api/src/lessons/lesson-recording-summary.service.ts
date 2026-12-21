@@ -1,7 +1,7 @@
 // GET /lessons/recording-summary (docs/PLAN.md §14 слой 3.5, CLAUDE.md
 // «Продуктовая фича = число в своём разделе», ADR-0025) — за
 // RECORDING_SUMMARY_PERIOD_DAYS дней сколько занятий прошло и у скольких из
-// них есть запись; плюс запуски записей, загруженных за этот срок (ADR-0205).
+// них есть запись; плюс запуски записей, загруженных за этот срок (ADR-0206).
 // Отдельный сервис, не метод LessonsService (151 строка, CLAUDE.md «Храповики» —
 // check-file-size-ratchet.mjs считает каждый файл).
 import { Injectable } from '@nestjs/common';

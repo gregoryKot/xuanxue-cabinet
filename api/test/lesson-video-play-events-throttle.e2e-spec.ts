@@ -1,4 +1,4 @@
-// Лимит сообщений плеера у вошедшего (ADR-0205): без него один ученик циклом раздул бы
+// Лимит сообщений плеера у вошедшего (ADR-0206): без него один ученик циклом раздул бы
 // число запусков и среднее время первого кадра. Бакет — по сессии, не по общему адресу.
 import request from 'supertest';
 import type { ApiErrorBody } from '@xuanxue/shared';
@@ -11,7 +11,7 @@ import {
 
 const PLAY_EVENTS_PER_MINUTE = 10;
 
-describe('Лимит сообщений плеера у вошедшего (e2e, ADR-0205)', () => {
+describe('Лимит сообщений плеера у вошедшего (e2e, ADR-0206)', () => {
   let testApp: TestApp;
   const h = createPublicRecordingHelpers(() => testApp);
 
