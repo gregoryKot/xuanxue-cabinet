@@ -68,10 +68,11 @@ describe('PublicRecordingScreen', () => {
     expect(screen.getByText('Занятие целиком')).toBeInTheDocument();
     const video = container.querySelector('video');
     expect(video).toHaveAttribute('src', `/api/public/recordings/${TOKEN}/video`);
-    expect(video).toHaveAttribute(
-      'poster',
+    expect(container.querySelector('img.xuanxue-player-frame')).toHaveAttribute(
+      'src',
       `/api/public/recordings/${TOKEN}/video/poster`,
     );
+    expect(screen.getByRole('button', { name: 'Смотреть запись' })).toBeInTheDocument();
     // Заголовок вкладки ставит пассивный эффект: ждём его, а не читаем сразу.
     await waitFor(() => expect(document.title).toBe('Тайцзи для начинающих — Сюань-Сюэ'));
     expect(document.title).not.toContain(TOKEN);

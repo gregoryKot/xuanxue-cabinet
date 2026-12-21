@@ -122,7 +122,10 @@ describe('ArchivedLessonCard — записи', () => {
 
     const video = container.querySelector('video');
     expect(video).toHaveAttribute('src', '/api/lesson-videos/v1');
-    expect(video).toHaveAttribute('poster', '/api/lesson-videos/v1/poster');
+    expect(container.querySelector('img')).toHaveAttribute(
+      'src',
+      '/api/lesson-videos/v1/poster',
+    );
     expect(video).toHaveAttribute('aria-label', 'Занятие целиком');
     expect(screen.getByText('Занятие целиком')).toBeInTheDocument();
     // Мёртвой ссылки «Открыть запись» без адреса быть не должно.
