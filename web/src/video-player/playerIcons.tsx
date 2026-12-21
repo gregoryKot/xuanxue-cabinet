@@ -68,9 +68,9 @@ function Skip({ isBack, ...props }: IconProps & { isBack: boolean }) {
       </g>
       <text
         x="12"
-        y="15"
+        y="15.4"
         textAnchor="middle"
-        fontSize="7.5"
+        fontSize="9.5"
         fontWeight="700"
         fill="currentColor"
         fontFamily="var(--font-text)"

@@ -48,7 +48,8 @@ export function ScrubBar({
   }
 
   function handleDown(event: PointerEvent<HTMLElement>): void {
-    if (!event.isPrimary || !isSeekable(duration)) return;
+    // Правая кнопка открывает меню и не присылает pointerup: тянуть только левой.
+    if (!event.isPrimary || event.button !== 0 || !isSeekable(duration)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     setDragTime(pointerTime(event, duration));
     onHold(true);
@@ -86,6 +87,7 @@ export function ScrubBar({
       }
       onPointerUp={handleUp}
       onPointerCancel={endDrag}
+      onLostPointerCapture={endDrag}
       onKeyDown={handleKey}
     >
       <div className="xuanxue-player-track">

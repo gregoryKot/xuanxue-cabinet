@@ -103,6 +103,8 @@
      от пустого. Просмотренное — --terracotta. */
   --stage-track: rgba(224, 219, 209, 0.35);
   --stage-track-loaded: rgba(224, 219, 209, 0.7);
+  /* Подложка-пилюля под текстом на кадре: длительность, «Загружаем…», время. */
+  --stage-pill: rgba(23, 26, 19, 0.78);
   --motion-fast: 160ms;
 
   /* Старые имена токенов — их ещё читают не переехавшие на новые компоненты
@@ -685,7 +687,7 @@ main[tabindex='-1']:focus {
   z-index: 1;
   padding: 4px 10px;
   border-radius: 999px;
-  background: rgba(23, 26, 19, 0.78);
+  background: var(--stage-pill);
   font-size: 15px;
   font-weight: 500;
 }
@@ -738,7 +740,7 @@ main[tabindex='-1']:focus {
   max-width: calc(100% - 28px);
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(23, 26, 19, 0.78);
+  background: var(--stage-pill);
   white-space: nowrap;
   text-align: center;
   font-size: 15px;
@@ -854,7 +856,12 @@ main[tabindex='-1']:focus {
   min-height: 44px;
 }
 .xuanxue-player-clock {
-  font-size: 15px;
+  /* Своя подложка: вуаль у этой высоты уже почти прозрачна, на светлом кадре
+     текст без неё не набирал AA. */
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--stage-pill);
+  font-size: 16px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -932,11 +939,11 @@ main[tabindex='-1']:focus {
   top: 6px;
   left: 50%;
   max-width: calc(100% - 16px);
-  padding: 5px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(23, 26, 19, 0.78);
+  background: var(--stage-pill);
   text-align: center;
-  font-size: 14px;
+  font-size: 15px;
   transform: translateX(-50%);
   pointer-events: none;
 }

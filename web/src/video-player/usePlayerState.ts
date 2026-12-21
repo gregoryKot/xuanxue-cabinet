@@ -34,9 +34,17 @@ const SYNC_EVENTS = [
   'ended',
   'seeking',
   'seeked',
+  'emptied',
+  'canplay',
+  'error',
 ] as const;
 // Ожидание заканчивается любым из них: данные пришли, пауза или конец.
 const WAITING_END_EVENTS = new Set(['playing', 'pause', 'ended', 'seeked']);
+// Перезагрузка источника (`load()` из useVideoRecovery): по спецификации элемент
+// на время обнуляет время и длительность и шлёт `emptied`. Пока новые данные
+// не пришли, панель держит прошлое состояние, иначе она показала бы «0:00 / —»
+// и «Смотреть», будто место потеряно. Заканчивается любым из них.
+const RELOAD_END_EVENTS = new Set(['canplay', 'playing', 'seeked', 'error', 'ended']);
 
 /** Конец загруженного отрезка, в котором лежит `time`; 0 — такого нет. */
 export function readBufferedEnd(buffered: TimeRanges, time: number): number {
@@ -66,11 +74,18 @@ export function usePlayerState(
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
+    let isReloading = false;
     const sync = (event?: Event) => {
+      const type = event?.type;
       setState((previous) => {
-        const isWaiting = event
-          ? event.type === 'waiting' ||
-            (previous.isWaiting && !WAITING_END_EVENTS.has(event.type))
+        // Перезагрузка начинается, только если метаданные уже были.
+        if (type === 'emptied' && Number.isFinite(previous.duration)) {
+          isReloading = true;
+        }
+        if (type && RELOAD_END_EVENTS.has(type)) isReloading = false;
+        if (isReloading) return { ...previous, isWaiting: true };
+        const isWaiting = type
+          ? type === 'waiting' || (previous.isWaiting && !WAITING_END_EVENTS.has(type))
           : previous.isWaiting;
         return read(video, isWaiting);
       });

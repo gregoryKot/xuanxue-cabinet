@@ -225,22 +225,110 @@ describe('PlayerChrome: автоскрытие', () => {
     expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'false');
   });
 
-  it('мышь над плеером держит панель, касание пальцем — нет', () => {
+  it('неподвижная мышь панель не держит, движение мыши продлевает показ, касание пальцем — нет', () => {
     const h = setup();
     startPlaying(h);
     const chrome = chromeOf(h.container);
 
-    fireEvent.pointerEnter(chrome, { pointerType: 'touch' });
-    advance(AUTO_HIDE_MS);
-    expect(chrome).toHaveAttribute('data-visible', 'false');
     fireEvent.pointerEnter(chrome, { pointerType: 'mouse' });
     advance(AUTO_HIDE_MS);
-    expect(chrome).toHaveAttribute('data-visible', 'true');
-    fireEvent.pointerLeave(chrome, { pointerType: 'mouse' });
+    expect(chrome).toHaveAttribute('data-visible', 'false');
     fireEvent.pointerMove(chrome, { pointerType: 'mouse' });
+    expect(chrome).toHaveAttribute('data-visible', 'true');
     advance(AUTO_HIDE_MS);
+    expect(chrome).toHaveAttribute('data-visible', 'false');
+    fireEvent.pointerMove(chrome, { pointerType: 'touch' });
 
     expect(chrome).toHaveAttribute('data-visible', 'false');
+  });
+
+  // Chrome ставит фокус на нажатую кнопку: порядок событий настоящий, а фокус
+  // от нажатия не «видимый» (jsdom по-своему считает :focus-visible).
+  function pressLikeChrome(element: HTMLElement): void {
+    element.matches = (selector: string) =>
+      selector !== ':focus-visible' && Element.prototype.matches.call(element, selector);
+    fireEvent.pointerDown(element, { pointerType: 'touch' });
+    act(() => element.focus());
+    fireEvent.click(element);
+  }
+
+  it('фокус от нажатия кнопки не держит панель: через 3 с она прячется', () => {
+    const h = setup();
+    startPlaying(h);
+
+    pressLikeChrome(screen.getByRole('button', { name: FORWARD_LABEL }));
+    advance(AUTO_HIDE_MS);
+
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'false');
+  });
+
+  it('после нажатия кнопки тап по видео тоже прячет панель', () => {
+    const h = setup();
+    startPlaying(h);
+    const surface = h.container.querySelector('.xuanxue-player-surface') as HTMLElement;
+
+    pressLikeChrome(screen.getByRole('button', { name: BACK_LABEL }));
+    pressLikeChrome(surface);
+    advance(AUTO_HIDE_MS);
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'false');
+    pressLikeChrome(surface);
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'true');
+    pressLikeChrome(surface);
+
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'false');
+  });
+
+  it('после нажатия мышью Tab с клавиатуры снова считается фокусом клавиатуры', () => {
+    const h = setup();
+    startPlaying(h);
+    pressLikeChrome(screen.getByRole('button', { name: BACK_LABEL }));
+
+    fireEvent.keyDown(screen.getByRole('button', { name: BACK_LABEL }), { key: 'Tab' });
+    act(() => screen.getByRole('button', { name: PAUSE_LABEL }).focus());
+    advance(AUTO_HIDE_MS * 2);
+
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'true');
+  });
+
+  it('браузер без :focus-visible: фокус от нажатия всё равно не держит панель', () => {
+    const h = setup();
+    startPlaying(h);
+    const forward = screen.getByRole('button', { name: FORWARD_LABEL });
+    forward.matches = (selector: string) => {
+      if (selector === ':focus-visible') throw new SyntaxError('unsupported');
+      return Element.prototype.matches.call(forward, selector);
+    };
+
+    fireEvent.pointerDown(forward, { pointerType: 'touch' });
+    act(() => forward.focus());
+    advance(AUTO_HIDE_MS);
+
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'false');
+  });
+
+  it('нажатие по видео не берёт фокус (mousedown отменяется)', () => {
+    const h = setup();
+    const surface = h.container.querySelector('.xuanxue-player-surface') as HTMLElement;
+
+    expect(fireEvent.mouseDown(surface)).toBe(false);
+  });
+
+  it('на паузе тап по видео прячет панель, следующий тап и пуск возвращают', () => {
+    const h = setup();
+    const surface = h.container.querySelector('.xuanxue-player-surface') as HTMLElement;
+
+    fireEvent.click(surface);
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'false');
+    expect(h.state.paused).toBe(true);
+    fireEvent.click(surface);
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'true');
+    fireEvent.click(surface);
+    h.state.paused = false;
+    emitVideo(h.video, 'play');
+    h.state.paused = true;
+    emitVideo(h.video, 'pause');
+
+    expect(chromeOf(h.container)).toHaveAttribute('data-visible', 'true');
   });
 
   it('ожидание данных возвращает панель, пока видео ждёт', () => {
@@ -386,10 +474,11 @@ describe('PlayerChrome: шкала', () => {
 
   it('самое длинное время «1:02:07 / 1:28:00» укладывается в ширину 328 px', () => {
     // Ширина плеера на телефоне 360 px — 328 px; в строке рядом кнопка 44 px и
-    // отступы по 12 px. Знак цифры в 15 px при tabular-nums — не шире 0,62 em.
+    // отступы по 12 px, у времени своя подложка с отступами по 10 px. Знак цифры
+    // в 16 px при tabular-nums — не шире 0,62 em.
     const longest = '10:59:59 / 10:59:59';
-    const glyphPx = 15 * 0.62;
-    const free = 328 - 2 * 12 - 44;
+    const glyphPx = 16 * 0.62;
+    const free = 328 - 2 * 12 - 44 - 2 * 10;
 
     expect(longest.length * glyphPx).toBeLessThan(free);
     expect('1:02:07 / 1:28:00'.length).toBeLessThanOrEqual(longest.length);

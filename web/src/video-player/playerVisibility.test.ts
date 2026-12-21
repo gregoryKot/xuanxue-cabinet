@@ -4,10 +4,12 @@ import { isChromeVisible, type VisibilityInput } from './playerVisibility';
 const PLAYING_IDLE: VisibilityInput = {
   isPlaying: true,
   isWaiting: false,
+  isEnded: false,
   hasFocus: false,
-  isHovered: false,
   isAwake: false,
+  isDismissed: false,
 };
+const PAUSED: VisibilityInput = { ...PLAYING_IDLE, isPlaying: false };
 
 describe('isChromeVisible', () => {
   it('игра идёт, никто не трогал дольше 3 секунд — панель спрятана', () => {
@@ -17,10 +19,22 @@ describe('isChromeVisible', () => {
   it.each([
     ['недавнее касание', { isAwake: true }],
     ['фокус внутри панели', { hasFocus: true }],
-    ['мышь над плеером', { isHovered: true }],
     ['видео ждёт данные', { isWaiting: true }],
-    ['пауза или конец записи', { isPlaying: false }],
+    ['конец записи', { isPlaying: false, isEnded: true }],
   ])('%s — панель видна', (_name, patch) => {
     expect(isChromeVisible({ ...PLAYING_IDLE, ...patch })).toBe(true);
+  });
+
+  it('на паузе панель видна без срока', () => {
+    expect(isChromeVisible(PAUSED)).toBe(true);
+  });
+
+  it('на паузе тап по видео прячет панель, фокус и конец записи возвращают', () => {
+    const dismissed = { ...PAUSED, isDismissed: true };
+
+    expect(isChromeVisible(dismissed)).toBe(false);
+    expect(isChromeVisible({ ...dismissed, hasFocus: true })).toBe(true);
+    expect(isChromeVisible({ ...dismissed, isWaiting: true })).toBe(true);
+    expect(isChromeVisible({ ...dismissed, isEnded: true })).toBe(true);
   });
 });

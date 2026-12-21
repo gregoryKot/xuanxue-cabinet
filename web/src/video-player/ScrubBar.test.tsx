@@ -68,6 +68,31 @@ describe('ScrubBar: значения для скринридера', () => {
 });
 
 describe('ScrubBar: палец', () => {
+  it('правая кнопка мыши перетаскивания не начинает', () => {
+    const { slider, onHold } = setup();
+
+    fireEvent.pointerDown(slider, {
+      clientX: 100,
+      pointerId: 1,
+      isPrimary: true,
+      button: 2,
+    });
+
+    expect(slider).toHaveAttribute('data-dragging', 'false');
+    expect(onHold).not.toHaveBeenCalled();
+  });
+
+  it('потеря захвата без pointerup заканчивает перетаскивание без перемотки', () => {
+    const { slider, onSeek, onHold } = setup();
+    pointer('Down', slider, 100);
+
+    fireEvent.lostPointerCapture(slider, { pointerId: 1 });
+
+    expect(slider).toHaveAttribute('data-dragging', 'false');
+    expect(onHold).toHaveBeenLastCalledWith(false);
+    expect(onSeek).not.toHaveBeenCalled();
+  });
+
   it('перетаскивание: видео не дёргается, пузырь показывает время, перемотка по отпусканию', () => {
     const { slider, onSeek, onHold, container } = setup();
 

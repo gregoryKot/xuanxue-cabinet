@@ -50,7 +50,12 @@ export default function PlayerChrome({
   const actions = usePlayerActions(videoRef);
   const fullscreen = useFullscreen(containerRef, videoRef);
   const [isHolding, setHolding] = useState(false);
-  const visibility = useChromeVisibility(state.isPlaying, state.isWaiting, isHolding);
+  const visibility = useChromeVisibility({
+    isPlaying: state.isPlaying,
+    isWaiting: state.isWaiting,
+    isEnded: state.isEnded,
+    isHolding,
+  });
   const stall = useStallLevel(state.isWaiting);
   useEffect(() => {
     onReady(true);
@@ -77,6 +82,8 @@ export default function PlayerChrome({
         className="xuanxue-player-surface"
         tabIndex={-1}
         aria-hidden="true"
+        // Нажатие по видео не берёт фокус: иначе он остался бы внутри панели.
+        onMouseDown={(event) => event.preventDefault()}
         onClick={visibility.toggle}
       />
       <div className="xuanxue-player-controls" onPointerDown={visibility.wake}>
@@ -87,7 +94,7 @@ export default function PlayerChrome({
             aria-label={BACK_LABEL}
             onClick={() => actions.seekBy(-SKIP_SECONDS)}
           >
-            <SkipBackIcon size={32} />
+            <SkipBackIcon size={40} />
           </button>
           <button
             type="button"
@@ -109,7 +116,7 @@ export default function PlayerChrome({
             aria-label={FORWARD_LABEL}
             onClick={() => actions.seekBy(SKIP_SECONDS)}
           >
-            <SkipForwardIcon size={32} />
+            <SkipForwardIcon size={40} />
           </button>
         </div>
         <div className="xuanxue-player-bottom">

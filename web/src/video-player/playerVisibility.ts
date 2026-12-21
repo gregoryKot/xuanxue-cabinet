@@ -6,18 +6,21 @@ export const AUTO_HIDE_MS = 3000;
 export interface VisibilityInput {
   isPlaying: boolean;
   isWaiting: boolean;
-  /** Фокус внутри панели: клавиатурный пользователь не должен терять кнопку. */
+  isEnded: boolean;
+  /** Клавиатурный фокус внутри панели: пользователь не должен терять кнопку. */
   hasFocus: boolean;
-  /** Мышь над плеером. Касание пальцем сюда не попадает. */
-  isHovered: boolean;
   /** С последнего касания или движения мыши прошло меньше AUTO_HIDE_MS. */
   isAwake: boolean;
+  /** Человек сам спрятал панель тапом по видео; снимается следующим касанием. */
+  isDismissed: boolean;
 }
 
-/** Скрыта панель только во время игры без ожидания, фокуса и мыши. На паузе, в
- * конце записи и при загрузке она видна всегда: человек стоит в паре метров от
- * телефона и должен видеть, что происходит. */
+/** Во время игры панель уходит через 3 с без касаний. На паузе она видна, пока
+ * человек сам не спрятал её тапом: центральный ряд закрывает фигуру учителя, а
+ * на паузе как раз рассматривают позу. При загрузке и в конце записи видна
+ * всегда: человек стоит в паре метров от телефона и должен видеть, что
+ * происходит. Мышь панель не держит: в полном экране курсор всегда над плеером. */
 export function isChromeVisible(input: VisibilityInput): boolean {
-  if (!input.isPlaying || input.isWaiting) return true;
-  return input.hasFocus || input.isHovered || input.isAwake;
+  if (input.isWaiting || input.isEnded || input.hasFocus) return true;
+  return input.isPlaying ? input.isAwake : !input.isDismissed;
 }

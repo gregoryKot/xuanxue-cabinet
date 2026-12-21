@@ -66,6 +66,47 @@ describe('usePlayerState', () => {
     expect(hook.result.current.isWaiting).toBe(false);
   });
 
+  it('перезагрузка посреди просмотра держит прошлые место и длительность и показывает ожидание', () => {
+    const { video, state, hook } = setup({ paused: false, duration: 3480 });
+    state.currentTime = 1390;
+    emitVideo(video, 'timeupdate');
+
+    // load(): элемент обнуляется и встаёт на паузу, pause не приходит.
+    state.currentTime = 0;
+    state.duration = Number.NaN;
+    state.paused = true;
+    emitVideo(video, 'emptied');
+    emitVideo(video, 'timeupdate');
+
+    expect(hook.result.current).toMatchObject({
+      isPlaying: true,
+      isWaiting: true,
+      currentTime: 1390,
+      duration: 3480,
+    });
+    state.duration = 3480;
+    emitVideo(video, 'loadedmetadata');
+    state.currentTime = 1390;
+    state.paused = false;
+    emitVideo(video, 'seeked');
+    emitVideo(video, 'playing');
+
+    expect(hook.result.current).toMatchObject({
+      isPlaying: true,
+      isWaiting: false,
+      currentTime: 1390,
+      duration: 3480,
+    });
+  });
+
+  it('emptied до метаданных (первая загрузка) ожидания не включает', () => {
+    const { video, hook } = setup();
+
+    emitVideo(video, 'emptied');
+
+    expect(hook.result.current.isWaiting).toBe(false);
+  });
+
   it('конец записи: не играет, isEnded', () => {
     const { video, state, hook } = setup({ paused: false, duration: 60 });
 

@@ -1,10 +1,13 @@
 // Автоскрытие панели (ADR-0208): 3 с без касаний, только во время игры. Скрытая
 // панель остаётся в дереве доступности и в порядке Tab: она лишь прозрачна и не
 // ловит нажатия (иначе тап «показать панель» попал бы в невидимую «+10 с»),
-// а фокус внутри возвращает её на экран.
+// а клавиатурный фокус внутри возвращает её на экран. Фокус от нажатия мышью
+// или пальцем не считается: Chrome ставит его на нажатую кнопку, и панель
+// застряла бы на экране до конца занятия.
 import {
   useCallback,
   useEffect,
+  useRef,
   useState,
   type FocusEvent,
   type PointerEvent,
@@ -18,26 +21,45 @@ interface ChromeVisibility {
   /** Тап по видео: показать или спрятать. */
   toggle: () => void;
   handlers: {
-    onFocus: () => void;
+    onFocus: (event: FocusEvent<HTMLElement>) => void;
     onBlur: (event: FocusEvent<HTMLElement>) => void;
-    onPointerEnter: (event: PointerEvent<HTMLElement>) => void;
+    onPointerDownCapture: () => void;
+    onClickCapture: () => void;
+    onKeyDownCapture: () => void;
     onPointerMove: (event: PointerEvent<HTMLElement>) => void;
-    onPointerLeave: (event: PointerEvent<HTMLElement>) => void;
   };
 }
 
-export function useChromeVisibility(
-  isPlaying: boolean,
-  isWaiting: boolean,
-  isHolding: boolean,
-): ChromeVisibility {
+interface VisibilityFlags {
+  isPlaying: boolean;
+  isWaiting: boolean;
+  isEnded: boolean;
+  /** Палец на шкале: панель не прячется, пока человек тянет. */
+  isHolding: boolean;
+}
+
+/** Фокус клавиатуры по мнению браузера; без поддержки селектора — не знаем. */
+function isFocusVisible(target: HTMLElement): boolean {
+  try {
+    return target.matches(':focus-visible');
+  } catch {
+    return false;
+  }
+}
+
+export function useChromeVisibility(flags: VisibilityFlags): ChromeVisibility {
+  const { isPlaying, isWaiting, isEnded, isHolding } = flags;
   const [isAwake, setAwake] = useState(true);
   // Каждое касание перезапускает отсчёт, даже если панель уже «не спит».
   const [wakeCount, setWakeCount] = useState(0);
   const [hasFocus, setFocus] = useState(false);
-  const [isHovered, setHovered] = useState(false);
+  const [isDismissed, setDismissed] = useState(false);
+  // Последнее нажатие было мышью или пальцем и ещё не закончилось кликом:
+  // фокус, который браузер ставит в этот момент, клавиатурным не считается.
+  const isPointerActive = useRef(false);
 
   const wake = useCallback(() => {
+    setDismissed(false);
     setAwake(true);
     setWakeCount((count) => count + 1);
   }, []);
@@ -48,40 +70,52 @@ export function useChromeVisibility(
     return () => clearTimeout(timer);
   }, [isAwake, wakeCount]);
 
-  // Пуск или продолжение: человек только что нажал, дать ему увидеть панель.
+  // Пуск или пауза: человек только что нажал, дать ему увидеть панель.
   useEffect(() => {
-    if (isPlaying) wake();
+    wake();
   }, [isPlaying, wake]);
 
   const isVisible = isChromeVisible({
     isPlaying,
     isWaiting,
-    // Палец на шкале держит панель так же, как фокус клавиатуры.
+    isEnded,
     hasFocus: hasFocus || isHolding,
-    isHovered,
     isAwake,
+    isDismissed,
   });
-  // Касание пальцем рождает и эмулированные события мыши: «наведение» от него
-  // залипло бы навсегда, поэтому считается только настоящая мышь.
-  const mouseOnly = (event: PointerEvent<HTMLElement>, action: () => void) => {
-    if (event.pointerType === 'mouse') action();
-  };
 
   return {
     isVisible,
     wake,
     toggle: () => {
-      if (isVisible) setAwake(false);
-      else wake();
+      if (!isVisible) return wake();
+      setAwake(false);
+      setDismissed(true);
     },
     handlers: {
-      onFocus: () => setFocus(true),
-      onBlur: (event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setFocus(false);
+      onFocus: (event) => {
+        if (isPointerActive.current && !isFocusVisible(event.target)) return;
+        setFocus(true);
       },
-      onPointerEnter: (event) => mouseOnly(event, () => setHovered(true)),
-      onPointerMove: (event) => mouseOnly(event, wake),
-      onPointerLeave: (event) => mouseOnly(event, () => setHovered(false)),
+      onBlur: (event) => {
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        isPointerActive.current = false;
+        setFocus(false);
+      },
+      onPointerDownCapture: () => {
+        isPointerActive.current = true;
+      },
+      onClickCapture: () => {
+        isPointerActive.current = false;
+      },
+      onKeyDownCapture: () => {
+        isPointerActive.current = false;
+      },
+      // Двигать курсор может только мышь, но неподвижный курсор панель не
+      // держит: в полном экране он всегда над плеером.
+      onPointerMove: (event) => {
+        if (event.pointerType === 'mouse') wake();
+      },
     },
   };
 }
