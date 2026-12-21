@@ -52,6 +52,15 @@ describe('pathWithoutQuery', () => {
   it('# и всё после него отрезаются (вход через Telegram приносит #tgAuthResult=)', () => {
     expect(pathWithoutQuery('/login#tgAuthResult=xyz')).toBe('/login');
   });
+
+  // ADR-0204: токен публичной записи лежит в пути, в алёрте админу и журнале
+  // сбоев он открытым текстом не нужен.
+  it('токен записи без входа в пути маскируется', () => {
+    expect(pathWithoutQuery('/api/public/recordings/SECRET_TOKEN/video?x=1')).toBe(
+      '/api/public/recordings/[Redacted]/video',
+    );
+    expect(pathWithoutQuery('/r/SECRET_TOKEN')).toBe('/r/[Redacted]');
+  });
 });
 
 describe('userAgentOf', () => {

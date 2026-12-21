@@ -468,6 +468,13 @@ export {
   PUBLIC_LESSONS_WINDOW_MAX_WEEKS,
 } from './public-lessons';
 export type { PublicLessonDto, ListPublicLessonsQuery } from './public-lessons';
+export type { LessonVideoShareLinkDto, PublicRecordingDto } from './public-recordings';
+export {
+  PUBLIC_RECORDING_NOT_FOUND_MESSAGE,
+  PUBLIC_RECORDING_PATH_PREFIX,
+  PUBLIC_RECORDING_TOKEN_BYTES,
+  PUBLIC_RECORDING_TOKEN_PATTERN,
+} from './public-recordings';
 export type {
   ChannelConfig,
   ChannelDto,

@@ -5,6 +5,7 @@
 // общий модуль (CLAUDE.md «Одна механика — один компонент»). Пара к
 // error-info.ts рядом.
 import { randomUUID } from 'crypto';
+import { maskSecretPath } from '../logging/request-serializer';
 import { asSingleHeader } from './http-headers';
 
 // Минимальный интерфейс вместо @types/express (его нет в зависимостях api/):
@@ -49,7 +50,8 @@ export function requestIdOf(request: RequestLike): string | undefined {
  * (ADR-0028), и адрес упавшего экрана мог бы притащить его с собой. */
 export function pathWithoutQuery(url: string): string {
   const cut = url.search(/[?#]/);
-  return cut === -1 ? url : url.slice(0, cut);
+  // Токен записи без входа лежит в пути (ADR-0204) — убрать query его не спасает.
+  return maskSecretPath(cut === -1 ? url : url.slice(0, cut));
 }
 
 /** User-Agent запроса — для журнала сбоев (ADR-0132): по нему видно браузер

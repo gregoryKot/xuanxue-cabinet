@@ -6,6 +6,7 @@ import pino from 'pino';
 import { REDACT_PATHS } from './redact-paths';
 import {
   REDACTED_VALUE,
+  maskSecretPath,
   redactQueryValues,
   redactRequestSerializer,
 } from './request-serializer';
@@ -196,5 +197,46 @@ describe('redactRequestSerializer', () => {
 
     const line = stream.chunks.join('');
     for (const secret of Object.values(secrets)) expect(line).not.toContain(secret);
+  });
+});
+
+// ADR-0204: токен записи без входа — в пути, а не в query. Без маски он писался бы
+// в «request completed» открытым текстом на каждый просмотр.
+describe('maskSecretPath', () => {
+  const TOKEN = 'T'.repeat(32);
+
+  it.each([
+    [`/api/public/recordings/${TOKEN}`, `/api/public/recordings/${REDACTED_VALUE}`],
+    [
+      `/api/public/recordings/${TOKEN}/video`,
+      `/api/public/recordings/${REDACTED_VALUE}/video`,
+    ],
+    [
+      `/api/public/recordings/${TOKEN}/poster?x=1`,
+      `/api/public/recordings/${REDACTED_VALUE}/poster?x=1`,
+    ],
+    [`/r/${TOKEN}`, `/r/${REDACTED_VALUE}`],
+    ['/api/public/recordings/короткий', `/api/public/recordings/${REDACTED_VALUE}`],
+  ])('%s → маска', (url, expected) => {
+    expect(maskSecretPath(url)).toBe(expected);
+  });
+
+  it('чужие пути не трогает', () => {
+    for (const url of [
+      '/api/public/lessons',
+      '/api/lesson-videos/abc/share-link',
+      '/x/r/y',
+    ]) {
+      expect(maskSecretPath(url)).toBe(url);
+    }
+  });
+
+  it('сериализатор запроса маскирует токен в url', () => {
+    const raw = new IncomingMessage(new Socket());
+    raw.method = 'GET';
+    raw.url = `/api/public/recordings/${TOKEN}/video`;
+    const serialized = redactRequestSerializer(raw);
+    expect(serialized.url).toBe(`/api/public/recordings/${REDACTED_VALUE}/video`);
+    expect(JSON.stringify(serialized)).not.toContain(TOKEN);
   });
 });

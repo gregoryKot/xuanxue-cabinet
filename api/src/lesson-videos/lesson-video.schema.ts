@@ -11,7 +11,7 @@
 // LessonVideoSweepService. Срок по дням (настройка школы) — отдельный слой.
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { SchemaTypes, Types } from 'mongoose';
-import type { FieldPolicy } from '../common/field-policy';
+import { plain, type FieldPolicy } from '../common/field-policy';
 import { USER_MODEL_NAME } from '../users/user-data.registry';
 import {
   VIDEO_UPLOAD_FIELD_POLICY,
@@ -25,6 +25,17 @@ export class LessonVideoRecord extends VideoUploadRecord {
   // загрузку частями продолжает штат: чужая — 404.
   @Prop({ type: SchemaTypes.ObjectId, ref: USER_MODEL_NAME, required: false })
   createdBy?: Types.ObjectId;
+
+  // Ссылка на запись без входа (ADR-0204): случайные 24 байта base64url. Нет поля —
+  // ссылка закрыта; создаётся не при загрузке, а когда штат просит ссылку, так что
+  // видео открывается только осознанным действием. Закрытие — `$unset`, новый токен
+  // другой, старая ссылка мертва навсегда.
+  @Prop({ type: String, required: false })
+  shareToken?: string;
+
+  // Сколько раз открыли ссылку (`$inc` на отдаче видео). Переживает закрытие ссылки.
+  @Prop({ type: Number, required: false })
+  shareViews?: number;
 }
 
 export const LessonVideoSchema = SchemaFactory.createForClass(LessonVideoRecord);
@@ -36,8 +47,18 @@ LessonVideoSchema.index({ createdBy: 1, status: 1 });
 // Уборщик брошенных загрузок (`status: 'uploading'` старше недели).
 LessonVideoSchema.index({ status: 1, updatedAt: 1 });
 
-// Своих String-полей сверх общих у вида нет: решения — в VIDEO_UPLOAD_FIELD_POLICY
-// (encryption-coverage.spec.ts требует решение для каждого поля).
+// Поиск публичной записи по токену (ADR-0204). Частичный уникальный: у видео без
+// ссылки поля нет, и они в индекс не попадают.
+LessonVideoSchema.index(
+  { shareToken: 1 },
+  { unique: true, partialFilterExpression: { shareToken: { $type: 'string' } } },
+);
+
+// Остальные решения — в VIDEO_UPLOAD_FIELD_POLICY (encryption-coverage.spec.ts
+// требует решение для каждого поля).
 export const LESSON_VIDEO_FIELD_POLICY: FieldPolicy = {
   ...VIDEO_UPLOAD_FIELD_POLICY,
+  // По токену ищем запросом к индексу, шифртекст этого не позволил бы. Риск тот же,
+  // что у recordings.url (SECURITY §11): утечка базы раскрывает ссылки, а не людей.
+  shareToken: plain('по нему ищем; риск как у recordings.url, SECURITY §11'),
 };

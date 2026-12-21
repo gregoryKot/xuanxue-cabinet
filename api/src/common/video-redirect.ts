@@ -34,7 +34,7 @@ export interface RedirectResponseLike {
   status(code: number): unknown;
 }
 
-function setVideoRedirect(
+export function setVideoRedirect(
   res: RedirectResponseLike,
   url: string,
   foundStatus: number,
@@ -42,6 +42,18 @@ function setVideoRedirect(
   res.setHeader(CACHE_CONTROL_HEADER, NO_STORE);
   res.setHeader(LOCATION_HEADER, url);
   res.status(foundStatus);
+}
+
+/** Ответ с кадром-превью: `null` (у видео нет кадра) — 404 в общем конверте,
+ * иначе jpeg с кешем. Одно место для контроллера штата и для публичной записи
+ * (ADR-0204). */
+export function posterResponse(
+  res: RedirectResponseLike,
+  bytes: Buffer | null,
+): StreamableFile {
+  if (!bytes) throw new NotFoundError(VIDEO_POSTER_NOT_FOUND_MESSAGE);
+  res.setHeader(CACHE_CONTROL_HEADER, POSTER_CACHE_CONTROL);
+  return new StreamableFile(bytes, { type: POSTER_CONTENT_TYPE });
 }
 
 /** Что базовому контроллеру нужно от сервиса видео своего вида (ExamVideosService,
@@ -84,9 +96,6 @@ export abstract class VideoRedirectController<U> {
     @CurrentUser() user: U,
     @Res({ passthrough: true }) res: RedirectResponseLike,
   ): Promise<StreamableFile> {
-    const bytes = await this.video.loadPoster(id, user);
-    if (!bytes) throw new NotFoundError(VIDEO_POSTER_NOT_FOUND_MESSAGE);
-    res.setHeader(CACHE_CONTROL_HEADER, POSTER_CACHE_CONTROL);
-    return new StreamableFile(bytes, { type: POSTER_CONTENT_TYPE });
+    return posterResponse(res, await this.video.loadPoster(id, user));
   }
 }
