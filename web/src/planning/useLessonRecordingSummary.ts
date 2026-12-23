@@ -9,10 +9,14 @@ import { useAbortableFetch } from '../hooks/useAbortableFetch';
 
 const LOAD_ERROR_MESSAGE = 'Не удалось загрузить число занятий с записью.';
 
-export function useLessonRecordingSummary(): LessonRecordingSummaryDto | null {
-  const { data } = useAbortableFetch(
+export function useLessonRecordingSummary(): {
+  summary: LessonRecordingSummaryDto | null;
+  /** Пока `true`, экран держит место под строку числа. */
+  loading: boolean;
+} {
+  const { data, loading } = useAbortableFetch(
     (signal) => apiRoute('GET /lessons/recording-summary', { signal }),
     LOAD_ERROR_MESSAGE,
   );
-  return data;
+  return { summary: data, loading };
 }

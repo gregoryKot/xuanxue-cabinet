@@ -9,6 +9,7 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { SummaryDto } from '@xuanxue/shared';
+import { SkeletonShape } from '../components/Skeleton';
 import { StatNumber } from '../components/StatNumber';
 
 // auto-fit/minmax, не жёсткий repeat(3, 1fr): на 360px три карточки по
@@ -47,6 +48,12 @@ const linkLabelStyle: CSSProperties = { color: 'var(--ink)' };
 const LINK_ARROW = '›';
 const linkArrowStyle: CSSProperties = { marginLeft: 4 };
 
+/** Числа, у которых есть своя карточка. */
+type ShownSummary = Pick<
+  SummaryDto,
+  'broadcastsSent' | 'deliveriesPending' | 'deliveriesFailed' | 'broadcastsCancelled'
+>;
+
 interface SummaryNumber {
   value: number;
   label: string;
@@ -55,7 +62,7 @@ interface SummaryNumber {
   href?: string;
 }
 
-function numbersOf(summary: SummaryDto): SummaryNumber[] {
+function numbersOf(summary: ShownSummary): SummaryNumber[] {
   return [
     { value: summary.broadcastsSent, label: 'Ушло за 30 дней' },
     { value: summary.deliveriesPending, label: 'Ждут отправки' },
@@ -79,6 +86,30 @@ function numbersOf(summary: SummaryDto): SummaryNumber[] {
       href: '/broadcasts?status=cancelled',
     },
   ];
+}
+
+// Нули только задают число и подписи карточек заглушки: на экране их не видно.
+const PLACEHOLDER_SUMMARY: ShownSummary = {
+  broadcastsSent: 0,
+  deliveriesPending: 0,
+  deliveriesFailed: 0,
+  broadcastsCancelled: 0,
+};
+
+/** Та же сетка и те же подписи, что у настоящих карточек: высота и перенос на
+ * узком экране совпадают, и блоки ниже стоят на месте. */
+export function SummaryNumbersSkeleton() {
+  return (
+    <div style={gridStyle}>
+      {numbersOf(PLACEHOLDER_SUMMARY).map((number) => (
+        <SkeletonShape key={number.label}>
+          <div style={cardStyle}>
+            <StatNumber value={0} label={number.label} valueStyle={valueSizeStyle} />
+          </div>
+        </SkeletonShape>
+      ))}
+    </div>
+  );
 }
 
 export function SummaryNumbers({ summary }: { summary: SummaryDto }) {

@@ -96,13 +96,32 @@ describe('ExamsScreen — загрузка', () => {
   });
 });
 
+describe('ExamsScreen — раскладка при загрузке', () => {
+  it('кнопка в шапке уже на месте, блока «Ещё в разделе» под списком ещё нет', () => {
+    mockApiByPath({
+      ...DEFAULT_SUMMARIES,
+      '/exams': new Promise(() => {}),
+      '/attempts': [],
+    });
+
+    renderScreen();
+
+    expect(screen.getByRole('button', { name: 'Новый экзамен' })).toBeDisabled();
+    expect(screen.queryByText('Ещё в разделе')).toBeNull();
+  });
+});
+
 describe('ExamsScreen — сбой загрузки', () => {
   it('ApiError — текст ошибки и кнопка повтора, клик повторяет запрос', async () => {
     const user = userEvent.setup();
     const { ApiError } = await import('../api/http');
-    mockedApiFetch.mockRejectedValueOnce(
-      new ApiError('Сервис недоступен', 503, 'unknown'),
-    );
+    // По пути, а не `mockRejectedValueOnce`: числа под списком тоже ходят в сеть
+    // и могут оказаться первыми.
+    mockApiByPath({
+      ...DEFAULT_SUMMARIES,
+      '/exams': new ApiError('Сервис недоступен', 503, 'unknown'),
+      '/attempts': [],
+    });
 
     renderScreen();
 

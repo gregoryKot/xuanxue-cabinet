@@ -88,6 +88,16 @@ describe('BroadcastsScreen — загрузка', () => {
   });
 });
 
+describe('BroadcastsScreen — раскладка при загрузке', () => {
+  it('пока неизвестно про ручные отправки, ни фильтров, ни журнала; кнопка на месте', () => {
+    mockedApiFetch.mockReturnValue(new Promise(() => {}));
+    renderScreen();
+
+    expect(screen.getByRole('button', { name: 'Новая рассылка' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Отправлено' })).toBeNull();
+  });
+});
+
 describe('BroadcastsScreen — сбой загрузки', () => {
   it('ApiError — текст ошибки и «Попробовать ещё раз»', async () => {
     const user = userEvent.setup();
@@ -154,7 +164,7 @@ describe('BroadcastsScreen — журнал', () => {
     renderScreen();
     await screen.findByText(/Разовая рассылка/);
 
-    await user.click(screen.getByRole('button', { name: 'Отправлено' }));
+    await user.click(await screen.findByRole('button', { name: 'Отправлено' }));
 
     await waitFor(() =>
       expect(mockedApiFetch).toHaveBeenCalledWith(
@@ -238,15 +248,14 @@ describe('BroadcastsScreen — подэкран «Журнал отправок�
     }
   });
 
-  it('«Новая рассылка» появляется после загрузки журнала', async () => {
+  it('«Новая рассылка» нажимается после загрузки журнала', async () => {
     mockByPath({ '/broadcasts': [], '/deliveries': [], '/channels': [makeChannel()] });
 
     renderScreen();
 
-    expect(screen.queryByRole('button', { name: 'Новая рассылка' })).toBeNull();
-    expect(
-      await screen.findByRole('button', { name: 'Новая рассылка' }),
-    ).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Новая рассылка' });
+    expect(button).toBeDisabled();
+    await waitFor(() => expect(button).toBeEnabled());
   });
 });
 
@@ -260,7 +269,7 @@ describe('BroadcastsScreen — пустой журнал с фильтром (pr
     });
 
     renderScreen();
-    await user.click(screen.getByRole('button', { name: 'Отправлено' }));
+    await user.click(await screen.findByRole('button', { name: 'Отправлено' }));
 
     expect(
       await screen.findByText('С этим статусом рассылок за период нет.'),

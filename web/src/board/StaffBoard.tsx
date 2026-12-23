@@ -13,6 +13,7 @@
 // Человек может скрыть объявление, проверку и события (ADR-0179): скрытая плитка
 // не монтируется, значит и не запрашивается. Входы в разделы не скрываются —
 // это единственная дорога в разделы, которых нет в панели.
+import { useCallback, useState, type ReactNode } from 'react';
 import type { HomeTileKey } from '@xuanxue/shared';
 import { SectionLink } from '../components/SectionLink';
 import { StaffBoardEvents } from './StaffBoardEvents';
@@ -45,9 +46,18 @@ const SETUP_LINKS = [
 
 interface StaffBoardProps {
   hidden: readonly HomeTileKey[];
+  /** «Настроить главную» — стоит после всего, поэтому и рисуется вместе с
+   * нижними входами, а не раньше них. */
+  footer: ReactNode;
 }
 
-export function StaffBoard({ hidden }: StaffBoardProps) {
+export function StaffBoard({ hidden, footer }: StaffBoardProps) {
+  const showsEvents = !hidden.includes('events');
+  // Защёлка, а не прямое условие: вернув плитку событий через «Настроить
+  // главную», человек не должен увидеть, как низ экрана пропал и появился.
+  const [isBottomReady, setBottomReady] = useState(!showsEvents);
+  const markBottomReady = useCallback(() => setBottomReady(true), []);
+
   return (
     <>
       <SectionLink
@@ -57,13 +67,23 @@ export function StaffBoard({ hidden }: StaffBoardProps) {
       />
       {!hidden.includes('notice') && <StaffBoardNoticeSection />}
       {!hidden.includes('grading') && <StaffBoardGrading />}
-      {!hidden.includes('events') && <StaffBoardEvents />}
+      {showsEvents && <StaffBoardEvents onSettled={markBottomReady} />}
 
-      <div className="xuanxue-block-grid">
-        {SETUP_LINKS.map((link) => (
-          <SectionLink key={link.to} to={link.to} title={link.title} hint={link.hint} />
-        ))}
-      </div>
+      {isBottomReady && (
+        <>
+          <div className="xuanxue-block-grid">
+            {SETUP_LINKS.map((link) => (
+              <SectionLink
+                key={link.to}
+                to={link.to}
+                title={link.title}
+                hint={link.hint}
+              />
+            ))}
+          </div>
+          {footer}
+        </>
+      )}
     </>
   );
 }

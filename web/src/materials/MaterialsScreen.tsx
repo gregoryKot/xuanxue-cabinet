@@ -24,7 +24,7 @@ import { oneCardListStyle } from '../components/listCardStyles';
 import { primaryActionStyle, screenSectionStyle } from '../components/screenLayout';
 import { ScreenHeader } from '../components/ScreenHeader';
 import { SectionLink } from '../components/SectionLink';
-import { useTagOptions } from '../hooks/useTagOptions';
+import { useTagOptionsState } from '../hooks/useTagOptions';
 import { tagsScreenPath } from '../lib/tagsScreenPath';
 import { useClasses } from '../schedule/useClasses';
 import { MaterialCard } from './MaterialCard';
@@ -48,7 +48,9 @@ export default function MaterialsScreen() {
   const [tag, setTag] = useState('');
   const { materials, loading, error, reload } = useMaterials(kind, tag);
   // Только теги с материалами — тег без них дал бы пустую библиотеку.
-  const tagOptions = useTagOptions({ withMaterialsOnly: true });
+  const { tags: tagOptions, loading: tagsLoading } = useTagOptionsState({
+    withMaterialsOnly: true,
+  });
   const classesState = useClasses();
   const navigate = useNavigate();
   const isFiltered = kind !== '' || tag !== '';
@@ -64,14 +66,13 @@ export default function MaterialsScreen() {
         title={TITLE}
         explanation={EXPLANATION}
         action={
-          !loading && (
-            <Button
-              style={primaryActionStyle}
-              onClick={() => void navigate(`${MATERIALS_PATH}/new`)}
-            >
-              Новый материал
-            </Button>
-          )
+          <Button
+            style={primaryActionStyle}
+            disabled={loading}
+            onClick={() => void navigate(`${MATERIALS_PATH}/new`)}
+          >
+            Новый материал
+          </Button>
         }
       />
 
@@ -85,7 +86,12 @@ export default function MaterialsScreen() {
       {/* Набор пилюль — из сводки тегов школы (useTagOptions.ts), не из уже
           отфильтрованного ответа: иначе выбор одной пилюли сразу убирал бы
           соседние из-под пальца. */}
-      <MaterialTagFilter tags={tagOptions} value={tag} onChange={setTag} />
+      <MaterialTagFilter
+        tags={tagOptions}
+        value={tag}
+        onChange={setTag}
+        loading={tagsLoading}
+      />
 
       <ListScreenBody
         items={materials}
@@ -105,7 +111,15 @@ export default function MaterialsScreen() {
         )}
       />
 
-      <SectionLink to={tagsScreenPath()} title={TAGS_LINK_TITLE} hint={TAGS_LINK_HINT} />
+      {/* Под списком неизвестной длины: при загрузке не рисуем, иначе карточка
+          уезжает вместе с ответом. */}
+      {!loading && (
+        <SectionLink
+          to={tagsScreenPath()}
+          title={TAGS_LINK_TITLE}
+          hint={TAGS_LINK_HINT}
+        />
+      )}
 
       {/* Названия занятий — рубрикация строки (ADR-0047), не обязательное
           условие списка: сбой /classes не должен прятать уже загруженные

@@ -28,11 +28,13 @@ export default function BoardScreen() {
     <section style={screenSectionStyle}>
       <ScreenHeader title={TITLE} />
       {isTeacher(me) ? (
-        <StaffBoard hidden={hiddenTilesOf(me)} />
+        <StaffBoard hidden={hiddenTilesOf(me)} footer={<HomeTilesSettings />} />
       ) : (
-        <StudentBoard me={me} />
+        <>
+          <StudentBoard me={me} />
+          <HomeTilesSettings />
+        </>
       )}
-      <HomeTilesSettings />
     </section>
   );
 }

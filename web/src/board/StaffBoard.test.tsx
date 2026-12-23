@@ -178,6 +178,8 @@ describe('StaffBoard — карточка «Проверка»', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(QUEUE_ERROR_TEXT);
     expect(screen.getByRole('link', { name: /Проверка/ })).toBeInTheDocument();
+    // Входы ниже событий появляются, когда события ответили.
+    await screen.findByRole('link', { name: /Школа/ });
     for (const name of ['Расписание', 'Материалы', 'Школа']) {
       expect(screen.getByRole('link', { name: new RegExp(name) })).toBeInTheDocument();
     }
@@ -309,5 +311,32 @@ describe('StaffBoard — роли', () => {
     expect(await screen.findByText('Сейчас от вас ничего не ждут.')).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Рассылки/ })).not.toBeInTheDocument();
     expect(callsTo(GRADING_QUEUE_PATH)).toHaveLength(0);
+  });
+});
+
+describe('StaffBoard — раскладка при загрузке', () => {
+  // Замер на проде: карточки-входы уезжали вниз на 93 и 37px.
+  const pending = new Promise<never>(() => {});
+
+  it('место под объявление занято, а входов ниже событий ещё нет', async () => {
+    const { container } = renderStaffBoard({
+      settings: pending as unknown as SettingsDto,
+      events: pending as unknown as SchoolEventDto[],
+    });
+    await screen.findByRole('link', { name: /Расписание/ });
+
+    // Заглушка — сама карточка-плюс, невидимая: высота совпадает на любой ширине.
+    expect(container.querySelector('[inert]')).toHaveTextContent('Добавить объявление');
+    expect(screen.queryByRole('button', { name: /Добавить объявление/ })).toBeNull();
+    expect(screen.queryByRole('link', { name: /Материалы/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Настроить главную' })).toBeNull();
+  });
+
+  it('пока очередь не пришла, в «Проверке» занято место под число', async () => {
+    renderStaffBoard({ queue: pending as unknown as ExamAttemptQueueItemDto[] });
+
+    const grading = await screen.findByRole('link', { name: /Проверка/ });
+
+    expect(grading.querySelector('[inert]')).not.toBeNull();
   });
 });

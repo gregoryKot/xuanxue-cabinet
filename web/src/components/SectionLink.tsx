@@ -24,6 +24,7 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import { RichText } from './RichText';
+import { SkeletonShape } from './Skeleton';
 
 const cardStyle: CSSProperties = {
   display: 'flex',
@@ -56,14 +57,29 @@ export interface SectionLinkProps {
   /** Крупная строка живого числа раздела — рисуется только когда непустая.
    * `null`/`undefined`, пока число не пришло или у карточки его вовсе нет. */
   headline?: string | null;
+  /** Число ещё грузится: место под крупную строку занято заранее, иначе
+   * карточка подрастает и толкает всё, что под ней. */
+  headlinePending?: boolean;
   hint: string;
 }
 
-export function SectionLink({ to, title, headline, hint }: SectionLinkProps) {
+export function SectionLink({
+  to,
+  title,
+  headline,
+  headlinePending,
+  hint,
+}: SectionLinkProps) {
   return (
     <Link to={to} style={cardStyle}>
       <span style={titleStyle}>{title}</span>
       {headline && <p style={headlineStyle}>{headline}</p>}
+      {headlinePending && (
+        <SkeletonShape radius={6}>
+          {/* Неразрывный пробел даёт ровно одну строку того же кегля. */}
+          <p style={headlineStyle}>{'\u00a0'}</p>
+        </SkeletonShape>
+      )}
       {/* Через RichText (ADR-0124) — акцент в приписке карточки-перехода. */}
       <p style={hintStyle}>
         <RichText text={hint} />

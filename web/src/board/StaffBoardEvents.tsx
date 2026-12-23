@@ -4,6 +4,11 @@
 // главной оставляет предстоящие и идущие (upcomingEvents.ts) — прошедшее
 // открывать незачем. Событий нет — только плюс. Сбой списка — баннер с
 // повтором, плюс на месте: завести событие можно и без списка.
+//
+// Пока список грузится, блок не рисует ничего: сколько будет событий, заранее
+// неизвестно, и плюс съезжал бы вниз. О готовности он сообщает наверх
+// (`onSettled`) — StaffBoard.tsx держит до этого и всё, что стоит ниже.
+import { useEffect } from 'react';
 import { AddCard } from '../components/AddCard';
 import { NEW_EVENT_PATH } from '../events/eventPaths';
 import { upcomingEvents } from '../events/upcomingEvents';
@@ -15,9 +20,16 @@ const ADD_TITLE = 'Добавить событие';
 const ADD_HINT =
   'Ретрит, семинар, выезд: дату и место **каждый ученик** увидит на главной.';
 
-export function StaffBoardEvents() {
+export function StaffBoardEvents({ onSettled }: { onSettled?: () => void }) {
   const { data, error, reload } = useSchoolEvents();
   const upcoming = data ? upcomingEvents(data, new Date()) : [];
+  const isSettled = data !== null || error !== null;
+
+  useEffect(() => {
+    if (isSettled) onSettled?.();
+  }, [isSettled, onSettled]);
+
+  if (!isSettled) return null;
 
   return (
     <>

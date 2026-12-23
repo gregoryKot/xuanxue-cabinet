@@ -54,6 +54,9 @@ export default function BroadcastsScreen() {
   const loading = broadcastsState.loading || channelsState.loading;
   const error = broadcastsState.error ?? channelsState.error;
   const isEmpty = !loading && !error && broadcastsState.broadcasts?.length === 0;
+  // Будет ли блок «вручную», пока неизвестно, а он стоит над фильтрами и
+  // журналом — до первого ответа их не рисуем.
+  const isManualPending = manualState.loading && !manualState.deliveries;
 
   function retry() {
     void broadcastsState.reload();
@@ -67,15 +70,15 @@ export default function BroadcastsScreen() {
     await broadcastsState.reload();
   }
 
-  // «Новая рассылка» — после загрузки журнала, как раньше.
-  const actions: ScreenAction[] = [];
-  if (!loading) {
-    actions.push({
+  // «Новая рассылка» нажимается после загрузки журнала, но место занимает сразу.
+  const actions: ScreenAction[] = [
+    {
       label: 'Новая рассылка',
       onClick: () => void navigate(`${BROADCASTS_PATH}/new`),
       variant: 'primary',
-    });
-  }
+      disabled: loading,
+    },
+  ];
 
   return (
     <section style={screenSectionStyle}>
@@ -93,40 +96,44 @@ export default function BroadcastsScreen() {
         channelsById={channelsById}
         onSent={handleDeliverySent}
       />
-      <BroadcastFilters
-        rangeWeeks={rangeWeeks}
-        onRangeWeeksChange={setRangeWeeks}
-        status={status}
-        onStatusChange={setStatus}
-      />
-      {error && <LoadErrorBanner message={error} onRetry={retry} />}
-      {loading && !error && <SkeletonList rows={4} h={90} />}
-      {isEmpty && (
-        <EmptyJournalState
-          isFiltered={status !== ''}
-          rangeWeeks={rangeWeeks}
-          onResetStatus={() => setStatus('')}
-          onWidenRange={() => setRangeWeeks(JOURNAL_RANGE_MAX_WEEKS)}
-        />
+      {!isManualPending && (
+        <>
+          <BroadcastFilters
+            rangeWeeks={rangeWeeks}
+            onRangeWeeksChange={setRangeWeeks}
+            status={status}
+            onStatusChange={setStatus}
+          />
+          {error && <LoadErrorBanner message={error} onRetry={retry} />}
+          {loading && !error && <SkeletonList rows={4} h={90} />}
+          {isEmpty && (
+            <EmptyJournalState
+              isFiltered={status !== ''}
+              rangeWeeks={rangeWeeks}
+              onResetStatus={() => setStatus('')}
+              onWidenRange={() => setRangeWeeks(JOURNAL_RANGE_MAX_WEEKS)}
+            />
+          )}
+          {!loading &&
+            !error &&
+            broadcastsState.broadcasts &&
+            broadcastsState.broadcasts.length > 0 && (
+              <ul style={oneCardListStyle}>
+                {broadcastsState.broadcasts.map((broadcast, index, all) => (
+                  <BroadcastCard
+                    key={broadcast.id}
+                    broadcast={broadcast}
+                    channelsById={channelsById}
+                    onCancel={broadcastsState.cancel}
+                    onDeliverySent={handleDeliverySent}
+                    schoolTz={settingsState.settings?.tz}
+                    isLast={index === all.length - 1}
+                  />
+                ))}
+              </ul>
+            )}
+        </>
       )}
-      {!loading &&
-        !error &&
-        broadcastsState.broadcasts &&
-        broadcastsState.broadcasts.length > 0 && (
-          <ul style={oneCardListStyle}>
-            {broadcastsState.broadcasts.map((broadcast, index, all) => (
-              <BroadcastCard
-                key={broadcast.id}
-                broadcast={broadcast}
-                channelsById={channelsById}
-                onCancel={broadcastsState.cancel}
-                onDeliverySent={handleDeliverySent}
-                schoolTz={settingsState.settings?.tz}
-                isLast={index === all.length - 1}
-              />
-            ))}
-          </ul>
-        )}
     </section>
   );
 }

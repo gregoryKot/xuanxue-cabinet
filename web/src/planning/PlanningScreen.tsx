@@ -15,7 +15,6 @@ import { RichText } from '../components/RichText';
 import { ScreenActions, type ScreenAction } from '../components/ScreenActions';
 import { screenHintStyle, screenSectionStyle } from '../components/screenLayout';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { SkeletonList } from '../components/Skeleton';
 import { useScrollToHash } from '../hooks/useScrollToHash';
 import { planningTzNote } from '../schedule/timezoneLabel';
 import { useClasses } from '../schedule/useClasses';
@@ -89,9 +88,12 @@ export default function PlanningScreen() {
     { label: 'Правила недели', onClick: openRules },
     { label: 'Журнал отправок', onClick: () => void navigate(JOURNAL_PATH) },
   ];
-  if (!lessonsState.loading) {
-    actions.push({ label: 'Разовое занятие', onClick: openCreate, variant: 'primary' });
-  }
+  actions.push({
+    label: 'Разовое занятие',
+    onClick: openCreate,
+    variant: 'primary',
+    disabled: lessonsState.loading,
+  });
 
   // Прокрутка к `#lesson-{id}` — на случай внешней ссылки (бот, уведомление).
   useScrollToHash(!lessonsState.loading && !lessonsError);
@@ -105,12 +107,10 @@ export default function PlanningScreen() {
         titleMaxWidth={TITLE_MAX_WIDTH_PX}
         action={<ScreenActions actions={actions} />}
       />
-      {!lessonsState.loading && (
-        <p style={headerNoteStyle}>
-          <RichText text={ONE_OFF_HINT} />
-        </p>
-      )}
-      <RecordingSummaryNote summary={recordingSummary} style={headerNoteStyle} />
+      <p style={headerNoteStyle}>
+        <RichText text={ONE_OFF_HINT} />
+      </p>
+      <RecordingSummaryNote {...recordingSummary} style={headerNoteStyle} />
       <RulesDeliveryNotice classes={classesState.classes} onOpenRules={openRules} />
       {/* Сбой списка занятий — один баннер ниже, не два (TodaySection.tsx). */}
       {!lessonsError && (
@@ -121,7 +121,8 @@ export default function PlanningScreen() {
         />
       )}
       {lessonsError && <LoadErrorBanner message={lessonsError} onRetry={retryLessons} />}
-      {lessonsState.loading && !lessonsError && <SkeletonList rows={5} h={56} />}
+      {/* Заглушки списка под «Сегодня» нет: оба блока приходят одним ответом, а
+          высота «Сегодня» заранее неизвестна — список под ним прыгал бы. */}
 
       {!lessonsState.loading && !lessonsError && weeks.length === 0 && (
         <p style={{ margin: 0 }}>
