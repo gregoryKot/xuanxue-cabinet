@@ -106,6 +106,13 @@
   /* Подложка-пилюля под текстом на кадре: длительность, «Загружаем…», время. */
   --stage-pill: rgba(23, 26, 19, 0.78);
   --motion-fast: 160ms;
+  /* Отклик на нажатие короче прочих переходов: он отвечает пальцу. */
+  --motion-press: 100ms;
+  /* Появление окна подтверждения. */
+  --motion-base: 200ms;
+  /* Быстрый старт и мягкая посадка — движение заметно сразу и не тянется;
+     для появления и отклика. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 
   /* Старые имена токенов — их ещё читают не переехавшие на новые компоненты
      экраны (переезд идёт по одному экрану за PR). Смена направления при этом
@@ -281,8 +288,15 @@ a:active {
 button,
 a {
   transition:
-    transform 90ms ease,
-    filter 90ms ease;
+    transform var(--motion-press) var(--ease-out),
+    filter var(--motion-press) var(--ease-out);
+}
+
+/* Серую вспышку касания браузер рисует поверх нашего отклика на `:active` и
+   выдаёт «сайт в браузере». Свойство наследуется — одной строки на весь
+   кабинет хватает. */
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Задержка перед срабатыванием, пока браузер ждёт второе касание (double-tap
@@ -710,8 +724,11 @@ main[tabindex='-1']:focus {
   cursor: pointer;
   transition: opacity var(--motion-fast);
 }
-.xuanxue-player-play:hover {
-  opacity: 0.92;
+/* `:hover` — только с мышью: на телефоне он «залипает» после касания. */
+@media (hover: hover) and (pointer: fine) {
+  .xuanxue-player-play:hover {
+    opacity: 0.92;
+  }
 }
 .xuanxue-player-play:focus-visible {
   outline: 3px solid var(--on-stage);
@@ -857,7 +874,6 @@ main[tabindex='-1']:focus {
   padding: 0;
   border: 0;
   background: transparent;
-  -webkit-tap-highlight-color: transparent;
 }
 .xuanxue-player-controls {
   position: absolute;
@@ -964,7 +980,11 @@ main[tabindex='-1']:focus {
   border-radius: 3px;
   background: var(--stage-track);
 }
-.xuanxue-player-scrub:hover .xuanxue-player-track,
+@media (hover: hover) and (pointer: fine) {
+  .xuanxue-player-scrub:hover .xuanxue-player-track {
+    height: 6px;
+  }
+}
 .xuanxue-player-scrub:focus-visible .xuanxue-player-track,
 .xuanxue-player-scrub[data-dragging='true'] .xuanxue-player-track {
   height: 6px;
@@ -1062,6 +1082,30 @@ main[tabindex='-1']:focus {
   margin: 0;
   color: var(--ink-soft);
   font-size: 16px;
+}
+
+/* Появление окна подтверждения (components/DialogShell.tsx): затемнение
+   проявляется, карточка чуть подрастает из центра. Только opacity и
+   transform. Закрытие без анимации: оно идёт через историю браузера
+   (useHistorySheet), окно размонтируется сразу. Браузер без `@starting-style`
+   покажет окно мгновенно. */
+.xuanxue-dialog-overlay {
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+.xuanxue-dialog-card {
+  transform-origin: center;
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+}
+@starting-style {
+  .xuanxue-dialog-overlay,
+  .xuanxue-dialog-card {
+    opacity: 0;
+  }
+  .xuanxue-dialog-card {
+    transform: scale(0.96);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
