@@ -79,12 +79,13 @@ export function DialogShell({
       ref={(node) => {
         containerRef.current = node;
       }}
+      className="xuanxue-dialog-overlay"
       style={overlayStyle}
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
     >
-      <div style={cardStyle}>
+      <div className="xuanxue-dialog-card" style={cardStyle}>
         <h2
           ref={headingRef}
           tabIndex={-1}

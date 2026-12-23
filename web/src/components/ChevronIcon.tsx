@@ -18,6 +18,9 @@ const STROKE_WIDTH = 1.4;
 // Галочка нарисована смотрящей вниз («раскрыто»); свёрнутое состояние —
 // та же галочка, повёрнутая вправо. Одна фигура на оба состояния.
 const COLLAPSED_ROTATION = 'rotate(-90deg)';
+const EXPANDED_ROTATION = 'rotate(0deg)';
+// Поворот при раскрытии: быстрее появления окна, это отклик на нажатие.
+const ROTATION_MS = 150;
 
 interface ChevronIconProps {
   /** Повернуть вправо — «свёрнуто». По умолчанию смотрит вниз. */
@@ -26,6 +29,17 @@ interface ChevronIconProps {
 }
 
 export function ChevronIcon({ collapsed, style }: ChevronIconProps) {
+  // Поворачивается только знак раскрытия (`collapsed` передан). У поля выбора
+  // в `style` лежит свой transform (центрирование, Select.tsx) — его не трогаем.
+  // Угол задан и в раскрытом состоянии: без него переходу не от чего идти.
+  const iconStyle: CSSProperties | undefined =
+    collapsed === undefined
+      ? style
+      : {
+          ...style,
+          transform: collapsed ? COLLAPSED_ROTATION : EXPANDED_ROTATION,
+          transition: `transform ${ROTATION_MS}ms var(--ease-out)`,
+        };
   return (
     <svg
       width={SIZE_PX}
@@ -37,7 +51,7 @@ export function ChevronIcon({ collapsed, style }: ChevronIconProps) {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      style={collapsed ? { ...style, transform: COLLAPSED_ROTATION } : style}
+      style={iconStyle}
     >
       <path d="M2 4.5 L6 8.5 L10 4.5" />
     </svg>

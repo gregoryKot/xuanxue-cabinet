@@ -19,10 +19,15 @@ export function UploadProgressTrack({
 }: UploadProgressTrackProps) {
   const fillStyle: CSSProperties = {
     height: '100%',
-    width: `${percent}%`,
+    width: '100%',
     background: 'var(--terracotta)',
-    // Глушится глобальным правилом prefers-reduced-motion (index.css).
-    transition: 'width 0.4s linear',
+    // Заполнение — масштабом, а не шириной: браузер в это время занят
+    // перекодированием, а width пересчитывает раскладку на каждом кадре.
+    transform: `scaleX(${percent / 100})`,
+    transformOrigin: 'left',
+    // linear — это прогресс. Глушится глобальным правилом
+    // prefers-reduced-motion (index.css).
+    transition: 'transform 0.4s linear',
   };
   return (
     <div
