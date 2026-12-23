@@ -28,8 +28,8 @@ const UPLOADING_TEXT = 'Видео загружается — подождите
 const titleStyle: CSSProperties = {
   margin: '0 0 8px',
   fontFamily: 'var(--font-display)',
-  fontWeight: 500,
-  fontSize: 20,
+  fontWeight: 600,
+  fontSize: 18,
 };
 const descriptionStyle: CSSProperties = {
   margin: '0 0 12px',

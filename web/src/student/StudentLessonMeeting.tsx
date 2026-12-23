@@ -51,10 +51,10 @@ const prominentLinkStyle: CSSProperties = {
 // у занятия висело такой линией на отлёте (снимок владельца 2026-09-21,
 // разбор приёма в screenLayout.ts).
 const quietLinkStyle: CSSProperties = textLinkHitAreaStyle;
-const passwordStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const passwordStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 const plainTextStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 

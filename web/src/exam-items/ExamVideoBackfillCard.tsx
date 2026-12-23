@@ -3,6 +3,7 @@
 // будет, показывают ход прогона и держат одну главную кнопку. Общий каркас, а не
 // две копии разметки (CLAUDE.md «Одна механика — один компонент»).
 import type { CSSProperties } from 'react';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { Button } from '../components/Button';
 import { RichText } from '../components/RichText';
 
@@ -29,7 +30,7 @@ const cardStyle: CSSProperties = {
   gap: 10,
   padding: '16px 18px',
   borderRadius: 'var(--radius-block)',
-  border: '1px solid var(--line-soft)',
+  ...cardSurfaceStyle,
 };
 const textStyle: CSSProperties = {
   margin: 0,

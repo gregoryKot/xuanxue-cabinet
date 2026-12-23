@@ -27,12 +27,8 @@
 import { createHash } from 'crypto';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import { BRAND_FONT_FAMILY, loadSharpWithBrandFonts } from './brand-fonts.mjs';
+import sharp from 'sharp';
 import { renderLinkPreview } from './brand-preview.mjs';
-
-// Единственная точка загрузки sharp: превью набирает текст шрифтом кабинета,
-// а его fontconfig обязан увидеть раньше, чем sharp поднимется (brand-fonts.mjs).
-const sharp = await loadSharpWithBrandFonts();
 
 const ROOT = join(import.meta.dirname, '..');
 const SOURCE_PATH = join(ROOT, 'web', 'brand', 'school-mark.webp');
@@ -121,7 +117,6 @@ await renderLinkPreview({
   sourcePath: SOURCE_PATH,
   wordmarkPath: WORDMARK_PATH,
   colors: PREVIEW_COLORS,
-  fontFamily: BRAND_FONT_FAMILY,
   pngOptions: PNG_OPTIONS,
   outFile: PREVIEW_PATH,
 });

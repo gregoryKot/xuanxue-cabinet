@@ -45,7 +45,7 @@ const listStyle: CSSProperties = {
 const itemStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2 };
 const hintStyle: CSSProperties = {
   margin: '0 0 0 32px',
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 const alertStyle: CSSProperties = { margin: 0, color: 'var(--danger)' };

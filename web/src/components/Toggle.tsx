@@ -62,7 +62,7 @@ const columnStyle: CSSProperties = { display: 'flex', flexDirection: 'column' };
 // Отступ слева ровно под подписью: ширина галочки плюс зазор между ней и
 // текстом — объяснение читается продолжением подписи, а не новым абзацем.
 const hintStyle: CSSProperties = {
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
   paddingLeft: 32,
   marginTop: -6,

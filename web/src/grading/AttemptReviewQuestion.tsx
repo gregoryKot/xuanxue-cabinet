@@ -50,7 +50,7 @@ const headStyle: CSSProperties = {
 // `minWidth: 0` — иначе формулировка не сжимается уже содержимого и толкает
 // статус за край карточки; `anywhere` — чтобы колонка стала уже длинного слова.
 const promptStyle: CSSProperties = {
-  fontSize: 15,
+  fontSize: 16,
   fontWeight: 500,
   lineHeight: 1.45,
   minWidth: 0,
@@ -65,7 +65,7 @@ const statusToneStyle: Record<'jade' | 'neutral', CSSProperties> = {
   neutral: { color: 'var(--ink-soft)' },
 };
 const statusStyle: CSSProperties = { flexShrink: 0 };
-const metaStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const metaStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 // Свободный ответ — что угодно, включая ссылку одним словом.
 const answerStyle: CSSProperties = {
   margin: 0,

@@ -48,7 +48,7 @@ export function getInputStyle(size: FieldControlSize = 'default'): CSSProperties
     // зумит страницу при фокусе и не возвращает масштаб назад (отзыв
     // владельца 2026-09-22, docs/adr/0109). Семейство шрифта — тем же
     // правилом: по умолчанию браузер рисует контрол системным шрифтом, а не
-    // наследует его, поэтому гротеск кабинета контролу даёт `font-family:
+    // наследует его, поэтому шрифт кабинета контролу даёт `font-family:
     // inherit` в index.css, не этот объект.
     background: 'var(--card)',
     color: 'inherit',
@@ -74,8 +74,8 @@ const labelRowStyle: CSSProperties = {
   gap: 6,
 };
 const labelTextStyle: CSSProperties = { fontSize: 14, fontWeight: 600 };
-const hintStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
-const errorStyle: CSSProperties = { fontSize: 13, color: 'var(--danger)' };
+const hintStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
+const errorStyle: CSSProperties = { fontSize: 14, color: 'var(--danger)' };
 
 interface FieldProps {
   label: string;

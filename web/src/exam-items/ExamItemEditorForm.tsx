@@ -81,7 +81,7 @@ export function ExamItemEditorForm({ item, editor }: ExamItemEditorFormProps) {
           <span className="xuanxue-eyebrow">Вопрос</span>
           <h1 style={screenTitleStyle}>{examItemEditorTitle(item?.prompt ?? null)}</h1>
           {item?.status === 'published' && (
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+            <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
               <RichText text={VERSION_WARNING} />
             </p>
           )}

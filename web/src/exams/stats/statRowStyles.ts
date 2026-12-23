@@ -4,13 +4,13 @@ import type { CSSProperties } from 'react';
 
 export const statRowStyle = (isLast: boolean): CSSProperties => ({
   padding: '12px 16px',
-  fontSize: 15,
+  fontSize: 16,
   borderBottom: isLast ? 'none' : '1px solid var(--line)',
 });
 
 export const statSubheadingStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   fontWeight: 600,
   color: 'var(--ink-soft)',
 };
@@ -23,6 +23,6 @@ export const statGroupStyle: CSSProperties = {
 
 export const statMutedStyle: CSSProperties = {
   margin: '2px 0 0',
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };

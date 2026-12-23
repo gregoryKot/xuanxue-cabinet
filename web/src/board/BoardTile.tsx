@@ -13,6 +13,7 @@
 // Заголовок — `<h2>`: на экране один `<h1>`, у самой «Главной».
 import type { CSSProperties, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { textLinkHitAreaStyle, textLinkLineStyle } from '../components/screenLayout';
 
 const boardTileStyle: CSSProperties = {
@@ -21,7 +22,7 @@ const boardTileStyle: CSSProperties = {
   gap: 10,
   padding: '14px 16px',
   borderRadius: 'var(--radius-block)',
-  border: '1px solid var(--line-soft)',
+  ...cardSurfaceStyle,
   color: 'inherit',
   textDecoration: 'none',
 };
@@ -36,8 +37,8 @@ const headerStyle: CSSProperties = {
 // стоят на одном экране штата рядом.
 const titleStyle: CSSProperties = {
   margin: 0,
-  fontSize: 15,
-  fontWeight: 500,
+  fontSize: 18,
+  fontWeight: 600,
   color: 'var(--ink)',
   overflowWrap: 'anywhere',
 };
@@ -46,7 +47,7 @@ const titleStyle: CSSProperties = {
 const moreLinkStyle: CSSProperties = {
   ...textLinkHitAreaStyle,
   margin: '-10px 0',
-  fontSize: 13,
+  fontSize: 14,
 };
 
 interface BoardTileMore {

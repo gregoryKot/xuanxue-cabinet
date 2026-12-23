@@ -12,6 +12,7 @@
 // тише набранной строкой снизу — убрать её значило бы забрать у бота
 // способ раздать ссылку, которого макет просто не касался.
 import { useState, type CSSProperties } from 'react';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { Button } from '../components/Button';
 import { CopyButton } from '../components/CopyButton';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -34,8 +35,7 @@ const cardStyle: CSSProperties = {
   flexDirection: 'column',
   gap: 16,
   padding: 20,
-  background: 'var(--card)',
-  boxShadow: 'var(--shadow-card)',
+  ...cardSurfaceStyle,
   // Макет рисует здесь радиус 16, а не 14 — берём готовый var(--radius-block):
   // разница 2px на карточке с отступом 20 не видна, а третий токен радиуса
   // ради одной карточки усложнил бы палитру (docs/adr/0043).
@@ -66,9 +66,9 @@ const addressStyle: CSSProperties = {
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 };
-const captionStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const captionStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 const buttonsRowStyle: CSSProperties = { display: 'flex', gap: 10, flexShrink: 0 };
-const alertTextStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
+const alertTextStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--danger)' };
 
 export function InviteLinkCard() {
   const { link, loading, error, reload, rotating, rotateError, rotate } = useInviteLink();

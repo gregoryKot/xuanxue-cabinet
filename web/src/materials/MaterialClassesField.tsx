@@ -29,7 +29,7 @@ export function MaterialClassesField({
       options={classes.map((cls) => ({ id: cls.id, label: cls.title }))}
       selectedIds={selectedIds}
       onChange={onChange}
-      hint={<p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>{HINT}</p>}
+      hint={<p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>{HINT}</p>}
       emptyMessage={
         <>
           Занятий пока нет. Добавьте их в{' '}

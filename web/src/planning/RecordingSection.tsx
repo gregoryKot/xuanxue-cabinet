@@ -27,7 +27,7 @@ const PICK_LABEL = 'Выбрать файл записи';
 const ZONE_HINT = `Запись появится в занятии сама. До **${MAX_MB} МБ**`;
 
 const sectionStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 10 };
-const hintStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const hintStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 interface RecordingSectionProps {
   lessonId: string;
@@ -55,7 +55,7 @@ export function RecordingSection({
 
   return (
     <section style={sectionStyle}>
-      <h3 ref={headingRef} tabIndex={-1} style={{ margin: 0, fontSize: 15 }}>
+      <h3 ref={headingRef} tabIndex={-1} style={{ margin: 0, fontSize: 16 }}>
         Запись
       </h3>
 

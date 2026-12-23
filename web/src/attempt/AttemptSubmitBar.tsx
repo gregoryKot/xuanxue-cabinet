@@ -45,7 +45,7 @@ const rowStyle: CSSProperties = {
   justifyContent: 'space-between',
   gap: 16,
 };
-const saveStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const saveStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 interface AttemptSubmitBarProps {
   /** Строка автосохранения (attemptSaveStatusLabel.ts) или `null`, пока

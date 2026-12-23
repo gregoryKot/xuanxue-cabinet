@@ -18,12 +18,16 @@ export const lessonRowStyle: CSSProperties = {
   padding: '14px 16px',
 };
 const dateTimeStyle: CSSProperties = {
-  fontSize: 13,
+  fontSize: 14,
   fontVariantNumeric: 'tabular-nums',
   color: 'var(--ink-soft)',
 };
-const titleStyle: CSSProperties = { fontFamily: 'var(--font-display)', fontSize: 20 };
-const metaStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const titleStyle: CSSProperties = {
+  fontFamily: 'var(--font-display)',
+  fontSize: 18,
+  fontWeight: 600,
+};
+const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 // Информационный текст — --ink-soft, не --ink-faint (CLAUDE.md «Доступность»);
 // отмена красится --danger: её нельзя пропустить.
 const cancelledBadgeStyle: CSSProperties = {

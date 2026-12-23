@@ -1,5 +1,5 @@
 // Строка занятия внутри общей карточки дня (LessonDayGroup.tsx, макет
-// 1c-planning.html, docs/adr/0043) — колонка времени, название антиквой и
+// 1c-planning.html, docs/adr/0043) — колонка времени, крупное название и
 // тема под ним, статус рассылки справа. Список дня теперь одна карточка
 // (обёртка — LessonDayGroup.tsx, `--radius-block`, `overflow: hidden`),
 // поэтому строка не несёт свой фон и тень — только паддинг и волосяная линия
@@ -62,7 +62,11 @@ const contentStyle: CSSProperties = {
   minWidth: 0,
   flex: 1,
 };
-const titleStyle: CSSProperties = { fontFamily: 'var(--font-display)', fontSize: 22 };
+const titleStyle: CSSProperties = {
+  fontFamily: 'var(--font-display)',
+  fontSize: 18,
+  fontWeight: 600,
+};
 const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 const statusStyle: CSSProperties = { flexShrink: 0, fontSize: 13 };
 // Ссылка «почему» стоит под текстом занятия: левый край — поля строки, колонка

@@ -45,13 +45,13 @@ const rowStyle: CSSProperties = {
   background: 'var(--panel)',
   borderRadius: 'var(--radius-control)',
 };
-const labelStyle: CSSProperties = { fontSize: 15 };
-const metaStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const labelStyle: CSSProperties = { fontSize: 16 };
+const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 // Ссылка ученика — по ней он и узнаёт свою запись, поэтому не обрезается в
 // «vk.com/…»: адрес целиком, с переносом по любому символу, иначе длинный
 // путь распирает карточку на телефоне в 360 px (CLAUDE.md «Мобильный экран»).
 const linkStyle: CSSProperties = {
-  fontSize: 15,
+  fontSize: 16,
   color: 'var(--ink)',
   overflowWrap: 'anywhere',
 };

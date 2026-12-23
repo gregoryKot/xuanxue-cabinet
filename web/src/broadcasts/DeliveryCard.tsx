@@ -16,6 +16,7 @@ import type {
   DeliveryDto,
   DeliveryStatus,
 } from '@xuanxue/shared';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { Button } from '../components/Button';
 import { CopyButton } from '../components/CopyButton';
 import { PostPreview } from '../components/PostPreview';
@@ -31,12 +32,11 @@ const cardStyle: CSSProperties = {
   flexDirection: 'column',
   gap: 6,
   padding: '10px 12px',
-  background: 'var(--card)',
+  ...cardSurfaceStyle,
   borderRadius: 'var(--radius-card)',
-  boxShadow: 'var(--shadow-card)',
 };
 const titleStyle: CSSProperties = { fontWeight: 600, fontSize: 14 };
-const metaStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 
 // Кнопка «Отметить отправленным» имеет смысл, только пока доставка ещё не
 // закрыта — sent/failed/cancelled уже финальны (docs/PLAN.md §6 «Доставка»).
@@ -132,12 +132,12 @@ export function DeliveryCard({
             <PostPreview text={deliveryText.text} />
           )}
           {(deliveryText.error || copyState.error) && (
-            <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--danger)' }}>
+            <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--danger)' }}>
               {deliveryText.error ?? copyState.error}
             </p>
           )}
           {mark.error && (
-            <p role="alert" style={{ margin: 0, fontSize: 13, color: 'var(--danger)' }}>
+            <p role="alert" style={{ margin: 0, fontSize: 14, color: 'var(--danger)' }}>
               {mark.error}
             </p>
           )}

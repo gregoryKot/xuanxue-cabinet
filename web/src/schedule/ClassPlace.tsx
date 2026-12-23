@@ -16,7 +16,7 @@ const placeRowStyle: CSSProperties = {
   flexWrap: 'wrap',
   columnGap: 10,
   rowGap: 2,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
   overflowWrap: 'anywhere',
 };

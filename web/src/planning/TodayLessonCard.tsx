@@ -13,6 +13,7 @@
 // кабинет не знает (см. отчёт PR).
 import type { CSSProperties } from 'react';
 import { classDisplayName, type LessonDto } from '@xuanxue/shared';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { capitalize, relativeDayLabel } from '../lib/relativeDay';
 import { formatTime } from '../lib/formatDate';
 import { lessonCountdownLabel } from '../lib/lessonCountdown';
@@ -24,23 +25,22 @@ import type { LessonClass } from './LessonCard';
 const cardStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
-  // 6, а не 4: под названием антиквой кеглем 25 четыре пикселя почти не
+  // 6, а не 4: под крупным названием четыре пикселя почти не
   // читаются, и строка темы липла к заголовку (отзыв владельца 2026-09-19).
   gap: 6,
   width: '100%',
   minHeight: 44,
   padding: '18px 20px',
-  border: 'none',
   borderRadius: 'var(--radius-block)',
-  background: 'var(--card)',
-  boxShadow: 'var(--shadow-card)',
+  ...cardSurfaceStyle,
   font: 'inherit',
   textAlign: 'left',
   cursor: 'pointer',
 };
 const titleStyle: CSSProperties = {
   fontFamily: 'var(--font-display)',
-  fontSize: 25,
+  fontSize: 22,
+  fontWeight: 700,
   color: 'var(--ink)',
 };
 const descriptionStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };

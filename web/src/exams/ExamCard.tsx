@@ -1,4 +1,4 @@
-// Строка экзамена в общей карточке списка — название антиквой, мета под
+// Строка экзамена в общей карточке списка — крупное название, мета под
 // ним, статус справа (ТЗ 4.3 «Список», макет 2b-exams.html, docs/adr/0043).
 // Список экзаменов теперь одна карточка (обёртка — ExamsScreen.tsx), поэтому
 // строка не несёт свой фон, радиус и тень: только паддинг и волосяная линия
@@ -31,7 +31,11 @@ const rowContentStyle: CSSProperties = {
   gap: 16,
 };
 const infoStyle: CSSProperties = { minWidth: 0, flex: 1 };
-const titleStyle: CSSProperties = { fontFamily: 'var(--font-display)', fontSize: 23 };
+const titleStyle: CSSProperties = {
+  fontFamily: 'var(--font-display)',
+  fontSize: 18,
+  fontWeight: 600,
+};
 const metaStyle: CSSProperties = { marginTop: 4, fontSize: 14, color: 'var(--ink-soft)' };
 const statusStyle: CSSProperties = { flexShrink: 0, fontSize: 13 };
 

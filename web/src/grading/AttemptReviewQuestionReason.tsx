@@ -16,15 +16,15 @@ const REASON_LABEL = 'Объяснение ученика';
 const NO_REASON_TEXT = 'Объяснения нет.';
 
 const wrapStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2 };
-const labelStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const labelStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 const textStyle: CSSProperties = {
   margin: 0,
-  fontSize: 15,
+  fontSize: 16,
   lineHeight: 1.6,
   whiteSpace: 'pre-line',
   overflowWrap: 'anywhere',
 };
-const metaStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const metaStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 interface AttemptReviewQuestionReasonProps {
   question: Pick<AttemptReviewQuestionDto, 'askReason' | 'answerText' | 'answered'>;

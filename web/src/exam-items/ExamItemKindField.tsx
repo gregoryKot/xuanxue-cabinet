@@ -34,7 +34,7 @@ const legendStyle: CSSProperties = {
   // начинался с новой строки под подписью, а не рядом с ней.
   width: '100%',
 };
-const noteStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const noteStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 interface ExamItemKindFieldProps {
   kind: ExamItemKind;

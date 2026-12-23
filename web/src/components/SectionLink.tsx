@@ -1,4 +1,4 @@
-// Переход в подэкран своего раздела — карточка с тонким контуром: заголовок
+// Переход в подэкран своего раздела — белая карточка с рамкой: заголовок
 // и приписка под ним. Общий компонент для «Экзаменов»
 // (exams/ExamsSectionStats.tsx) и доски штата (board/StaffBoard.tsx) —
 // CLAUDE.md «Одна механика — один компонент»: оба открывают раздел одним и
@@ -8,11 +8,10 @@
 // Раньше был текстовой ссылкой с волосяной линией сверху (направление «тихо
 // и благородно», ADR-0031, отзыв владельца 2026-09-16). Направление «Тёплая
 // школа» (docs/adr/0043) рисует такой переход снова карточкой — на макетах
-// 2a/2b это прямоугольник с тонким контуром `--line-soft`, без тени и
-// заливки: тень уже занята карточкой строки списка, заливка — тёплой
-// плашкой на том же экране, и три одинаковых на вид блока подряд стало бы не
-// отличить друг от друга. Кликабельна вся карточка, не только заголовок —
-// цель нажатия крупнее 44×44 уже за счёт паддинга (CLAUDE.md «Доступность»).
+// 2a/2b это был прозрачный прямоугольник с контуром, но на бумаге он сливался
+// с фоном, и теперь поверхность та же, что у строк списка (docs/adr/0211).
+// Кликабельна вся карточка, не только заголовок — цель нажатия крупнее 44×44
+// уже за счёт паддинга (CLAUDE.md «Доступность»).
 //
 // Необязательный `headline` — крупная строка живого числа раздела внутри
 // самой карточки, между заголовком и припиской. Появился из-за отзыва
@@ -23,6 +22,7 @@
 // своей карточки-перехода, а не рядом с ней (exams/ExamsSectionStats.tsx).
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { cardSurfaceStyle } from './listCardStyles';
 import { RichText } from './RichText';
 import { SkeletonShape } from './Skeleton';
 
@@ -32,11 +32,11 @@ const cardStyle: CSSProperties = {
   gap: 2,
   padding: '16px 18px',
   borderRadius: 'var(--radius-block)',
-  border: '1px solid var(--line-soft)',
+  ...cardSurfaceStyle,
   color: 'inherit',
   textDecoration: 'none',
 };
-const titleStyle: CSSProperties = { fontSize: 15, fontWeight: 500, color: 'var(--ink)' };
+const titleStyle: CSSProperties = { fontSize: 18, fontWeight: 600, color: 'var(--ink)' };
 const headlineStyle: CSSProperties = {
   margin: 0,
   fontSize: 22,
@@ -46,7 +46,7 @@ const headlineStyle: CSSProperties = {
 };
 const hintStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   lineHeight: 1.5,
   color: 'var(--ink-soft)',
 };

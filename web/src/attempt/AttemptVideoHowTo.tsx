@@ -35,11 +35,11 @@ const listStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 8,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 
-const mistakeStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const mistakeStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 export function AttemptVideoHowTo() {
   const [open, setOpen] = useState(false);

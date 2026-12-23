@@ -17,7 +17,7 @@ const progressTrackStyle: CSSProperties = {
 };
 const progressTextStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 

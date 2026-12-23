@@ -9,6 +9,7 @@
 import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import type { SummaryDto } from '@xuanxue/shared';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { SkeletonShape } from '../components/Skeleton';
 import { StatNumber } from '../components/StatNumber';
 
@@ -23,8 +24,7 @@ const gridStyle: CSSProperties = {
 const cardStyle: CSSProperties = {
   padding: '16px 18px',
   borderRadius: 'var(--radius-block)',
-  background: 'var(--card)',
-  boxShadow: 'var(--shadow-card)',
+  ...cardSurfaceStyle,
 };
 const valueSizeStyle: CSSProperties = { fontSize: 26 };
 

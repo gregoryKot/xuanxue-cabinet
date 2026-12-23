@@ -28,7 +28,7 @@ const OPTIONS_CAPTION = 'Нажмите тег или впишите новый 
 const EMPTY_OPTIONS: readonly string[] = [];
 
 const wrapperStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
-const captionStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)', margin: 0 };
+const captionStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)', margin: 0 };
 const pillRowStyle: CSSProperties = { display: 'flex', flexWrap: 'wrap', gap: 8 };
 
 interface TagsFieldProps {

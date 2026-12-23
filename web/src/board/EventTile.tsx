@@ -11,8 +11,8 @@ import { eventEditorPath } from '../events/eventPaths';
 import { formatEventDates } from '../events/formatEventDates';
 import { BoardTile } from './BoardTile';
 
-const datesStyle: CSSProperties = { margin: 0, fontSize: 15 };
-const placeStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const datesStyle: CSSProperties = { margin: 0, fontSize: 16 };
+const placeStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 const descriptionStyle: CSSProperties = {
   margin: 0,
   overflowWrap: 'anywhere',

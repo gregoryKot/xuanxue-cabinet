@@ -112,7 +112,7 @@ export function RuleFields({ rules, onChange }: RuleFieldsProps) {
         Добавить время
       </Button>
       {rules.length === 0 && (
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
           Добавьте хотя бы один день — без этого занятие не сохранить.
         </p>
       )}

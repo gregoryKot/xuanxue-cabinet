@@ -8,6 +8,7 @@ import {
   EXAM_VIDEO_CONTENT_TYPES,
   type PendingRecordingUploadDto,
 } from '@xuanxue/shared';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { Button } from '../components/Button';
 import { FilePickerButton } from '../components/FilePickerButton';
 import { RichText } from '../components/RichText';
@@ -30,13 +31,12 @@ const cardStyle: CSSProperties = {
   alignItems: 'flex-start',
   gap: 10,
   padding: 16,
-  background: 'var(--card)',
-  border: '1px solid var(--line)',
+  ...cardSurfaceStyle,
   borderRadius: 'var(--radius-block)',
 };
 const textStyle: CSSProperties = { margin: 0 };
-const refusalStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
-const errorStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
+const refusalStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--danger)' };
+const errorStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--danger)' };
 
 interface RecordingResumeCardProps {
   upload: PendingRecordingUploadDto;

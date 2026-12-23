@@ -62,7 +62,7 @@ export function GroupCheckboxField({
         selectedIds={selectedIds}
         onChange={onChange}
         hint={
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+          <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
             <RichText text={hint} />
           </p>
         }

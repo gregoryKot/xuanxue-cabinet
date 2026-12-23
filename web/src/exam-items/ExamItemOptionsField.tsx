@@ -27,7 +27,7 @@ const fieldsetStyle: CSSProperties = {
 const legendStyle: CSSProperties = { fontSize: 14, fontWeight: 600, padding: 0 };
 const hintTextStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 const addButtonStyle: CSSProperties = { alignSelf: 'flex-start' };

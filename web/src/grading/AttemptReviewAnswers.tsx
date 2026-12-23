@@ -35,7 +35,7 @@ const headStyle: CSSProperties = {
   gap: 14,
   flexWrap: 'wrap',
 };
-const summaryStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const summaryStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 const listStyle: CSSProperties = { borderTop: '1px solid var(--line)' };
 const sectionStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 26 };
 

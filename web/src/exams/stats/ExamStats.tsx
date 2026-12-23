@@ -15,8 +15,8 @@ import { useExamStats } from './useExamStats';
 const headlineStyle = {
   margin: 0,
   fontFamily: 'var(--font-display)',
-  fontSize: 26,
-  fontWeight: 500,
+  fontSize: 22,
+  fontWeight: 700,
 } as const;
 const columnStyle = { display: 'flex', flexDirection: 'column', gap: 16 } as const;
 
@@ -36,7 +36,7 @@ export function ExamStats({ examId }: { examId: string }) {
           <RichText text={headline} />
         </p>
       )}
-      {emptyNote && <p style={{ ...statMutedStyle, fontSize: 15 }}>{emptyNote}</p>}
+      {emptyNote && <p style={{ ...statMutedStyle, fontSize: 16 }}>{emptyNote}</p>}
       {/* Автопроверка — сразу под главным числом: «сколько работ без ошибок»
           владелец смотрит первым (отзыв 2026-12-15). */}
       <ExamStatsAutoCheck stats={stats} />

@@ -38,8 +38,8 @@ const panelStyle: CSSProperties = {
 const titleStyle: CSSProperties = {
   margin: 0,
   fontFamily: 'var(--font-display)',
-  fontSize: 22,
-  fontWeight: 400,
+  fontSize: 20,
+  fontWeight: 600,
 };
 const messageStyle: CSSProperties = { margin: 0, color: '#55584e' };
 

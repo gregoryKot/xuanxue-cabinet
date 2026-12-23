@@ -45,7 +45,7 @@ export function BroadcastDeliveriesList({
   if (loading) return <SkeletonList rows={2} h={48} />;
   if (error) return <LoadErrorBanner message={error} onRetry={() => void reload()} />;
   if (!deliveries || deliveries.length === 0) {
-    return <p style={{ margin: 0, fontSize: 13 }}>Доставок пока нет.</p>;
+    return <p style={{ margin: 0, fontSize: 14 }}>Доставок пока нет.</p>;
   }
 
   return (

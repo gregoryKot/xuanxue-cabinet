@@ -20,7 +20,7 @@ import { Field, inputStyle } from '../components/Field';
 import { FormServerError, type FormError } from '../components/FormServerError';
 
 const formStyle = { display: 'flex', flexDirection: 'column' as const, gap: 10 };
-const statusStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const statusStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 const SAVING_STATUS = 'Сохраняем ссылку…';
 const URL_PATTERN = /^https?:\/\//;
 

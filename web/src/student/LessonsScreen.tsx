@@ -8,10 +8,8 @@
 // блоком того же экрана).
 //
 // Облик — макет 1c-planning.html (docs/adr/0043): приветствие по имени тихой
-// строкой, заголовок «Ближайшее занятие» антиквой крупнее обычного
-// (screenTitleStyle идёт с весом 300 и нужен другим разделам кабинета —
-// здесь свой вес и межстрочный интервал, как у экрана входа,
-// .xuanxue-login-title, хотя это уже не первый экран ученика, а второй).
+// строкой, заголовок «Ближайшее занятие» — общий screenTitleStyle
+// (docs/adr/0211).
 //
 // «Выйти» — в боковой колонке/подвале AppShell.tsx, общих для учителя и
 // ученика: своя кнопка здесь дублировала бы её (AppShell.test.tsx,
@@ -63,14 +61,6 @@ const headerStyle: CSSProperties = {
 // Тихая строка приветствия — не .xuanxue-eyebrow (растяжка-заглавные): в
 // макете это обычный текст поменьше, не служебная рубрика над блоком.
 const greetingStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
-// Крупнее обычного screenTitleStyle (вес 300, интервал 1) — тот стиль общий
-// для заголовков разделов кабинета, а этот, как и вход (.xuanxue-login-title),
-// держит свой вес и интервал (макет 1c-planning.html).
-const titleStyle: CSSProperties = {
-  ...screenTitleStyle,
-  fontWeight: 400,
-  lineHeight: 1.05,
-};
 // screenHintStyle подтягивает приписку отрицательным отступом — здесь
 // расстояние держит `gap` колонки.
 const timeHintStyle: CSSProperties = { ...screenHintStyle, margin: 0 };
@@ -102,7 +92,7 @@ export default function LessonsScreen() {
     <section style={screenSectionStyle}>
       <div style={headerStyle}>
         <span style={greetingStyle}>{greeting(me?.name)}</span>
-        <h1 style={titleStyle}>{TITLE}</h1>
+        <h1 style={screenTitleStyle}>{TITLE}</h1>
         <p style={timeHintStyle}>{TIME_HINT}</p>
       </div>
       <StudentLessonsScreen

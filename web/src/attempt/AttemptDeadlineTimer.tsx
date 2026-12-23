@@ -40,7 +40,7 @@ interface AttemptDeadlineTimerProps {
 // Спокойное состояние — тихая строка без заливки, как было раньше
 // (screenHintStyle без отрицательного отступа: здесь строка не под
 // объяснением экрана, а сама по себе).
-const calmStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const calmStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 // Тревожный тон — заметно, но не нарушает «один акцент на экран» (ADR-0043):
 // акцент — заливка терракотой у кнопки «Отправить» в подвале формы, здесь её

@@ -27,7 +27,7 @@ const SECTION_TITLE = 'Ваши ответы';
 const NOTE_TEXT = 'Работа отправлена, ответы менять уже нельзя.';
 
 const titleStyle: CSSProperties = { display: 'block', paddingBottom: 6 };
-const noteStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const noteStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 interface AttemptSubmittedAnswersProps {
   attempt: ExamAttemptDto;

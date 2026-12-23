@@ -34,8 +34,8 @@ const listStyle: CSSProperties = {
   listStyle: 'none',
 };
 const chipStyle: CSSProperties = { display: 'flex', gap: 4 };
-const hintStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
-const errorStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
+const hintStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
+const errorStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--danger)' };
 
 interface GradingCommentPresetsProps {
   /** Текущий текст поля «Комментарий» — включает кнопку сохранения. */
