@@ -1,7 +1,8 @@
 // Строка-плашка над содержимым оболочки — общий вид у «кабинет обновился»
 // (app/NewVersionBanner.tsx) и «поставьте кабинет на телефон»
 // (install/InstallAppCard.tsx): текст слева, кнопки справа, на узком экране
-// кнопки уходят под текст.
+// кнопки уходят под текст. Карточка установки перенос отключает — она всегда в
+// одну строку.
 import type { CSSProperties } from 'react';
 
 export const shellBannerStyle: CSSProperties = {

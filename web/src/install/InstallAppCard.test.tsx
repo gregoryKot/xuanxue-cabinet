@@ -1,6 +1,6 @@
 // Карточка установки в оболочке (docs/PWA.md) — детект платформы через
-// installEnvironment.ts (сама протестирована отдельно), здесь — какая кнопка
-// видна и что делает «Не сейчас». Приём подмены navigator/matchMedia — как у
+// installEnvironment.ts (сама протестирована отдельно), здесь — что написано на
+// строке и что делают она и крестик «Не сейчас». Приём подмены navigator/matchMedia — как у
 // pwa/installEnvironment.test.ts; событие beforeinstallprompt — как у
 // pwa/useInstallPrompt.test.ts (модульное состояние, свежий импорт на тест).
 import { render, screen } from '@testing-library/react';
@@ -81,10 +81,10 @@ describe('InstallAppCard', () => {
     renderCard();
 
     expect(screen.getByText('Поставьте кабинет на телефон')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Установить' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Установить$/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Как поставить' }));
+    await user.click(screen.getByRole('button', { name: /Как поставить$/ }));
 
     const dialog = screen.getByRole('dialog', {
       name: 'Как поставить кабинет на телефон',
@@ -107,7 +107,7 @@ describe('InstallAppCard', () => {
     const user = userEvent.setup();
 
     renderCard();
-    await user.click(screen.getByRole('button', { name: 'Как поставить' }));
+    await user.click(screen.getByRole('button', { name: /Как поставить$/ }));
     await user.click(screen.getByRole('link', { name: 'Шаги текстом' }));
 
     // Ушли на `/install`: карточка там не рисуется, окна нет.
@@ -124,26 +124,26 @@ describe('InstallAppCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('Android с пойманным beforeinstallprompt — кнопка «Установить», без ссылки', async () => {
+  it('Android с пойманным beforeinstallprompt — строка зовёт запрос браузера «Установить»', async () => {
     stubEnvironment(ANDROID_UA, false);
     captureInstallPrompt();
     dispatchBeforeInstallPrompt();
 
     renderCard();
 
-    const button = screen.getByRole('button', { name: 'Установить' });
+    const button = screen.getByRole('button', { name: /Установить$/ });
     expect(button).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: 'Как поставить' }),
+      screen.queryByRole('button', { name: /Как поставить$/ }),
     ).not.toBeInTheDocument();
 
     const user = userEvent.setup();
     await user.click(button);
 
-    expect(screen.queryByRole('button', { name: 'Установить' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Установить$/ })).not.toBeInTheDocument();
   });
 
-  it('«Не сейчас» скрывает карточку и запоминает выбор', async () => {
+  it('крестик «Не сейчас» скрывает карточку и запоминает выбор', async () => {
     stubEnvironment(IPHONE_UA, false);
     captureInstallPrompt();
     const user = userEvent.setup();
