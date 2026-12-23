@@ -13,7 +13,10 @@ const DISMISS_BUTTON_TEXT = 'Убрать';
 // довозит строку до открытого/закрытого положения. `prefers-reduced-motion`
 // глушит длительность глобальным правилом в конце index.css, отдельно
 // заботиться об этом здесь не нужно.
-const SETTLE_TRANSITION = 'transform 0.2s ease';
+// Кривая с быстрым стартом подхватывает скорость пальца; запасное значение —
+// на случай, если токена `--ease-out` в index.css нет.
+const SETTLE_TRANSITION =
+  'transform 200ms var(--ease-out, cubic-bezier(0.23, 1, 0.32, 1))';
 
 const wrapperStyle: CSSProperties = { position: 'relative', overflow: 'hidden' };
 
@@ -26,6 +29,9 @@ const contentLayerStyle: CSSProperties = {
   // `zIndex`, не порядком.
   zIndex: 1,
   background: 'var(--card)',
+  // Горизонталь ведёт сама строка, вертикальная прокрутка остаётся браузеру —
+  // иначе страница дёргается во время смаха.
+  touchAction: 'pan-y',
 };
 
 const dismissButtonStyle: CSSProperties = {
@@ -87,6 +93,7 @@ export function SwipeRow({
         onTouchStart={gesture.onTouchStart}
         onTouchMove={gesture.onTouchMove}
         onTouchEnd={gesture.onTouchEnd}
+        onTouchCancel={gesture.onTouchCancel}
         onClickCapture={handleContentClick}
         style={{
           ...contentLayerStyle,

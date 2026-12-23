@@ -6,6 +6,7 @@
 // достижима и без него (клавиатура, скринридер — CLAUDE.md «Доступность»).
 import { useCallback, useRef, useState } from 'react';
 import type { TouchEvent } from 'react';
+import { findTouch, isOpenAfterRelease } from './swipeRowTouch';
 
 /** Ширина кнопки под содержимым — она же предел сдвига слоя содержимого
  * влево. 96 — с запасом вмещает подпись «Убрать» на кегле 16 с паддингом по
@@ -14,7 +15,7 @@ import type { TouchEvent } from 'react';
  * здесь. */
 export const SWIPE_BUTTON_WIDTH = 96;
 
-/** Порог «открыто/закрыто» на отпускании — половина ширины кнопки: палец,
+/** Порог «открыто/закрыто» на отпускании без броска — половина ширины кнопки: палец,
  * прошедший больше половины пути, явно вёл строку открывать, меньше —
  * передумал или задел случайно. */
 const OPEN_THRESHOLD = SWIPE_BUTTON_WIDTH * 0.5;
@@ -23,14 +24,13 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-interface Point {
+/** Откуда и когда начал палец и где был в последний раз по горизонтали. */
+interface Gesture {
+  identifier: number;
   clientX: number;
   clientY: number;
-}
-
-function firstTouch(e: TouchEvent): Point | null {
-  const touch = e.touches[0];
-  return touch ? { clientX: touch.clientX, clientY: touch.clientY } : null;
+  startedAt: number;
+  dx: number;
 }
 
 export interface SwipeRowGesture {
@@ -44,7 +44,10 @@ export interface SwipeRowGesture {
   dragging: boolean;
   onTouchStart: (e: TouchEvent) => void;
   onTouchMove: (e: TouchEvent) => void;
-  onTouchEnd: () => void;
+  onTouchEnd: (e: TouchEvent) => void;
+  /** Браузер забрал касание (прокрутка, системный жест): строка возвращается,
+   * где была. */
+  onTouchCancel: () => void;
   /** Строка открыта — закрывает её и возвращает `true` (вызывающий гасит
    * клик/переход по ссылке под ней), иначе ничего не делает, возвращает
    * `false`. */
@@ -59,7 +62,7 @@ export function useSwipeRow(disabled = false): SwipeRowGesture {
   // null — жест сейчас не идёт; во время перетаскивания держит сдвиг,
   // который следует за пальцем поверх зафиксированного open.
   const [dragOffset, setDragOffset] = useState<number | null>(null);
-  const startRef = useRef<Point | null>(null);
+  const startRef = useRef<Gesture | null>(null);
   // Решение «это горизонтальный жест» для текущего касания — принимается
   // один раз в onTouchMove и не пересматривается назад: иначе жест,
   // начавшийся вертикальной прокруткой, а потом свернувший вбок, дёргал бы
@@ -68,8 +71,12 @@ export function useSwipeRow(disabled = false): SwipeRowGesture {
 
   const onTouchStart = useCallback(
     (e: TouchEvent) => {
-      if (disabled) return;
-      startRef.current = firstTouch(e);
+      // Второй палец посреди жеста не начинает его заново.
+      if (disabled || (startRef.current && e.touches.length > 1)) return;
+      const touch = e.touches[0];
+      if (!touch) return;
+      const { identifier, clientX, clientY } = touch;
+      startRef.current = { identifier, clientX, clientY, startedAt: e.timeStamp, dx: 0 };
       horizontalRef.current = false;
     },
     [disabled],
@@ -78,7 +85,7 @@ export function useSwipeRow(disabled = false): SwipeRowGesture {
   const onTouchMove = useCallback(
     (e: TouchEvent) => {
       const start = startRef.current;
-      const point = start && firstTouch(e);
+      const point = start && findTouch(e.touches, start.identifier);
       if (!start || !point) return;
       const dx = point.clientX - start.clientX;
       const dy = point.clientY - start.clientY;
@@ -87,20 +94,38 @@ export function useSwipeRow(disabled = false): SwipeRowGesture {
       // уведомлений листают чаще, чем разбирают.
       if (!horizontalRef.current && Math.abs(dx) <= Math.abs(dy)) return;
       horizontalRef.current = true;
+      start.dx = dx;
       const base = open ? SWIPE_BUTTON_WIDTH : 0;
       setDragOffset(clamp(base - dx, 0, SWIPE_BUTTON_WIDTH));
     },
     [open],
   );
 
-  const onTouchEnd = useCallback(() => {
+  const onTouchCancel = useCallback(() => {
     startRef.current = null;
-    if (horizontalRef.current && dragOffset !== null) {
-      setOpen(dragOffset > OPEN_THRESHOLD);
-    }
     horizontalRef.current = false;
     setDragOffset(null);
-  }, [dragOffset]);
+  }, []);
+
+  const onTouchEnd = useCallback(
+    (e: TouchEvent) => {
+      const start = startRef.current;
+      // Оторвали другой палец — ведущий ещё на строке, жест продолжается.
+      if (!start || findTouch(e.touches, start.identifier)) return;
+      if (horizontalRef.current && dragOffset !== null) {
+        setOpen(
+          isOpenAfterRelease({
+            dx: start.dx,
+            elapsedMs: e.timeStamp - start.startedAt,
+            offset: dragOffset,
+            openThreshold: OPEN_THRESHOLD,
+          }),
+        );
+      }
+      onTouchCancel();
+    },
+    [dragOffset, onTouchCancel],
+  );
 
   const closeIfOpen = useCallback(() => {
     if (!open) return false;
@@ -117,6 +142,7 @@ export function useSwipeRow(disabled = false): SwipeRowGesture {
     onTouchStart,
     onTouchMove,
     onTouchEnd,
+    onTouchCancel,
     closeIfOpen,
     openRow,
   };
