@@ -21,6 +21,7 @@ export function StaffBoardGrading() {
         to={GRADING_PATH}
         title={GRADING_TITLE}
         headline={formatGradingQueueHint(attempts?.length ?? null)}
+        headlinePending={attempts === null && !error}
         hint={GRADING_HINT}
       />
     </>

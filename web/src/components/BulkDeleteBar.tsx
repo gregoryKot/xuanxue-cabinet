@@ -47,6 +47,8 @@ interface BulkDeleteBarProps {
   forms: PluralForms;
   /** Список пуст — кнопки «Выбрать» нет, есть только раньше показанный итог. */
   hasItems: boolean;
+  /** Список грузится: держим строку «Выбрать», чтобы он не съехал вниз. */
+  loading?: boolean;
   confirmMessage: string;
 }
 
@@ -55,8 +57,16 @@ export function BulkDeleteBar({
   forms,
   hasItems,
   confirmMessage,
+  loading,
 }: BulkDeleteBarProps) {
   if (!bulk.isSelecting) {
+    if (loading && !hasItems && !bulk.result) {
+      return (
+        <div aria-hidden inert style={{ ...startRowStyle, visibility: 'hidden' }}>
+          <TextLinkButton onClick={bulk.start}>Выбрать</TextLinkButton>
+        </div>
+      );
+    }
     if (!hasItems && !bulk.result) return null;
     return (
       <div>

@@ -13,7 +13,6 @@ import type { ChannelDto, DeliveryDto } from '@xuanxue/shared';
 import { Button } from '../components/Button';
 import { LoadErrorBanner } from '../components/LoadErrorBanner';
 import { RichText } from '../components/RichText';
-import { SkeletonList } from '../components/Skeleton';
 import { DeliveryCard } from './DeliveryCard';
 
 // Не «бот не пишет от вашего имени» про конкретный канал (в списке их может
@@ -69,7 +68,10 @@ export function ManualDeliveriesSection({
 }: ManualDeliveriesSectionProps) {
   const listRef = useRef<HTMLUListElement>(null);
 
-  if (loading) return <SkeletonList rows={2} h={64} />;
+  // Заглушки нет: обычно ручных отправок нет вовсе, и она схлопывалась бы,
+  // утягивая журнал вверх. Что ниже, придерживает BroadcastsScreen. При
+  // перечитывании после «Отправлено» прежний список остаётся на месте.
+  if (loading && !deliveries) return null;
   if (error) return <LoadErrorBanner message={error} onRetry={onRetry} />;
   if (!deliveries || deliveries.length === 0) return null;
 

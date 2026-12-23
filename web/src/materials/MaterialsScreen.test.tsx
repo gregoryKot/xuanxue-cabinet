@@ -76,6 +76,18 @@ describe('MaterialsScreen — загрузка', () => {
   });
 });
 
+describe('MaterialsScreen — раскладка при загрузке', () => {
+  it('место под пилюли тегов занято, «Тегов» под списком ещё нет', () => {
+    vi.mocked(apiFetch).mockReturnValue(new Promise(() => {}));
+    const { container } = renderScreen();
+
+    // Заглушка пилюль — настоящий ряд фильтров внутри невидимой обёртки.
+    expect(container.querySelector('[inert] [aria-label="Теги"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Новый материал' })).toBeDisabled();
+    expect(screen.queryByRole('link', { name: /Теги/ })).toBeNull();
+  });
+});
+
 describe('MaterialsScreen — сбой загрузки', () => {
   it('ApiError — текст ошибки и кнопка повтора, клик повторяет запрос', async () => {
     const user = userEvent.setup();

@@ -10,6 +10,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { SettingsDto, UpdateSettingsInput } from '@xuanxue/shared';
 import { AddCard } from '../components/AddCard';
+import { ignoreInSkeleton, SkeletonShape } from '../components/Skeleton';
 import { TextLinkButton } from '../components/TextLinkButton';
 import { BoardNoticeCard } from './BoardNoticeCard';
 import { BoardNoticeDialog } from './BoardNoticeDialog';
@@ -30,6 +31,16 @@ interface StaffBoardNoticeProps {
   settings: SettingsDto;
   update: (input: UpdateSettingsInput) => Promise<void>;
   now: Date;
+}
+
+/** Пока настройки грузятся: место по самому частому случаю — объявления нет,
+ * на главной стоит карточка-плюс. */
+export function StaffBoardNoticeSkeleton() {
+  return (
+    <SkeletonShape>
+      <AddCard title={ADD_TITLE} hint={ADD_HINT} onClick={ignoreInSkeleton} />
+    </SkeletonShape>
+  );
 }
 
 export function StaffBoardNotice({ settings, update, now }: StaffBoardNoticeProps) {

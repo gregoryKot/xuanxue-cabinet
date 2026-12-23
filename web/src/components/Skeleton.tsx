@@ -9,7 +9,14 @@
 // (контраст 1.06:1), и скелетон на самой бумаге стал бы не «светиться
 // серым», а попросту исчезать. --border (линия) заметно темнее бумаги и
 // держит скелетон видимым, откуда бы он ни рендерился.
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+
+const shimmerStyle: CSSProperties = {
+  background:
+    'linear-gradient(90deg, var(--border) 25%, var(--surface) 50%, var(--border) 75%)',
+  backgroundSize: '200% auto',
+  animation: 'xuanxue-shimmer 1.5s linear infinite',
+};
 
 export function Skeleton({
   w = '100%',
@@ -30,13 +37,33 @@ export function Skeleton({
         height: h,
         borderRadius: radius,
         flexShrink: 0,
-        background:
-          'linear-gradient(90deg, var(--border) 25%, var(--surface) 50%, var(--border) 75%)',
-        backgroundSize: '200% auto',
-        animation: 'xuanxue-shimmer 1.5s linear infinite',
+        ...shimmerStyle,
         ...style,
       }}
     />
+  );
+}
+
+/** Обработчик для блока внутри заглушки: блок там `inert`, до него не
+ * дотянуться, но настоящие компоненты требуют обработчик пропсом. Один на все
+ * заглушки, а не стрелка по месту. */
+export function ignoreInSkeleton(): void {}
+
+/** Заглушка ровно по размеру будущего блока: внутри сам блок, невидимый и
+ * недоступный. Высоту в пикселях не угадываем — подписи на узком экране
+ * переносятся, и подобранное число разошлось бы с настоящим блоком, а всё ниже
+ * подпрыгнуло бы после загрузки. */
+export function SkeletonShape({
+  children,
+  radius = 16,
+}: {
+  children: ReactNode;
+  radius?: number;
+}) {
+  return (
+    <div aria-hidden inert style={{ borderRadius: radius, ...shimmerStyle }}>
+      <div style={{ visibility: 'hidden' }}>{children}</div>
+    </div>
   );
 }
 

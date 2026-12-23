@@ -1,7 +1,7 @@
 // Экран «Экзамены» — список экзаменов, собранных из вопросов
 // (docs/PLAN.md §11, ТЗ 4.3). Правка и создание — отдельная страница
 // `/exams/new` и `/exams/:examId` (ExamEditorScreen.tsx, ADR-0033): отсюда
-// только переход. Числа раздела — ExamsSectionStats.tsx, не пункт меню
+// только переход. Числа раздела — ExamsSectionFooter.tsx, не пункт меню
 // (docs/adr/0025-navigation-by-domain.md). Облик — направление «Тёплая
 // школа» (docs/adr/0043), макет 2b-exams.html: заголовок антиквой,
 // переключатели статуса и поиск, список одной карточкой.
@@ -24,22 +24,13 @@ import { oneCardListStyle } from '../components/listCardStyles';
 import { ListScreenBody } from '../components/ListScreenBody';
 import { primaryActionStyle, screenSectionStyle } from '../components/screenLayout';
 import { ScreenHeader } from '../components/ScreenHeader';
-import { formatExamImagesSummary } from '../exam-items/examImagesSummaryText';
-import { ExamVideoBackfillCards } from '../exam-items/ExamVideoBackfillCards';
-import { formatExamVideosSummary } from '../exam-items/examVideosSummaryText';
-import { useExamImageStats } from '../exam-items/useExamImageStats';
-import { useExamItemStatsSummary } from '../exam-items/useExamItemStatsSummary';
-import { useExamVideoStats } from '../exam-items/useExamVideoStats';
-import { formatAnswerVideosSummary } from '../grading/answerVideosSummaryText';
-import { useAnswerVideoStats } from '../grading/useAnswerVideoStats';
-import { useGradingPresets } from '../grading/useGradingPresets';
 import { useGradingQueue } from '../grading/useGradingQueue';
 import { useBulkDelete } from '../hooks/useBulkDelete';
 import { DRAFT_PUBLISHED_ARCHIVED_LABELS_RU } from '../lib/statusTransitions';
 import { matchesSearch } from '../lib/textSearch';
 import { ExamCard } from './ExamCard';
+import { ExamsSectionFooter } from './ExamsSectionFooter';
 import { EXAM_BULK_DELETE_MESSAGE, EXAM_NOUN_FORMS } from './examCounts';
-import { ExamsSectionStats } from './ExamsSectionStats';
 import { useExams } from './useExams';
 
 const TITLE = 'Экзамены';
@@ -55,11 +46,6 @@ export default function ExamsScreen() {
   const [search, setSearch] = useState('');
   const { exams, loading, error, reload, removeFromList } = useExams(filters);
   const gradingQueue = useGradingQueue();
-  const gradingPresets = useGradingPresets();
-  const itemStatsSummary = useExamItemStatsSummary();
-  const imageStats = useExamImageStats();
-  const videoStats = useExamVideoStats();
-  const answerVideoStats = useAnswerVideoStats();
   const navigate = useNavigate();
 
   const visibleExams =
@@ -79,14 +65,13 @@ export default function ExamsScreen() {
       <ScreenHeader
         title={TITLE}
         action={
-          !loading && (
-            <Button
-              style={primaryActionStyle}
-              onClick={() => void navigate(`${EXAMS_PATH}/new`)}
-            >
-              Новый экзамен
-            </Button>
-          )
+          <Button
+            style={primaryActionStyle}
+            disabled={loading}
+            onClick={() => void navigate(`${EXAMS_PATH}/new`)}
+          >
+            Новый экзамен
+          </Button>
         }
       />
 
@@ -103,6 +88,7 @@ export default function ExamsScreen() {
         forms={EXAM_NOUN_FORMS}
         hasItems={(visibleExams?.length ?? 0) > 0}
         confirmMessage={EXAM_BULK_DELETE_MESSAGE}
+        loading={loading}
       />
 
       <ListScreenBody
@@ -130,16 +116,10 @@ export default function ExamsScreen() {
         )}
       />
 
-      <ExamsSectionStats
+      <ExamsSectionFooter
+        isListSettled={exams !== null || error !== null}
         queueCount={gradingQueue.attempts?.length ?? null}
-        strugglingCount={itemStatsSummary.summary?.strugglingCount ?? null}
-        imagesSummary={formatExamImagesSummary(imageStats.stats)}
-        videosSummary={formatExamVideosSummary(videoStats.stats)}
-        presetsCount={gradingPresets.presets?.length ?? null}
-        answerVideosSummary={formatAnswerVideosSummary(answerVideoStats.stats)}
       />
-
-      <ExamVideoBackfillCards stats={videoStats.stats} onFinished={videoStats.reload} />
     </section>
   );
 }

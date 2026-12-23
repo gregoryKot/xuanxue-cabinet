@@ -105,6 +105,16 @@ describe('GradingQueueScreen — загрузка', () => {
   });
 });
 
+describe('GradingQueueScreen — раскладка при загрузке', () => {
+  // Очередь обычно короче скелетона: раздел ниже неё уезжал вверх на 212px.
+  it('пока очередь не пришла, «Проверенных» нет', () => {
+    renderScreen(new Promise(() => {}));
+
+    expect(screen.getByRole('heading', { name: 'Ждут проверки' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Проверенные' })).toBeNull();
+  });
+});
+
 describe('GradingQueueScreen — сбой загрузки', () => {
   it('ApiError в очереди — текст ошибки и кнопка повтора, клик повторяет запрос', async () => {
     const user = userEvent.setup();
@@ -158,7 +168,8 @@ describe('GradingQueueScreen — два раздела', () => {
   it('заголовки в порядке «Ждут проверки», затем «Проверенные»', async () => {
     renderScreen([makeAttempt()], [makeAttempt({ id: 'g1', status: 'graded' })]);
 
-    const headings = await screen.findAllByRole('heading', { level: 2 });
+    await screen.findByRole('heading', { level: 2, name: 'Проверенные' });
+    const headings = screen.getAllByRole('heading', { level: 2 });
     expect(headings.map((h) => h.textContent)).toEqual(['Ждут проверки', 'Проверенные']);
   });
 

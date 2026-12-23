@@ -569,7 +569,7 @@ describe('App', () => {
       await screen.findByRole('heading', { level: 1, name: 'Главная' }),
     ).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: /Расписание/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Материалы/ })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Материалы/ })).toBeInTheDocument();
   });
 
   // Решение владельца 2026-10-06 (ADR-0173): «Главная» — первый экран ученика —

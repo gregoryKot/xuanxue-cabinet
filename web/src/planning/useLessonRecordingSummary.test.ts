@@ -24,7 +24,7 @@ describe('useLessonRecordingSummary', () => {
 
     const { result } = renderHook(() => useLessonRecordingSummary());
     await waitFor(() =>
-      expect(result.current).toEqual({
+      expect(result.current.summary).toEqual({
         periodDays: 30,
         lessonsPast: 4,
         lessonsWithRecording: 2,
@@ -46,6 +46,6 @@ describe('useLessonRecordingSummary', () => {
     const { result } = renderHook(() => useLessonRecordingSummary());
 
     await waitFor(() => expect(mockedApiFetch).toHaveBeenCalled());
-    expect(result.current).toBeNull();
+    expect(result.current.summary).toBeNull();
   });
 });

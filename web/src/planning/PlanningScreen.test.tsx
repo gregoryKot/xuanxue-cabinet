@@ -90,6 +90,18 @@ describe('PlanningScreen — загрузка', () => {
   });
 });
 
+describe('PlanningScreen — раскладка при загрузке', () => {
+  it('приписка и кнопка разового занятия стоят сразу, заглушка одна — «Сегодня»', () => {
+    mockedApiFetch.mockReturnValue(new Promise(() => {}));
+    renderScreen();
+
+    expect(screen.getByRole('button', { name: 'Разовое занятие' })).toBeDisabled();
+    expect(screen.getByText(/Разовое занятие — то, чего нет/)).toBeInTheDocument();
+    // Заглушки списка под «Сегодня» нет: её высоту пришлось бы угадывать.
+    expect(screen.getAllByText('Сегодня')).toHaveLength(1);
+  });
+});
+
 describe('PlanningScreen — сбой загрузки', () => {
   it('ApiError — текст ошибки и «Попробовать ещё раз», клик повторяет оба запроса', async () => {
     const user = userEvent.setup();

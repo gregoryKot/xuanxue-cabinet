@@ -29,6 +29,11 @@ export default function GradingQueueScreen() {
   const navigate = useNavigate();
   const { me } = useAuth();
 
+  // Длина очереди заранее неизвестна: всё, что ниже неё, ждёт ответа, иначе
+  // уезжает вверх или вниз вместе с ним.
+  const isQueueSettled = queue.attempts !== null || queue.error !== null;
+  const isGradedSettled = graded.attempts !== null || graded.error !== null;
+
   function openAttempt(attemptId: string) {
     void navigate(`/grading/${attemptId}`);
   }
@@ -47,17 +52,19 @@ export default function GradingQueueScreen() {
         onSelect={openAttempt}
       />
 
-      <GradingQueueSection
-        title={GRADED_TITLE}
-        attempts={graded.attempts ? sortGradedAttempts(graded.attempts) : null}
-        loading={graded.loading}
-        error={graded.error}
-        onRetry={() => void graded.reload()}
-        emptyMessage={GRADED_EMPTY_MESSAGE}
-        onSelect={openAttempt}
-      />
+      {isQueueSettled && (
+        <GradingQueueSection
+          title={GRADED_TITLE}
+          attempts={graded.attempts ? sortGradedAttempts(graded.attempts) : null}
+          loading={graded.loading}
+          error={graded.error}
+          onRetry={() => void graded.reload()}
+          emptyMessage={GRADED_EMPTY_MESSAGE}
+          onSelect={openAttempt}
+        />
+      )}
 
-      {showsTelegramHint(me) && (
+      {isQueueSettled && isGradedSettled && showsTelegramHint(me) && (
         <TelegramLinkButton explanation={TELEGRAM_CHAT_EXPLANATION} />
       )}
     </section>

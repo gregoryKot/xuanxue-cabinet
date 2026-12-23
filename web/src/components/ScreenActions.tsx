@@ -27,6 +27,8 @@ export interface ScreenAction {
   onClick: () => void;
   /** По умолчанию `secondary`: основное действие экрана называют явно. */
   variant?: ButtonVariant;
+  /** Пока данные грузятся: кнопка уже стоит на месте, шапка не подрастает. */
+  disabled?: boolean;
 }
 
 export interface ScreenActionsProps {
@@ -36,8 +38,8 @@ export interface ScreenActionsProps {
 export function ScreenActions({ actions }: ScreenActionsProps) {
   return (
     <div style={actionsRowStyle}>
-      {actions.map(({ label, onClick, variant = 'secondary' }) => (
-        <Button key={label} variant={variant} onClick={onClick}>
+      {actions.map(({ label, onClick, variant = 'secondary', disabled }) => (
+        <Button key={label} variant={variant} onClick={onClick} disabled={disabled}>
           {label}
         </Button>
       ))}

@@ -5,7 +5,7 @@
 // `GET /me/board` ученика.
 import { useSettings } from '../templates/useSettings';
 import { BoardLoadError } from './BoardLoadError';
-import { StaffBoardNotice } from './StaffBoardNotice';
+import { StaffBoardNotice, StaffBoardNoticeSkeleton } from './StaffBoardNotice';
 
 export function StaffBoardNoticeSection() {
   const settingsState = useSettings();
@@ -18,9 +18,9 @@ export function StaffBoardNoticeSection() {
           onRetry={() => void settingsState.reload()}
         />
       )}
-      {/* Пока настройки грузятся, места под объявление не резервируем:
-          объявления может не быть вовсе, а карточка-плюс появится вместе с
-          настройками. */}
+      {/* Без заглушки карточка-плюс появлялась после ответа и толкала всё
+          ниже. */}
+      {!settingsState.settings && !settingsState.error && <StaffBoardNoticeSkeleton />}
       {settingsState.settings && (
         <StaffBoardNotice
           settings={settingsState.settings}

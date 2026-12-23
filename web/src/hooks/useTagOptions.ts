@@ -24,17 +24,28 @@ export interface UseTagOptionsFilter {
 }
 
 export function useTagOptions(filter: UseTagOptionsFilter = {}): string[] {
+  return useTagOptionsState(filter).tags;
+}
+
+/** То же вместе с признаком загрузки — экрану, где от тегов зависит раскладка
+ * (ряд пилюль над списком «Материалов»). */
+export function useTagOptionsState(filter: UseTagOptionsFilter = {}): {
+  tags: string[];
+  loading: boolean;
+} {
   const { withMaterialsOnly = false } = filter;
-  const { data } = useAbortableFetch(
+  const { data, loading } = useAbortableFetch(
     (signal) => apiRoute('GET /tags', { query: TAGS_LIST_QUERY, signal }),
     LOAD_ERROR_MESSAGE,
   );
 
-  return useMemo(() => {
+  const tags = useMemo(() => {
     const summaries = Array.isArray(data) ? data : [];
     const withTags = withMaterialsOnly
       ? summaries.filter((summary) => summary.materialCount > 0)
       : summaries;
     return withTags.map((summary) => summary.tag);
   }, [data, withMaterialsOnly]);
+
+  return { tags, loading };
 }
