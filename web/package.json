@@ -11,8 +11,6 @@
     "test:cov": "vitest run --coverage"
   },
   "dependencies": {
-    "@fontsource/cormorant-garamond": "^5.3.1",
-    "@fontsource/golos-text": "^5.3.1",
     "@xuanxue/shared": "^0.1.0",
     "mediabunny": "^1.66.8",
     "posthog-js": "^1.464.1",

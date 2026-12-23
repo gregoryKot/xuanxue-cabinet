@@ -3,20 +3,20 @@
 // линией (направление docs/adr/0031 ушло): рубрика терракотой совмещает день
 // и статус времени (lib/lessonCountdown.ts) — «Сегодня, через 4 часа»; для
 // дня, отличного от сегодня, счёт в часах не показываем (тот же приём, что у
-// planning/TodayLessonCard.tsx на экране учителя). Время антиквой уступило
-// место гротеску табличными цифрами — общий сдвиг «Тёплой школы» с антиквы на
-// цифрах на интерфейсный гротеск. Остальные занятия идут строками ниже
+// planning/TodayLessonCard.tsx на экране учителя). Время набрано
+// табличными цифрами. Остальные занятия идут строками ниже
 // (StudentLessonCard.tsx) — здесь нарочно другая, крупная форма: ученик
 // пришёл узнать, когда ближайшее занятие, а не читать список.
 import type { CSSProperties } from 'react';
 import type { MyLessonDto } from '@xuanxue/shared';
+import { cardSurfaceStyle } from '../components/listCardStyles';
 import { formatTime } from '../lib/formatDate';
 import { capitalize, relativeDayLabel } from '../lib/relativeDay';
 import { lessonCountdownLabel } from '../lib/lessonCountdown';
 import { StudentLessonMeeting } from './StudentLessonMeeting';
 
 const CANCELLED_TEXT = 'Занятие отменено';
-// Тень заметнее обычной --shadow-card (0 1px 3px): это единственная карточка-
+// Тень заметнее обычной --shadow-card: это единственная карточка-
 // герой экрана ученика, и макет рисует её отдельным, более выразительным
 // числом — третью тень ради одного места не заводим токеном (тот же довод,
 // что у --radius-block ниже, docs/adr/0043).
@@ -27,13 +27,13 @@ const cardStyle: CSSProperties = {
   ...bareStyle,
   padding: 20,
   borderRadius: 'var(--radius-block)',
-  background: 'var(--card)',
+  ...cardSurfaceStyle,
   boxShadow: HERO_SHADOW,
 };
 // --terracotta-text, не --terracotta: та же рубрика кеглем 13px, где нужен
 // AA 4.5 — заливка его не держит (docs/adr/0043 «Отклонения от макета»).
 const rubricStyle: CSSProperties = {
-  fontSize: 13,
+  fontSize: 14,
   letterSpacing: '0.1em',
   textTransform: 'uppercase',
   color: 'var(--terracotta-text)',
@@ -44,11 +44,15 @@ const timeStyle: CSSProperties = {
   fontVariantNumeric: 'tabular-nums',
   color: 'var(--ink)',
 };
-const titleStyle: CSSProperties = { fontFamily: 'var(--font-display)', fontSize: 24 };
+const titleStyle: CSSProperties = {
+  fontFamily: 'var(--font-display)',
+  fontSize: 20,
+  fontWeight: 700,
+};
 const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 const cancelledStyle: CSSProperties = {
   margin: '8px 0 0',
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--danger)',
 };
 

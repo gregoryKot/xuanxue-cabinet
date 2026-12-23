@@ -11,7 +11,7 @@ import { ExamQuestionRow } from './ExamQuestionRow';
 
 const EMPTY_TEXT = 'Вопросов пока нет — найдите их или заведите новый ниже.';
 const emptyStyle: CSSProperties = { margin: 0, color: 'var(--ink-soft)' };
-const hintStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const hintStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 // ★ видна и нажимается всегда (отзыв владельца 2026-09-27: «не нашёл способа
 // сделать вопрос обязательным») — но действует, только пока заполнено

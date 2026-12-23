@@ -17,10 +17,10 @@ const fieldsetStyle: CSSProperties = {
 const legendStyle: CSSProperties = { fontSize: 14, fontWeight: 600, padding: 0 };
 const listFieldHintStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
-const errorStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
+const errorStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--danger)' };
 
 interface ListFieldFrameProps {
   legend: string;

@@ -3,7 +3,7 @@
 // `/exams/new` и `/exams/:examId` (ExamEditorScreen.tsx, ADR-0033): отсюда
 // только переход. Числа раздела — ExamsSectionFooter.tsx, не пункт меню
 // (docs/adr/0025-navigation-by-domain.md). Облик — направление «Тёплая
-// школа» (docs/adr/0043), макет 2b-exams.html: заголовок антиквой,
+// школа» (docs/adr/0043), макет 2b-exams.html: крупный заголовок,
 // переключатели статуса и поиск, список одной карточкой.
 //
 // Уровень остаётся полем формы (ExamAboutFields.tsx) и параметром API

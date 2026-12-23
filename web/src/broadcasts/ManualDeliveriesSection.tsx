@@ -35,7 +35,7 @@ const panelTitleStyle: CSSProperties = { margin: 0, fontSize: 14, fontWeight: 50
 // только ~4.06:1 — ниже AA 4.5 для этого кегля. 5.74:1 к --panel-warm.
 const panelHintStyle: CSSProperties = {
   margin: '2px 0 0',
-  fontSize: 13,
+  fontSize: 14,
   color: '#55584e',
 };
 const listStyle: CSSProperties = {

@@ -27,7 +27,7 @@ const overStyle: CSSProperties = {
   border: '2px solid var(--terracotta)',
 };
 const titleStyle: CSSProperties = { margin: 0, fontSize: 16, fontWeight: 600 };
-const refusalStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
+const refusalStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--danger)' };
 
 interface VideoDropZoneProps {
   /** «Перетащите файл записи сюда»; показывается только там, где можно перетащить. */

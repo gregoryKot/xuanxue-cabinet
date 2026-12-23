@@ -59,7 +59,7 @@ export function ChannelFormFields({
           </Select>
         </Field>
       ) : (
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
           Тип: {CHANNEL_TYPE_LABELS_RU[state.type]}
         </p>
       )}

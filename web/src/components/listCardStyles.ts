@@ -6,11 +6,19 @@
 // и заливкой на строку списка с волосяной линией снизу. Направление «Тёплая
 // школа» (docs/adr/0043-visual-direction-warm-school.md) разворачивает это
 // решение осознанно: список снова читается карточками — белый фон, мягкая
-// тень, без границы. Это не откат вслепую, а выбор владельца при сравнении
-// обликов целиком (ADR-0043, «Контекст»). Заголовок строки остаётся
-// антиквой: так подписано «Занятие» или «Экзамен» отличимо от служебной
-// строки метаданных под ним.
+// тень. Это не откат вслепую, а выбор владельца при сравнении обликов
+// целиком (ADR-0043, «Контекст»). Рамка --line добавлена в docs/adr/0211:
+// на тёплой бумаге одна тень не отделяла карточку от фона. Заголовок строки
+// жирнее и крупнее служебной строки метаданных под ним.
 import type { CSSProperties } from 'react';
+
+/** Поверхность карточки — фон, рамка, тень — одна на строки списков и блоки
+ * (docs/adr/0211): порознь половина блоков сливалась с бумагой. */
+export const cardSurfaceStyle: CSSProperties = {
+  background: 'var(--card)',
+  border: '1px solid var(--line)',
+  boxShadow: 'var(--shadow-card)',
+};
 
 /** Общая основа карточки строки (отступы, фон, радиус, тень) — вынесена, а
  * не повторена внутри listCardStyle: раньше её же брала строка со своими
@@ -22,9 +30,8 @@ import type { CSSProperties } from 'react';
  * контейнера-списка, не отступы самой строки. */
 const listRowStyle: CSSProperties = {
   padding: '16px 18px',
-  background: 'var(--card)',
   borderRadius: 'var(--radius-card)',
-  boxShadow: 'var(--shadow-card)',
+  ...cardSurfaceStyle,
 };
 
 export const listCardStyle: CSSProperties = {
@@ -32,10 +39,8 @@ export const listCardStyle: CSSProperties = {
   display: 'block',
   width: '100%',
   textAlign: 'left',
-  // `<button>` приносит свою рамку 2px outset со всех сторон — без явного
-  // `border: none` список выглядел обведённым тёмной рамкой поверх карточки
-  // (тот же баг, что и до ADR-0031, снимок редактора 2026-09-15).
-  border: 'none',
+  // `<button>` приносит свою рамку 2px outset — её перебивает `border` из
+  // cardSurfaceStyle выше (баг со снимка редактора 2026-09-15).
   font: 'inherit',
   cursor: 'pointer',
   minHeight: 44,
@@ -43,11 +48,11 @@ export const listCardStyle: CSSProperties = {
 
 export const listCardTitleStyle: CSSProperties = {
   fontFamily: 'var(--font-display)',
-  fontWeight: 500,
-  fontSize: 23,
+  fontWeight: 600,
+  fontSize: 18,
 };
 export const listCardMetaStyle: CSSProperties = {
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
   marginTop: 4,
 };
@@ -92,8 +97,7 @@ export const oneCardListStyle: CSSProperties = {
   padding: 0,
   listStyle: 'none',
   borderRadius: 'var(--radius-block)',
-  background: 'var(--card)',
-  boxShadow: 'var(--shadow-card)',
+  ...cardSurfaceStyle,
   overflow: 'hidden',
 };
 
@@ -107,9 +111,8 @@ export const oneCardListStyle: CSSProperties = {
  * один компонент», серия переезда на ADR-0043 закончена (#244, #245). */
 export const blockCardStyle: CSSProperties = {
   padding: '20px 22px',
-  background: 'var(--card)',
   borderRadius: 'var(--radius-block)',
-  boxShadow: 'var(--shadow-card)',
+  ...cardSurfaceStyle,
 };
 
 // Тихая кнопка внутри строки списка — «Выше/Ниже/Убрать» у вопроса экзамена,

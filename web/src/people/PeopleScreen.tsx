@@ -6,7 +6,7 @@
 // и удаление данных внутри экрана видит только admin (SECURITY §3) —
 // teacher видит только ссылку-приглашение.
 // Облик — направление «Тёплая школа» (docs/adr/0043), макет
-// 2c-people.html: заголовок антиквой через ScreenHeader, карточка
+// 2c-people.html: крупный заголовок через ScreenHeader, карточка
 // ссылки-приглашения (InviteLinkCard.tsx) и список одной карточкой, как у
 // «Рассылок»/«Экзаменов» (#199, #200). Главной кнопки в шапке нет — действия
 // экрана живут в карточке приглашения, подтверждать на «Людях» больше
@@ -50,7 +50,7 @@ const EMPTY_MESSAGE =
 // увидел бы её без повода. Срок — та же константа, что обещает /privacy.
 const EXPORT_HINT = `Человек спросил, какие данные о нём хранит школа? Нажмите «Выгрузить данные» в его строке: ответить нужно за **${formatDaysRu(PRIVACY_ACCESS_REPLY_DAYS)}**.`;
 
-const countStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const countStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 export default function PeopleScreen() {
   const { me } = useAuth();

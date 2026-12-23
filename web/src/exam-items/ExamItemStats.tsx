@@ -32,7 +32,7 @@ export function ExamItemStats({ itemId }: ExamItemStatsProps) {
   const reasonSummary = formatReasonSummary(stats);
 
   return (
-    <div style={{ fontSize: 13, color: 'var(--ink-soft)' }}>
+    <div style={{ fontSize: 14, color: 'var(--ink-soft)' }}>
       <p style={{ margin: 0 }}>{formatAskedSummary(stats)}</p>
       {reasonSummary && <p style={{ margin: '4px 0 0' }}>{reasonSummary}</p>}
       {usageSummary && <p style={{ margin: '4px 0 0' }}>{usageSummary}</p>}

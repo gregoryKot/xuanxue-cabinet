@@ -17,8 +17,8 @@ const labelStyle: CSSProperties = {
   flex: 1,
   textAlign: 'center',
   fontFamily: 'var(--font-display)',
-  fontSize: 23,
-  fontWeight: 500,
+  fontSize: 20,
+  fontWeight: 700,
 };
 const stepStyle: CSSProperties = {
   minWidth: 44,

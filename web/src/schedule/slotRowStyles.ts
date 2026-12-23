@@ -21,8 +21,8 @@ export const rowStyle: CSSProperties = {
   columnGap: 14,
   padding: '14px 16px',
 };
-// Цифры — Golos Text с моноширинными цифрами, не антиква: у Cormorant
-// старостильные цифры, и «08:00» читалось набором случайных высот (ADR-0043).
+// Цифры моноширинные (tabular-nums): время в строках списка стоит ровной
+// колонкой (ADR-0043).
 export const startStyle: CSSProperties = {
   fontSize: 17,
   fontWeight: 500,

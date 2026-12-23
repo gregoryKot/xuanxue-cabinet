@@ -63,7 +63,7 @@ const popoverStyle: CSSProperties = {
   border: '1px solid var(--control-border)',
   background: 'var(--card)',
   color: 'var(--ink)',
-  fontSize: 13,
+  fontSize: 14,
   lineHeight: 1.4,
   boxShadow: '0 4px 16px rgba(0, 0, 0, 0.16)',
 };

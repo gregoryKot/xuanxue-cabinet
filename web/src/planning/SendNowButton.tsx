@@ -26,7 +26,7 @@ export function SendNowButton({ lessonId, onSendNow }: SendNowButtonProps) {
         Отправить ссылку сейчас
       </Button>
       {state.success && (
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-soft)' }}>
+        <p style={{ margin: 0, fontSize: 14, color: 'var(--ink-soft)' }}>
           {SEND_NOW_SUCCESS}
         </p>
       )}

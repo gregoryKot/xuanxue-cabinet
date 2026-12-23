@@ -10,9 +10,9 @@ import { personContactLine } from './personContactLine';
 // пилюли/действие за пределы строки на 360px (тот же приём, что и у
 // ScreenHeader.tsx titleColumnStyle).
 const columnStyle: CSSProperties = { flex: '1 1 160px', minWidth: 0 };
-const nameStyle: CSSProperties = { fontSize: 15, fontWeight: 500, color: 'var(--ink)' };
+const nameStyle: CSSProperties = { fontSize: 16, fontWeight: 500, color: 'var(--ink)' };
 const selfSuffixStyle: CSSProperties = { fontWeight: 400, color: 'var(--ink-soft)' };
-const metaStyle: CSSProperties = { marginTop: 2, fontSize: 13, color: 'var(--ink-soft)' };
+const metaStyle: CSSProperties = { marginTop: 2, fontSize: 14, color: 'var(--ink-soft)' };
 const SELF_SUFFIX = ' — это вы';
 // Приписка рядом со временем входа — растяжкой-заглавными (index.css,
 // .xuanxue-status-label): blocked — переключатели PersonActions не откроют

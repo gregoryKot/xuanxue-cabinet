@@ -23,7 +23,7 @@ const recordingRowStyle: CSSProperties = {
   gap: 10,
   flexWrap: 'wrap',
 };
-const recordingTitleStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const recordingTitleStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 // Видео — на своей строке ряда с переносом (flexBasis 100%), но не шире 480:
 // на планшете плеер во всю карточку был бы больше самой записи по смыслу.
 const playerStyle: CSSProperties = { flexBasis: '100%', maxWidth: 480 };
@@ -33,7 +33,7 @@ const playerStyle: CSSProperties = { flexBasis: '100%', maxWidth: 480 };
 const recordingLinkStyle: CSSProperties = textLinkHitAreaStyle;
 const plainTextStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 

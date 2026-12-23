@@ -9,7 +9,7 @@ import type { CSSProperties } from 'react';
 
 export const attemptVideoHintStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 

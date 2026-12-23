@@ -46,7 +46,11 @@ const rubricStyle: CSSProperties = {
   textTransform: 'uppercase',
   color: '#55584e',
 };
-const titleStyle: CSSProperties = { fontFamily: 'var(--font-display)', fontSize: 22 };
+const titleStyle: CSSProperties = {
+  fontFamily: 'var(--font-display)',
+  fontSize: 18,
+  fontWeight: 600,
+};
 
 export function NewTaskCard({ exam }: { exam: MyExamDto }) {
   const { markSeen } = useMyExams();

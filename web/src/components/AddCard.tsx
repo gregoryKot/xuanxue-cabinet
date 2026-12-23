@@ -34,8 +34,8 @@ const plusStyle: CSSProperties = {
   flexShrink: 0,
 };
 const textStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 2 };
-const titleStyle: CSSProperties = { fontSize: 15, fontWeight: 500 };
-const hintStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const titleStyle: CSSProperties = { fontSize: 18, fontWeight: 600 };
+const hintStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 interface AddCardBaseProps {
   title: string;

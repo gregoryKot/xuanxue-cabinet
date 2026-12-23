@@ -37,7 +37,8 @@ export const runningRubricStyle: CSSProperties = { ...rubricStyle, color: '#9d4e
 
 export const titleStyle: CSSProperties = {
   fontFamily: 'var(--font-display)',
-  fontSize: 22,
+  fontSize: 18,
+  fontWeight: 600,
 };
 export const metaStyle: CSSProperties = { fontSize: 14, color: '#55584e' };
 
@@ -48,7 +49,7 @@ export const metaStyle: CSSProperties = { fontSize: 14, color: '#55584e' };
 // сплошняком» (снимок владельца 2026-09-23, ADR-0124: сначала иерархия
 // строк, потом жирный внутри абзаца).
 export const runningTimeStyle: CSSProperties = {
-  fontSize: 15,
+  fontSize: 16,
   fontWeight: 600,
   color: 'var(--ink)',
 };
@@ -57,7 +58,7 @@ export const runningTimeStyle: CSSProperties = {
 // заходе, а состояние и время — каждый (ADR-0124).
 export const descriptionStyle: CSSProperties = {
   margin: '2px 0 0',
-  fontSize: 13,
+  fontSize: 14,
   color: '#55584e',
 };
 export const actionRowStyle: CSSProperties = { marginTop: 4 };

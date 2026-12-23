@@ -67,7 +67,7 @@ const textColumnStyle: CSSProperties = {
 // они всё равно встают: дети flex-контейнера блокируются независимо от
 // своего `display`.
 const textStyle: CSSProperties = { color: 'var(--ink)' };
-const timeStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const timeStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 // Итог красится нефритом только при «сдал» — единственный смысл, за которым
 // этот цвет закреплён (docs/adr/0031, тот же приём, что ExamAttemptOutcome.tsx).
 const outcomeStyle: CSSProperties = { color: 'var(--ink)' };

@@ -18,9 +18,7 @@ const REQUIRED_SUFFIX = ' · обязательный';
 const REQUIRED_LABEL = 'Обязательный';
 const EDIT_LABEL = 'Изменить';
 
-// Номер вопроса — текстовым шрифтом, не антиквой: у Cormorant цифры
-// старостильные, и единица в них — голый штрих, неотличимый от римской «I»
-// (ровно та причина, по которой ADR-0043 завёл components/StatNumber.tsx).
+// `tabular-nums` держит номера в столбик ровной колонкой.
 const numberStyle: CSSProperties = {
   fontSize: 22,
   fontWeight: 500,
@@ -47,7 +45,7 @@ const promptButtonStyle: CSSProperties = {
   textAlign: 'left',
   cursor: 'pointer',
 };
-const metaStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)', marginTop: 2 };
+const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)', marginTop: 2 };
 // Раскрытое содержимое — во всю ширину строки, не только под формулировкой:
 // вторая колонка сетки (номер) сдвинула бы его вправо без этого.
 const detailsWrapStyle: CSSProperties = { gridColumn: '1 / -1', marginTop: 4 };

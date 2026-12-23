@@ -74,7 +74,7 @@ export function GroupRow({
     <li style={style}>
       <div style={lineStyle}>
         <div>
-          <div style={{ ...listCardTitleStyle, fontSize: 20 }}>{group.name}</div>
+          <div style={listCardTitleStyle}>{group.name}</div>
           <div style={listCardMetaStyle}>{groupMetaText(group, channelTitles)}</div>
         </div>
         <div style={actionsStyle}>

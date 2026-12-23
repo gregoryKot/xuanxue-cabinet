@@ -1,5 +1,5 @@
 // Общий облик обоих состояний экрана сдачи (форма и «Отправлено») — колонка
-// и шапка с рубрикой над заголовком антиквой (направление «Тёплая школа»,
+// и шапка с рубрикой над крупным заголовком (направление «Тёплая школа»,
 // docs/adr/0043, заменил ADR-0031). Отдельный модуль, а не константа в
 // AttemptScreen.tsx: AttemptInProgress.tsx и AttemptSubmitted.tsx
 // импортируются самим AttemptScreen.tsx, и обратный импорт замкнул бы цикл
@@ -45,12 +45,12 @@ export const attemptSectionStyle: CSSProperties = {
   borderTop: '1px solid var(--line)',
 };
 
-// Заголовок раздела антиквой, но заметно легче названия экзамена
-// (screenTitleStyle, 34): внутри экрана это раздел, а не второй экран.
+// Заголовок раздела заметно меньше названия экзамена
+// (screenTitleStyle, 28): внутри экрана это раздел, а не второй экран.
 export const attemptSectionHeadingStyle: CSSProperties = {
   margin: 0,
   fontFamily: 'var(--font-display)',
-  fontWeight: 300,
-  fontSize: 22,
-  lineHeight: 1.1,
+  fontWeight: 700,
+  fontSize: 20,
+  lineHeight: 1.2,
 };

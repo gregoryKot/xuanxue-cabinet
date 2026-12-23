@@ -23,7 +23,7 @@ const sectionStyle: CSSProperties = {
 };
 const explanationStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 const failedStyle: CSSProperties = { ...explanationStyle, color: 'var(--danger)' };

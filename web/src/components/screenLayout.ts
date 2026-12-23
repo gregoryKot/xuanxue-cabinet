@@ -41,15 +41,15 @@ export const screenExplanationStyle: CSSProperties = {
   color: 'var(--ink-soft)',
 };
 
-/** Заголовок раздела антиквой (направление «тихо и благородно», docs/adr/
- * 0031) — первый экран, который его заводит («Экзамены»); следующие экраны
- * серии берут готовый стиль, а не повторяют числа. */
+/** Заголовок экрана: тот же шрифт, что у текста, но плотный и жирный —
+ * тонкая антиква читалась плохо (docs/adr/0211). */
 export const screenTitleStyle: CSSProperties = {
   margin: 0,
   fontFamily: 'var(--font-display)',
-  fontWeight: 300,
-  fontSize: 34,
-  lineHeight: 1,
+  fontWeight: 700,
+  fontSize: 28,
+  lineHeight: 1.15,
+  letterSpacing: '-0.01em',
   color: 'var(--ink)',
 };
 
@@ -60,8 +60,9 @@ export const screenTitleStyle: CSSProperties = {
 export const screenColumnTitleStyle: CSSProperties = {
   margin: 0,
   fontFamily: 'var(--font-display)',
-  fontWeight: 300,
-  fontSize: 28,
+  fontWeight: 700,
+  fontSize: 22,
+  lineHeight: 1.15,
 };
 
 /** Приписка рядом с полем, разделом или строкой списка: что значит статус,
@@ -71,7 +72,7 @@ export const screenColumnTitleStyle: CSSProperties = {
  * чисел», jscpd). */
 export const noteStyle: CSSProperties = {
   margin: 0,
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 
@@ -82,7 +83,7 @@ export const dangerNoteStyle: CSSProperties = { ...noteStyle, color: 'var(--dang
  * объяснения — читают её один раз и больше к ней не возвращаются. */
 export const screenHintStyle: CSSProperties = {
   margin: '-10px 0 0',
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
 };
 
@@ -117,7 +118,7 @@ export const textLinkStyle: CSSProperties = {
 };
 
 // Цель нажатия пальцем (CLAUDE.md «Доступность») и отступ, который набирает
-// её из строки текста: 24 (строка 15px/1.6) + 10 + 10 = 44.
+// её из строки текста: 24 (строка 16px/1.5) + 10 + 10 = 44.
 const TOUCH_TARGET_PX = 44;
 const TOUCH_TARGET_PADDING_PX = 10;
 

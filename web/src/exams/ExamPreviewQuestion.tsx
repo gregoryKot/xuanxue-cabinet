@@ -19,7 +19,7 @@ const REQUIRED_TEXT = 'Обязательный';
 // Отдельной строкой над полем ответа, а не суффиксом формулировки: у
 // QuestionRow формулировка — `aria-labelledby` поля ответа, добавлять туда
 // служебный текст значило бы читать его скринридеру при каждом фокусе поля.
-const requiredStyle: CSSProperties = { fontSize: 13, color: 'var(--terracotta-text)' };
+const requiredStyle: CSSProperties = { fontSize: 14, color: 'var(--terracotta-text)' };
 
 interface ExamPreviewQuestionProps {
   index: number;

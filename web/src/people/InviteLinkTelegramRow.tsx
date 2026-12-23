@@ -36,7 +36,7 @@ const urlStyle: CSSProperties = {
   fontSize: 13,
   color: 'var(--ink-soft)',
 };
-const alertTextStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--danger)' };
+const alertTextStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--danger)' };
 
 export function InviteLinkTelegramRow({ url }: { url: string }) {
   const { copied, error, copy } = useCopyText();

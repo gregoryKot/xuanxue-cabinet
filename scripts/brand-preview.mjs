@@ -8,9 +8,8 @@
 // квадрат 630×630: часть мессенджеров показывает превью квадратом, и такой
 // кроп не режет ни печать, ни строки.
 //
-// sharp сюда передаётся параметром — грузит его scripts/brand-fonts.mjs, и
-// только он: статический `import sharp` поднял бы fontconfig раньше, чем
-// встанет FONTCONFIG_FILE, и текст вышел бы плашками (причина — там же).
+// Шрифт — системный, как в кабинете (ADR-0211): его берёт librsvg той машины,
+// где картинку перегенерируют.
 import { readFileSync } from 'fs';
 
 /** Размер картинки. Те же числа стоят в og:image:width/height — расхождение
@@ -26,9 +25,7 @@ const SUBTITLE_BASELINE = 518;
 const SUBTITLE_SIZE = 28;
 // Начертания — те же, что у названия школы в кабинете (SchoolWordmark.tsx).
 const TITLE_WEIGHT = 500;
-// Минус полпикселя на знак: на кегле 54 Golos Text без этого набирается чуть
-// разреженно для заголовка такой длины.
-const TITLE_TRACKING = -0.5;
+const FONT_FAMILY = 'Helvetica Neue, Arial, sans-serif';
 
 // Что человек узнаёт из превью сверх названия. Коротко: строку показывают
 // уменьшенной до ширины пузыря в переписке (docs/VOICE.md — конкретика).
@@ -56,11 +53,10 @@ function escapeXml(text) {
 /**
  * Рисует превью и кладёт его в outFile.
  * @param {object} options
- * @param {import('sharp')} options.sharp — из loadSharpWithBrandFonts()
+ * @param {import('sharp')} options.sharp
  * @param {string} options.sourcePath — web/brand/school-mark.webp
  * @param {string} options.wordmarkPath — web/src/components/SchoolWordmark.tsx
  * @param {{paper: string, ink: string, inkSoft: string}} options.colors — токены index.css
- * @param {string} options.fontFamily — BRAND_FONT_FAMILY
  * @param {object} options.pngOptions — те же настройки сжатия, что у иконок
  * @param {string} options.outFile
  */
@@ -69,7 +65,6 @@ export async function renderLinkPreview({
   sourcePath,
   wordmarkPath,
   colors,
-  fontFamily,
   pngOptions,
   outFile,
 }) {
@@ -77,8 +72,8 @@ export async function renderLinkPreview({
   const seal = await sharp(sourcePath).resize(SEAL_SIZE, SEAL_SIZE).png().toBuffer();
   const canvas = `<svg xmlns="http://www.w3.org/2000/svg" width="${PREVIEW_WIDTH}" height="${PREVIEW_HEIGHT}">
   <rect width="${PREVIEW_WIDTH}" height="${PREVIEW_HEIGHT}" fill="${colors.paper}"/>
-  <text x="${PREVIEW_WIDTH / 2}" y="${TITLE_BASELINE}" text-anchor="middle" font-family="${fontFamily}" font-weight="${TITLE_WEIGHT}" font-size="${TITLE_SIZE}" letter-spacing="${TITLE_TRACKING}" fill="${colors.ink}">${title}</text>
-  <text x="${PREVIEW_WIDTH / 2}" y="${SUBTITLE_BASELINE}" text-anchor="middle" font-family="${fontFamily}" font-weight="${TITLE_WEIGHT}" font-size="${SUBTITLE_SIZE}" fill="${colors.inkSoft}">${escapeXml(SUBTITLE)}</text>
+  <text x="${PREVIEW_WIDTH / 2}" y="${TITLE_BASELINE}" text-anchor="middle" font-family="${FONT_FAMILY}" font-weight="${TITLE_WEIGHT}" font-size="${TITLE_SIZE}" fill="${colors.ink}">${title}</text>
+  <text x="${PREVIEW_WIDTH / 2}" y="${SUBTITLE_BASELINE}" text-anchor="middle" font-family="${FONT_FAMILY}" font-weight="${TITLE_WEIGHT}" font-size="${SUBTITLE_SIZE}" fill="${colors.inkSoft}">${escapeXml(SUBTITLE)}</text>
 </svg>`;
 
   await sharp(Buffer.from(canvas))

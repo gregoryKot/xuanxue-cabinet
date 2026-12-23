@@ -19,7 +19,7 @@ const cardStyle: CSSProperties = {
   background: 'var(--panel-warm)',
 };
 const textStyle: CSSProperties = { margin: 0, overflowWrap: 'anywhere' };
-const untilStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const untilStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 interface BoardNoticeCardProps {
   notice: BoardNotice;

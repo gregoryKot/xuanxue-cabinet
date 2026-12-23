@@ -36,7 +36,7 @@ const markStyle: CSSProperties = {
   flexShrink: 0,
   color: 'var(--terracotta-text)',
 };
-const mediaLabelStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)' };
+const mediaLabelStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)' };
 
 /** Картинка или видео у варианта — одно из двух (ADR-0133), поэтому первое
  * совпадение и есть ответ. */

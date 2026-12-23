@@ -23,7 +23,7 @@ const summaryStyle: CSSProperties = {
   cursor: 'pointer',
 };
 const bodyStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 10 };
-const hintStyle: CSSProperties = { margin: 0, fontSize: 13, color: 'var(--ink-soft)' };
+const hintStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
 
 export function RecordingFieldsBlock({ form }: { form: UseRecordingFormResult }) {
   const [isOpen, setOpen] = useState(false);

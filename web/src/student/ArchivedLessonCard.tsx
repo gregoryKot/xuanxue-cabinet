@@ -41,7 +41,7 @@ const recordingsStyle: CSSProperties = {
 const materialsListStyle: CSSProperties = { ...dividedListStyle, marginTop: 4 };
 const materialsHeadingStyle: CSSProperties = {
   margin: '8px 0 0',
-  fontSize: 13,
+  fontSize: 14,
   fontWeight: 600,
   color: 'var(--ink-soft)',
 };

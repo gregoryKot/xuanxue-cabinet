@@ -4,7 +4,7 @@
 // не существует. Правка и создание — отдельная страница `/materials/new` и
 // `/materials/:materialId` (MaterialEditorScreen.tsx, ADR-0033): отсюда
 // только переход. Облик — тот же приём, что у
-// ChannelsScreen.tsx/ExamItemsScreen.tsx: заголовок антиквой, строка списка
+// ChannelsScreen.tsx/ExamItemsScreen.tsx: крупный заголовок, строка списка
 // вместо карточки, список — одна общая карточка (oneCardListStyle,
 // docs/adr/0043).
 //

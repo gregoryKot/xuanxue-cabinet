@@ -57,7 +57,7 @@ export function LessonMaterialsSection({ lessonId }: LessonMaterialsSectionProps
 
   return (
     <section style={sectionStyle}>
-      <h3 style={{ margin: 0, fontSize: 15 }}>{TITLE}</h3>
+      <h3 style={{ margin: 0, fontSize: 16 }}>{TITLE}</h3>
       <p style={noteStyle}>{EXPLANATION}</p>
 
       {state.error && (

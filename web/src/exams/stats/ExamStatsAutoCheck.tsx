@@ -29,7 +29,7 @@ export function ExamStatsAutoCheck({ stats }: { stats: ExamStatsDto }) {
       <p style={{ margin: 0, fontSize: 17 }}>
         <RichText text={formatAutoCheckPerfect(autoCheck)} />
       </p>
-      <p style={{ margin: 0, fontSize: 15 }}>
+      <p style={{ margin: 0, fontSize: 16 }}>
         <RichText text={formatAutoCheckMedian(autoCheck)} />
       </p>
       <ul style={oneCardListStyle}>

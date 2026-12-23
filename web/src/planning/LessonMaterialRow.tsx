@@ -21,7 +21,7 @@ const rowStyle: CSSProperties = {
 // своего содержимого, и длинное название раздвигало бы страницу редактора в
 // горизонтальный скролл (CLAUDE.md «Мобильный экран первым»).
 const titleColumnStyle: CSSProperties = { minWidth: 0, overflowWrap: 'anywhere' };
-const metaStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)', marginTop: 2 };
+const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)', marginTop: 2 };
 // Материал без ссылки (ADR-0134: библиотека держит материалы с файлом и без
 // адреса) — название остаётся обычным текстом, цвет тот же, что у ссылки,
 // линии снизу нет: у неё нет цели, «Скачать файл» в этой строке решает

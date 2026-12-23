@@ -4,7 +4,6 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './app/App';
 import { matchRoute } from './app/routeMatch';
 import { installGlobalErrorReporting } from './errors/globalErrorReporting';
-import './fonts';
 import './pwa/standalone.css';
 import './index.css';
 import { registerServiceWorker } from './pwa/registerServiceWorker';

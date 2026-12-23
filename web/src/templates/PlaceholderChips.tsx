@@ -35,7 +35,7 @@ const chipStyle: CSSProperties = {
 const summaryStyle: CSSProperties = {
   minHeight: 44,
   padding: '10px 0',
-  fontSize: 13,
+  fontSize: 14,
   color: 'var(--ink-soft)',
   cursor: 'pointer',
 };
@@ -44,7 +44,7 @@ const listStyle: CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   gap: 6,
-  fontSize: 13,
+  fontSize: 14,
 };
 
 interface PlaceholderChipsProps<Name extends string> {

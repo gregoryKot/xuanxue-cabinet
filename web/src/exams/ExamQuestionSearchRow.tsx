@@ -46,7 +46,7 @@ const promptButtonStyle: CSSProperties = {
   textAlign: 'left',
   cursor: 'pointer',
 };
-const metaStyle: CSSProperties = { fontSize: 13, color: 'var(--ink-soft)', marginTop: 2 };
+const metaStyle: CSSProperties = { fontSize: 14, color: 'var(--ink-soft)', marginTop: 2 };
 const detailsWrapStyle: CSSProperties = { marginTop: 8 };
 
 interface ExamQuestionSearchRowProps {
