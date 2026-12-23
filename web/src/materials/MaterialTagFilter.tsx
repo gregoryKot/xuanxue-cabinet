@@ -9,7 +9,7 @@
 // Тегов нет вовсе — компонент ничего не рисует: пустая строка фильтров хуже
 // её отсутствия, у ученика особенно (LibraryScreen.tsx).
 import { ListFilters } from '../components/ListFilters';
-import { SkeletonShape } from '../components/Skeleton';
+import { ignoreInSkeleton, SkeletonShape } from '../components/Skeleton';
 
 const GROUP_LABEL = 'Теги';
 
@@ -34,7 +34,7 @@ export function MaterialTagFilter({
           statuses={[]}
           labels={{}}
           value=""
-          onChange={() => undefined}
+          onChange={ignoreInSkeleton}
           groupLabel={GROUP_LABEL}
         />
       </SkeletonShape>

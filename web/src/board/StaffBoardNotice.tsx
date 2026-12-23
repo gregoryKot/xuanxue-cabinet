@@ -10,7 +10,7 @@
 import { useState, type CSSProperties } from 'react';
 import type { SettingsDto, UpdateSettingsInput } from '@xuanxue/shared';
 import { AddCard } from '../components/AddCard';
-import { SkeletonShape } from '../components/Skeleton';
+import { ignoreInSkeleton, SkeletonShape } from '../components/Skeleton';
 import { TextLinkButton } from '../components/TextLinkButton';
 import { BoardNoticeCard } from './BoardNoticeCard';
 import { BoardNoticeDialog } from './BoardNoticeDialog';
@@ -38,7 +38,7 @@ interface StaffBoardNoticeProps {
 export function StaffBoardNoticeSkeleton() {
   return (
     <SkeletonShape>
-      <AddCard title={ADD_TITLE} hint={ADD_HINT} onClick={() => undefined} />
+      <AddCard title={ADD_TITLE} hint={ADD_HINT} onClick={ignoreInSkeleton} />
     </SkeletonShape>
   );
 }

@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { SkeletonGrid, SkeletonList, SkeletonShape } from './Skeleton';
+import { ignoreInSkeleton, SkeletonGrid, SkeletonList, SkeletonShape } from './Skeleton';
 
 describe('SkeletonList', () => {
   it('рендерит заданное число строк-плейсхолдеров', () => {
@@ -36,5 +36,9 @@ describe('SkeletonShape', () => {
 
     expect(getByText('Добавить').parentElement).toHaveStyle({ visibility: 'hidden' });
     expect(queryByRole('button')).toBeNull();
+  });
+
+  it('обработчик блока внутри заглушки ничего не делает', () => {
+    expect(ignoreInSkeleton()).toBeUndefined();
   });
 });
