@@ -29,6 +29,7 @@ describe('RecordingBroadcastService: запись только файлом', ()
   let channelModel: Model<ChannelRecord>;
   let deliveryModel: Model<DeliveryRecord>;
   let share: LessonVideoShareService;
+  let settings: SettingsService;
   let service: RecordingBroadcastService;
   let serviceWithoutSite: RecordingBroadcastService;
 
@@ -42,7 +43,7 @@ describe('RecordingBroadcastService: запись только файлом', ()
     const users = new UsersService(
       connection.model<UserRecord>(UserRecord.name, UserSchema),
     );
-    const settings = new SettingsService(
+    settings = new SettingsService(
       connection.model<SettingsRecord>(SettingsRecord.name, SettingsSchema),
       db.lessonModel,
       db.classModel,
@@ -193,6 +194,49 @@ describe('RecordingBroadcastService: запись только файлом', ()
     expect(decrypt(post?.text)).toContain('https://youtu.be/abc');
     expect(decrypt(post?.text)).not.toContain('/r/');
     expect(await tokenOf(videoId)).toBeUndefined();
+  });
+
+  it('пост не собрался — ссылка, открытая этим вызовом, закрыта', async () => {
+    const { lessonId, videoId, recording } = await seed();
+    jest.spyOn(settings, 'get').mockRejectedValueOnce(new Error('Mongo моргнула'));
+
+    await service.ensureForRecording(lessonId, recording, NOW);
+
+    expect(await tokenOf(videoId)).toBeUndefined();
+    const [post] = await posts();
+    expect(post?.status).toBe('cancelled');
+  });
+
+  it('пост не собрался — ссылку, открытую учителем раньше, не трогаем', async () => {
+    const { lessonId, videoId, recording } = await seed();
+    const { token } = await share.open(videoId, lessonId.toString());
+    jest.spyOn(settings, 'get').mockRejectedValueOnce(new Error('Mongo моргнула'));
+
+    await service.ensureForRecording(lessonId, recording, NOW);
+
+    expect(await tokenOf(videoId)).toBe(token);
+  });
+
+  it('рассылка встала, а доставки нет — ссылку из поста не закрываем', async () => {
+    const { lessonId, videoId, recording } = await seed();
+    jest
+      .spyOn(deliveryModel, 'insertMany')
+      .mockRejectedValueOnce(new Error('Mongo моргнула'));
+
+    await service.ensureForRecording(lessonId, recording, NOW);
+
+    expect(await tokenOf(videoId)).toBeDefined();
+  });
+
+  it('и закрыть не получилось — рассылка всё равно отменена с исходной причиной', async () => {
+    const { lessonId, recording } = await seed();
+    jest.spyOn(settings, 'get').mockRejectedValueOnce(new Error('Mongo моргнула'));
+    jest.spyOn(share, 'close').mockRejectedValueOnce(new Error('и тут'));
+
+    await service.ensureForRecording(lessonId, recording, NOW);
+
+    const [post] = await posts();
+    expect(decrypt(post?.text)).toContain('Mongo моргнула');
   });
 
   it.each([

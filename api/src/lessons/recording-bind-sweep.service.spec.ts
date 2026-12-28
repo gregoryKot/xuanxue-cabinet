@@ -77,10 +77,17 @@ describe('RecordingBindSweepService', () => {
       completedAt?: DateTime;
       title?: string;
       url?: string;
+      holdPost?: boolean;
       status?: 'ready' | 'uploading';
     } = {},
   ): Promise<string> {
-    const { completedAt = READY_LONG_AGO, status = 'ready', title, url } = extra;
+    const {
+      completedAt = READY_LONG_AGO,
+      status = 'ready',
+      title,
+      url,
+      holdPost,
+    } = extra;
     const doc = await db.model.create({
       key: `lesson-videos/${new Types.ObjectId().toString()}`,
       sizeBytes: 1,
@@ -91,6 +98,7 @@ describe('RecordingBindSweepService', () => {
       ...(lessonId ? { lessonId } : {}),
       ...(title ? { title } : {}),
       ...(url ? { url } : {}),
+      ...(holdPost ? { holdPost } : {}),
     });
     return doc._id.toString();
   }
@@ -112,6 +120,20 @@ describe('RecordingBindSweepService', () => {
     expect(await recordingsOf(lessonId)).toEqual([
       expect.objectContaining({ title: 'Разбор', url: 'https://a.example/r', videoId }),
     ]);
+  });
+
+  it('ссылка была вписана с ошибкой — привязка без поста в каналы', async () => {
+    const lessonId = await lessonWith();
+    const videoId = await readyVideo(lessonId, { title: 'Файл', holdPost: true });
+
+    await service.bindReady(NOW);
+
+    expect(addRecording).toHaveBeenCalledWith(
+      lessonId.toString(),
+      { videoId, title: 'Файл', url: undefined },
+      NOW,
+      { autoPost: false },
+    );
   });
 
   it('повторный тик ничего не добавляет: запись одна, второго addRecording нет', async () => {

@@ -166,7 +166,10 @@ describe('RecordingSection — файл записи: путь без кнопк
     await pickFile(user);
 
     await waitFor(() =>
-      expect(bodyOf('/recording-uploads', 'POST')).toMatchObject({ url: undefined }),
+      expect(bodyOf('/recording-uploads', 'POST')).toMatchObject({
+        url: undefined,
+        holdPost: true,
+      }),
     );
     expect(screen.getAllByText('Ссылка должна начинаться с https://.')).not.toHaveLength(
       0,
@@ -176,6 +179,30 @@ describe('RecordingSection — файл записи: путь без кнопк
         .getByText('Название и ссылка для каналов — необязательно')
         .closest('details'),
     ).toHaveAttribute('open');
+  });
+
+  it('ссылка с ошибкой: после загрузки сказано, что поста нет, и ссылка осталась в поле', async () => {
+    serverRoutes();
+    const { user } = renderSection();
+
+    await user.type(screen.getByLabelText('Ссылка на запись'), 'youtu.be/2');
+    await pickFile(user);
+
+    expect(await screen.findByText(/В каналы ничего не ушло/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Ссылка на запись')).toHaveValue('youtu.be/2');
+    expect(screen.getAllByText('Ссылка должна начинаться с https://.')).not.toHaveLength(
+      0,
+    );
+  });
+
+  it('про пост и ссылку без входа сказано в самой зоне загрузки, до файла', () => {
+    serverRoutes();
+    renderSection();
+
+    const zoneHint = screen.getByText(/уйдёт постом в каналы группы/);
+
+    expect(zoneHint.closest('details')).toBeNull();
+    expect(zoneHint).toHaveTextContent(/без входа/);
   });
 
   it('блок раскрыт вручную — набор ссылки не схлопывает его и не кричит на первой букве', async () => {

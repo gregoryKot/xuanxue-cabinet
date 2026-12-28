@@ -268,6 +268,24 @@ describe('LessonVideoUploadsService', () => {
       expect(multipart.completeMultipartUpload).toHaveBeenCalledTimes(1);
     });
 
+    it('holdPost доезжает до complete и снимается, когда ссылку поправили', async () => {
+      const held = () =>
+        service.start(TEACHER, { sizeBytes: SIZE_BYTES, fingerprint: 'f1' }, NOW, {
+          lessonId: LESSON,
+          holdPost: true,
+        });
+      const upload = await held();
+      await service.uploadPart(upload.id, TEACHER, 1, MP4_PART, NOW);
+      await expect(
+        service.completeForLesson(upload.id, TEACHER, NOW),
+      ).resolves.toMatchObject({ holdPost: true });
+
+      await model.updateOne({ _id: upload.id }, { status: 'uploading' });
+      await startFor(LESSON, { url: 'https://a.example/r' });
+
+      expect((await model.findById(upload.id).lean())?.holdPost).toBeUndefined();
+    });
+
     it('completeForLesson: чужая загрузка и загрузка без занятия — 404', async () => {
       const bound = await startFor(LESSON);
       const unbound = await uploaded();

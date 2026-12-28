@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { LESSON_LIMITS } from '@xuanxue/shared';
-import { toAddRecordingInput, validateRecordingForm } from './recordingFormInput';
+import {
+  toAddRecordingInput,
+  toRecordingFields,
+  validateRecordingForm,
+} from './recordingFormInput';
 
 describe('validateRecordingForm', () => {
   it('ни файла, ни ссылки — ошибка', () => {
@@ -58,5 +62,20 @@ describe('toAddRecordingInput', () => {
       url: 'https://youtu.be/x',
       videoId: 'v1',
     });
+  });
+});
+
+describe('toRecordingFields', () => {
+  it('кривая ссылка не уходит, а пост придерживается', () => {
+    expect(toRecordingFields('', 'youtu.be/abc')).toEqual({
+      title: undefined,
+      url: undefined,
+      holdPost: true,
+    });
+  });
+
+  it('пустое поле и верная ссылка пост не придерживают', () => {
+    expect(toRecordingFields('', '  ')).not.toHaveProperty('holdPost');
+    expect(toRecordingFields('', 'https://youtu.be/x')).not.toHaveProperty('holdPost');
   });
 });

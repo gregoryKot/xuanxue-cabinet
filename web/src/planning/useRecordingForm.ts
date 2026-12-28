@@ -36,7 +36,7 @@ export function useRecordingForm(
 ) {
   const storeKey = `lesson-recording:${lessonId}`;
   const fields = useRecordingFields(storeKey);
-  const { title, url, readFields, clearFields, checkUrlNow } = fields;
+  const { title, url, readFields, clearFields, checkUrlNow, setUrl } = fields;
   const [readyText, setReadyText] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -44,14 +44,21 @@ export function useRecordingForm(
   const handleDone = useCallback(
     (lesson: LessonDto) => {
       onRecordings(lesson.recordings);
-      setReadyText(recordingReadyText(lesson.startsAt, serverNow()));
+      // Кривую ссылку не стираем: пост придержан, учителю её поправить и добавить.
+      const isPostHeld = readFields().holdPost === true;
+      const typedUrl = readUploadSession(storeKey).url;
+      setReadyText(recordingReadyText(lesson.startsAt, serverNow(), isPostHeld));
       // Текст итога читается скринридером сам (role=status), прежнее объявление не нужно.
       setAnnouncement('');
       clearUploadSession(storeKey);
       clearFields();
+      if (isPostHeld) {
+        setUrl(typedUrl);
+        checkUrlNow();
+      }
       onChanged();
     },
-    [onRecordings, onChanged, clearFields, storeKey],
+    [onRecordings, onChanged, clearFields, readFields, setUrl, checkUrlNow, storeKey],
   );
   const createTransport = useCallback(
     () =>

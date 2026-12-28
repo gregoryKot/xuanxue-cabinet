@@ -1,6 +1,5 @@
 // Ссылка на запись без входа (ADR-0204) под плеером записи на странице занятия.
-// Закрыта по умолчанию: учитель сам решает, открывать ли файл всему, у кого есть
-// адрес. Сначала объяснение, зачем это, потом одно главное действие. Открытая
+// Открывает её учитель или рассылка записи только файлом (ADR-0212). Сначала объяснение, зачем это, потом одно главное действие. Открытая
 // ссылка — готовый адрес, «Скопировать» и число запусков просмотра.
 import { useState, type CSSProperties } from 'react';
 import { formatShareViews, publicRecordingPath } from '@xuanxue/shared';
@@ -28,7 +27,12 @@ const CLOSE_CONFIRM_MESSAGE =
   'Ссылка перестанет открываться. Тот, кто смотрит прямо сейчас, ' +
   'досмотрит ещё **до часа**.';
 const POSTED_NOTE = 'Эта ссылка стоит в посте о записи для каналов группы.';
-const CLOSE_POSTED_WARNING = ' Из поста в каналах она тоже перестанет открываться.';
+const CLOSE_POSTED_WARNING =
+  ' Из поста в каналах она тоже перестанет открываться. Открыть заново получится только ' +
+  '**с другим адресом**, пост сам не поправится.';
+const STALE_POST_NOTE =
+  'В посте о записи для каналов группы стоит прежняя ссылка, она **не открывается**. ' +
+  'Скопируйте эту и отправьте в канал сами.';
 
 const blockStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
 const rowStyle: CSSProperties = {
@@ -56,7 +60,7 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
   }
   if (link.loading || !link.share) return <Skeleton h={44} radius={8} />;
 
-  const { token, views, inChannelPost } = link.share;
+  const { token, views, inChannelPost, hasStaleChannelPost } = link.share;
   const url = token ? `${window.location.origin}${publicRecordingPath(token)}` : null;
 
   return (
@@ -102,6 +106,11 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
             </Button>
           </div>
           {inChannelPost && <p style={noteStyle}>{POSTED_NOTE}</p>}
+          {hasStaleChannelPost && (
+            <p style={dangerNoteStyle}>
+              <RichText text={STALE_POST_NOTE} />
+            </p>
+          )}
           <p style={noteStyle}>{formatShareViews(views)}</p>
         </>
       )}

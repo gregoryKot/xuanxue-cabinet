@@ -98,33 +98,35 @@ export class RecordingBroadcastService {
       return this.cancel(lessonId, recording, noChannelsReason(cls), now);
     }
 
+    const publish = async (posted: Recording): Promise<void> => {
+      const settings = await this.settingsService.get();
+      const text = await buildRecordingText(
+        this.usersService,
+        lesson,
+        cls,
+        posted,
+        settings.templates,
+        now,
+      );
+      await insertBroadcastWithDeliveries(
+        this.models.broadcastModel,
+        this.models.deliveryModel,
+        {
+          kind: 'recording',
+          lessonId,
+          recordingKey: recordingKeyOf(recording),
+          channelIds,
+          telegramFileId: recording.telegramFileId,
+          text,
+          scheduledAt: now.toJSDate(),
+        },
+      );
+    };
+    if (!fileId) return publish(recording);
     // Ссылку открываем последней: раньше могло оказаться, что слать некуда.
-    const posted = fileId
-      ? await this.publicLink.withLink(lessonId, fileId, recording)
-      : recording;
-    if (!posted) return this.cancel(lessonId, recording, REASON.noPublicUrl, now);
-    const settings = await this.settingsService.get();
-    const text = await buildRecordingText(
-      this.usersService,
-      lesson,
-      cls,
-      posted,
-      settings.templates,
-      now,
-    );
-    await insertBroadcastWithDeliveries(
-      this.models.broadcastModel,
-      this.models.deliveryModel,
-      {
-        kind: 'recording',
-        lessonId,
-        recordingKey: recordingKeyOf(recording),
-        channelIds,
-        telegramFileId: recording.telegramFileId,
-        text,
-        scheduledAt: now.toJSDate(),
-      },
-    );
+    if (!(await this.publicLink.publishWithLink(lessonId, fileId, recording, publish))) {
+      await this.cancel(lessonId, recording, REASON.noPublicUrl, now);
+    }
   }
 
   private async cancel(

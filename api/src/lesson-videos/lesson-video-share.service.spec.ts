@@ -105,6 +105,19 @@ describe('LessonVideoShareService', () => {
     await expect(service.open('не-id', foreign)).rejects.toBeInstanceOf(NotFoundError);
   });
 
+  it('ссылку успели поменять между чтением и записью — open повторяет попытку', async () => {
+    const { id, lessonId } = await attachedVideo();
+    const lost = jest.spyOn(db.model, 'findOneAndUpdate').mockReturnValueOnce({
+      lean: () => Promise.resolve(null),
+    } as never);
+
+    const link = await service.open(id, lessonId);
+
+    expect(lost).toHaveBeenCalledTimes(2);
+    expect(link.token).toMatch(PUBLIC_RECORDING_TOKEN_PATTERN);
+    lost.mockRestore();
+  });
+
   it('open параллельно с close: ложного 404 нет', async () => {
     const { id, lessonId } = await attachedVideo();
     await service.open(id, lessonId);
@@ -134,8 +147,18 @@ describe('LessonVideoShareService', () => {
 
     await db.broadcastModel.updateOne({ _id: post._id }, { status: 'sent' });
     await service.close(id);
-    await service.open(id, lessonId);
-    expect((await service.get(id)).inChannelPost).toBeUndefined();
+    await expect(service.open(id, lessonId)).resolves.toMatchObject({
+      hasStaleChannelPost: true,
+    });
+    const reopened = await service.get(id);
+    expect(reopened.inChannelPost).toBeUndefined();
+    // В посте осталась мёртвая ссылка — учителю об этом говорим.
+    expect(reopened.hasStaleChannelPost).toBe(true);
+    await db.broadcastModel.updateOne(
+      { _id: post._id },
+      { text: encrypt('Запись — https://youtu.be/abc') ?? '' },
+    );
+    expect((await service.get(id)).hasStaleChannelPost).toBeUndefined();
   });
 
   it('get читает состояние без побочного эффекта', async () => {

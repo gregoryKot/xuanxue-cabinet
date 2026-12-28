@@ -6,6 +6,15 @@ const SEEN_LATER =
   'Запись загружена. Ученики увидят её в **«Записях занятий»**, когда занятие начнётся.';
 
 /** `nowMs` — часы сервера (api/serverClock.ts): часы телефона могут спешить. */
-export function recordingReadyText(startsAt: string, nowMs: number): string {
-  return Date.parse(startsAt) <= nowMs ? SEEN_NOW : SEEN_LATER;
+const POST_HELD =
+  ' В каналы ничего не ушло: ссылка не разобралась. Поправьте её в поле ниже и ' +
+  'нажмите **«Добавить только ссылку, без файла»**.';
+
+export function recordingReadyText(
+  startsAt: string,
+  nowMs: number,
+  isPostHeld = false,
+): string {
+  const seen = Date.parse(startsAt) <= nowMs ? SEEN_NOW : SEEN_LATER;
+  return isPostHeld ? seen + POST_HELD : seen;
 }

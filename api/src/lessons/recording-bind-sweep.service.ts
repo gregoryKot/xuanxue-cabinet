@@ -35,6 +35,7 @@ interface ReadyVideo {
   lessonId: Types.ObjectId;
   title?: string;
   url?: string;
+  holdPost?: boolean;
 }
 
 export interface RecordingBindResult {
@@ -64,7 +65,7 @@ export class RecordingBindSweepService {
             $lte: now.minus({ minutes: SETTLE_MINUTES }).toJSDate(),
           },
         },
-        { lessonId: 1, title: 1, url: 1 },
+        { lessonId: 1, title: 1, url: 1, holdPost: 1 },
       )
       .sort({ completedAt: 1 })
       .limit(SCAN_LIMIT)
@@ -127,6 +128,7 @@ export class RecordingBindSweepService {
       lessonId,
       { videoId, title: video.title, url: video.url },
       now,
+      { autoPost: !video.holdPost },
     );
     if (withUrl.recordings.some((recording) => recording.videoId === videoId)) return;
     // `addRecording` молчит, когда запись с той же ссылкой уже есть (409 у `complete`).

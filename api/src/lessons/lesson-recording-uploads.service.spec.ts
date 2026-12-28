@@ -129,6 +129,21 @@ describe('LessonRecordingUploadsService', () => {
         'lesson-1',
         { videoId: VIDEO_ID, title: 'Запись', url: undefined },
         NOW,
+        { autoPost: true },
+      );
+    });
+
+    it('ссылка была вписана с ошибкой — запись встаёт без поста в каналы', async () => {
+      uploads.completeForLesson.mockResolvedValue({ ...binding, holdPost: true });
+      lessons.addRecording.mockResolvedValue({ recordings: [{ videoId: VIDEO_ID }] });
+
+      await service.complete(VIDEO_ID, TEACHER, {}, NOW);
+
+      expect(lessons.addRecording).toHaveBeenCalledWith(
+        'lesson-1',
+        expect.anything(),
+        NOW,
+        { autoPost: false },
       );
     });
 

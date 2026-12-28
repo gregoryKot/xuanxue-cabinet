@@ -114,6 +114,18 @@ describe('RecordingShareLink', () => {
     expect(within(dialog).getByText(/Из поста в каналах/)).toBeInTheDocument();
   });
 
+  it('открыли заново, а в посте прежняя ссылка — об этом сказано сразу', async () => {
+    const server = serveShareLink({ token: null, views: 0 }, TOKEN);
+    server.staleAfterPost = true;
+    renderBlock();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Открыть доступ по ссылке' }),
+    );
+
+    expect(await screen.findByText(/стоит прежняя ссылка/)).toBeInTheDocument();
+  });
+
   it('ссылки в посте нет: ни пометки, ни предупреждения о каналах', async () => {
     serveShareLink({ token: TOKEN, views: 0 });
     renderBlock();
