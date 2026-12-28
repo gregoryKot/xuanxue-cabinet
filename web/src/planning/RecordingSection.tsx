@@ -18,6 +18,7 @@ import { RecordingResumeCard } from './RecordingResumeCard';
 import { RecordingUploadRow } from './RecordingUploadRow';
 import { usePendingRecordingUploads } from './usePendingRecordingUploads';
 import { useRecordingForm } from './useRecordingForm';
+import { useRestoredRecordingFields } from './useRestoredRecordingFields';
 
 const BYTES_IN_MB = 1024 * 1024;
 const MAX_MB = LESSON_VIDEO_LIMITS.maxBytes / BYTES_IN_MB;
@@ -54,15 +55,7 @@ export function RecordingSection({
   const form = useRecordingForm(lessonId, onRecordings, uploadLabel, refreshPending);
   const isIdle = !form.isUploading && form.upload.state.phase !== 'failed';
   const hasResumeCard = pending.pending !== null && isIdle;
-  // После перезагрузки вкладки название и ссылка есть только на сервере: возвращаем их в
-  // поля вместе с карточкой, иначе повторный старт стёр бы их там (ADR-0212). Пока идёт
-  // проверка замка и пока загрузку ведёт другая вкладка, не трогаем.
-  const restorable =
-    pending.isCheckingLock || pending.isElsewhere ? null : pending.pending;
-  const { restore } = form.restored;
-  useEffect(() => {
-    if (restorable) restore(restorable);
-  }, [restorable, restore]);
+  const { replace } = useRestoredRecordingFields(pending, form.restored, isIdle);
   useBlockFileNavigation();
   const headingRef = useFocusAfterUploadStep(form.isUploading, form.readyText);
 
@@ -90,6 +83,7 @@ export function RecordingSection({
           removeError={pending.removeError}
           onFile={form.pickFile}
           onRemove={pending.remove}
+          onReplace={replace}
         />
       )}
       {!form.isUploading && !form.isNotBound && !hasResumeCard && (

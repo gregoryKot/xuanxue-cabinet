@@ -52,6 +52,24 @@ export function clearUploadSession(storeKey: string): void {
   sessions.delete(storeKey);
 }
 
+/** Загрузки, чьи поля подставлены, больше нет (убрана или заменяется другим файлом):
+ * придержанный пост уходит вместе с ней, как и подставленные ссылка с названием. Их же
+ * можно оставить (`keepLink`): при замене файла учитель видит ссылку в поле и решает сам.
+ * Вписанное в этой вкладке остаётся всегда. */
+export function forgetRestoredUpload(storeKey: string, keepLink: boolean): void {
+  const session = readUploadSession(storeKey);
+  if (session.restoredUploadId === null) return;
+  const title = keepLink || session.isTitleTouched ? session.title : '';
+  const url = keepLink || session.isUrlTouched ? session.url : '';
+  patchUploadSession(storeKey, {
+    restoredUploadId: null,
+    title,
+    url,
+    isPostHeld: false,
+    isLinkRestored: keepLink && session.isLinkRestored && url !== '',
+  });
+}
+
 /** Подставить в сессию то, что сервер помнит о незаконченной загрузке. Поля, которые
  * учитель уже менял в этой вкладке, не трогаем. */
 export function restoreUploadSession(

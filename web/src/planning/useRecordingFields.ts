@@ -4,6 +4,7 @@
 import { useCallback, useState } from 'react';
 import type { PendingRecordingUploadDto } from '@xuanxue/shared';
 import {
+  forgetRestoredUpload,
   patchUploadSession,
   readUploadSession,
   restoreUploadSession,
@@ -66,21 +67,43 @@ export function useRecordingFields(storeKey: string) {
     if (validateRecordingForm(readUploadSession(storeKey).url, true)) setUrlChecked(true);
   }, [storeKey]);
 
+  const syncFromSession = useCallback(() => {
+    const session = readUploadSession(storeKey);
+    setTitleState(session.title);
+    setUrlState(session.url);
+    setPostHeld(session.isPostHeld);
+    setLinkRestored(session.isLinkRestored);
+  }, [storeKey]);
   /** Поля незаконченной загрузки с сервера — после перезагрузки вкладки. */
   const restore = useCallback(
     (upload: PendingRecordingUploadDto) => {
       restoreUploadSession(storeKey, upload);
-      const session = readUploadSession(storeKey);
-      setTitleState(session.title);
-      setUrlState(session.url);
-      setPostHeld(session.isPostHeld);
-      setLinkRestored(session.isLinkRestored);
+      syncFromSession();
     },
-    [storeKey],
+    [storeKey, syncFromSession],
+  );
+  /** Та загрузка убрана или заменяется (`forgetRestoredUpload`). */
+  const forgetRestored = useCallback(
+    (keepLink: boolean) => {
+      forgetRestoredUpload(storeKey, keepLink);
+      syncFromSession();
+    },
+    [storeKey, syncFromSession],
+  );
+  /** Свежий список незаконченных: подставленной загрузки в нём уже может не быть. */
+  const forgetUnlisted = useCallback(
+    (list: readonly PendingRecordingUploadDto[]) => {
+      const { restoredUploadId } = readUploadSession(storeKey);
+      if (list.some((upload) => upload.id === restoredUploadId)) return;
+      forgetRestored(false);
+    },
+    [storeKey, forgetRestored],
   );
 
   return {
     restore,
+    forgetRestored,
+    forgetUnlisted,
     isPostHeld,
     isLinkRestored,
     title,
