@@ -20,6 +20,8 @@ export function toPendingRecordingUploadDto(
     lessonId: doc.lessonId.toString(),
     sizeBytes: doc.sizeBytes,
     ...(doc.title === undefined ? {} : { title: doc.title }),
+    ...(doc.url === undefined ? {} : { url: doc.url }),
+    ...(doc.holdPost ? { holdPost: true as const } : {}),
     createdAt: toIsoUtc(doc.createdAt),
     updatedAt: toIsoUtc(doc.updatedAt),
   };

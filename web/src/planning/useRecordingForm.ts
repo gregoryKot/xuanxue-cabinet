@@ -129,6 +129,8 @@ export function useRecordingForm(
     setUrl: fields.setUrl,
     urlError: fields.urlError,
     checkUrl: fields.markUrlChecked,
+    /** Что вернул сервер после перезагрузки вкладки (ADR-0212). */
+    restored: fields,
     upload,
     isUploading: isVideoUploadActive(upload.state),
     readyText,

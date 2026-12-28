@@ -16,7 +16,8 @@
 **Список и отмена** — на том же префиксе `/api/recording-uploads`, роли как у остальных его
 адресов. `GET /recording-uploads?lessonId=&limit=` отдаёт незаконченные загрузки с занятием
 того, кто спрашивает (`createdBy` из сессии), свежие первыми; лимит 50, максимум 200.
-Ответ — `PendingRecordingUploadDto`: `VideoUploadDto` плюс занятие, размер, название и даты;
+Ответ — `PendingRecordingUploadDto`: `VideoUploadDto` плюс занятие, размер, название, даты,
+а также `url` и `holdPost`, если они заданы (ADR-0212);
 без имени файла (его мы не храним), ключа хранилища, `uploadId` и отпечатка.
 `DELETE /recording-uploads/:videoId` отменяет свою незаконченную загрузку тем же кодом
 сброса, что «начали другой файл» и уборщик брошенных (`VideoUploadsService.releaseStorage` →

@@ -25,6 +25,11 @@ export interface PendingRecordingUploadDto extends VideoUploadDto {
   sizeBytes: number;
   /** Название будущей записи, если учитель его задал. */
   title?: string;
+  /** Ссылка для каналов, вписанная учителем: экран возвращает её в поле, чтобы повторный
+   * старт после перезагрузки вкладки не стёр её на сервере (ADR-0212). */
+  url?: string;
+  /** Есть только `true`: ссылка не разобралась, пост придержан. Самой ссылки нет. */
+  holdPost?: true;
   /** ISO 8601, UTC. */
   createdAt: string;
   updatedAt: string;

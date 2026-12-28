@@ -1,14 +1,19 @@
 // e2e: запись файлом без внешней ссылки сама уходит в каналы группы с нашей ссылкой
 // без входа (ADR-0212). Путь целиком: загрузка → complete → рассылка → зритель.
 import request from 'supertest';
-import type { LessonDto, LessonVideoShareStateDto } from '@xuanxue/shared';
+import type {
+  LessonDto,
+  LessonVideoShareStateDto,
+  PendingRecordingUploadDto,
+} from '@xuanxue/shared';
 import { Types } from 'mongoose';
 import { decrypt } from '../src/utils/encryption';
 import { sessionCookieFor, withCsrf } from './e2e-support/http';
 import { useRecordingUploadsApp } from './e2e-support/recording-uploads-fixtures';
 
 describe('Рассылка записи файлом (e2e, ADR-0212)', () => {
-  const { app, lessons, parts, completeFor, uploadedFor } = useRecordingUploadsApp();
+  const { app, lessons, parts, completeFor, uploadedFor, listFor } =
+    useRecordingUploadsApp();
 
   afterEach(async () => {
     await lessons.channelModel().deleteMany({});
@@ -98,5 +103,39 @@ describe('Рассылка записи файлом (e2e, ADR-0212)', () => {
       .get(`/api/lesson-videos/${videoId}/share-link`)
       .set('Cookie', teacher);
     expect((state.body as LessonVideoShareStateDto).token).toBeNull();
+  });
+
+  // Находка ревью ADR-0212: вкладка перезагрузилась, повторный старт ушёл без ссылки и
+  // стёр её на сервере — в каналы ушёл пост с нашей ссылкой вместо ссылки учителя.
+  it('ссылка переживает перезагрузку: список отдаёт её только владельцу, в посте она', async () => {
+    const { teacher, lessonId } = await teacherLesson();
+    const other = await sessionCookieFor(app(), ['teacher']);
+    const url = 'https://youtu.be/teacher';
+    const videoId = await uploadedFor(teacher, lessonId, { url });
+
+    const [pending] = (await listFor(teacher)).body as PendingRecordingUploadDto[];
+    expect(pending).toMatchObject({ id: videoId, url });
+    expect((await listFor(other)).body).toEqual([]);
+    await uploadedFor(teacher, lessonId, { url: pending?.url });
+    await completeFor(teacher, videoId);
+
+    const posts = await postsOf(lessonId);
+    expect(posts).toHaveLength(1);
+    expect(decrypt(posts[0]?.text)).toContain(url);
+    expect(decrypt(posts[0]?.text)).not.toContain('/r/');
+    const state = await request(parts.server())
+      .get(`/api/lesson-videos/${videoId}/share-link`)
+      .set('Cookie', teacher);
+    expect((state.body as LessonVideoShareStateDto).token).toBeNull();
+  });
+
+  it('придержанный пост виден в списке незаконченных', async () => {
+    const { teacher, lessonId } = await teacherLesson();
+    await uploadedFor(teacher, lessonId, { holdPost: true });
+
+    const [pending] = (await listFor(teacher)).body as PendingRecordingUploadDto[];
+
+    expect(pending).toMatchObject({ holdPost: true });
+    expect(pending).not.toHaveProperty('url');
   });
 });
