@@ -61,6 +61,8 @@ describe('RecordingBroadcastService.ensureForRecording', () => {
       models,
       new SettingsService(settingsModel, lessonModel, classModel, usersService),
       usersService,
+      // Записи здесь со ссылкой или file_id: наша ссылка без входа не нужна.
+      {} as never,
     );
   }, 60_000);
 

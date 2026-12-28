@@ -111,6 +111,7 @@ export function useRecordingUploadsApp() {
   return {
     app: () => testApp.app,
     fileStore,
+    lessons,
     parts,
     createPastLesson,
     startFor,

@@ -130,7 +130,10 @@ export class RecordingBindSweepService {
     );
     if (withUrl.recordings.some((recording) => recording.videoId === videoId)) return;
     // `addRecording` молчит, когда запись с той же ссылкой уже есть (409 у `complete`).
-    await this.lessons.addRecording(lessonId, { videoId, title: video.title }, now);
+    // Запись с этой ссылкой уже разослана, второй пост о ней не нужен (ADR-0212).
+    await this.lessons.addRecording(lessonId, { videoId, title: video.title }, now, {
+      autoPost: false,
+    });
     this.logger.warn(`запись ${videoId} привязана без ссылки: ссылка занята в занятии`);
   }
 }

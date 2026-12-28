@@ -7,8 +7,6 @@
 import type { Connection } from 'mongoose';
 import { BroadcastModels } from '../../broadcasts/broadcast-models.provider';
 import { BroadcastRecord } from '../../broadcasts/broadcast.schema';
-import { LessonLinkRebuildService } from '../../broadcasts/lesson-link-rebuild.service';
-import { RecordingBroadcastService } from '../../broadcasts/recording-broadcast.service';
 import { ChannelRecord } from '../../channels/channel.schema';
 import { ClassRecord } from '../../classes/class.schema';
 import { DeliveryRecord } from '../../deliveries/delivery.schema';
@@ -20,6 +18,7 @@ import { SettingsRecord } from '../../settings/settings.schema';
 import { SettingsService } from '../../settings/settings.service';
 import { UserRecord } from '../../users/user.schema';
 import { UsersService } from '../../users/users.service';
+import { buildLessonBroadcasts } from './build-lesson-broadcasts';
 import type { BotSessionService } from '../bot-session.service';
 import { RecordingButtonsHandler } from '../handlers/recording-buttons.handler';
 import { RecordingWaitHandler } from '../handlers/recording-wait.handler';
@@ -46,11 +45,16 @@ export function buildRecordingButtonsHandler(
     classModel,
     usersService,
   );
+  const { recordingBroadcast, lessonLinkRebuild } = buildLessonBroadcasts(
+    broadcastModels,
+    settings,
+    usersService,
+  );
   const lessonsService = new LessonsService(
     lessonModel,
     classModel,
-    new RecordingBroadcastService(broadcastModels, settings, usersService),
-    new LessonLinkRebuildService(broadcastModels, settings, usersService),
+    recordingBroadcast,
+    lessonLinkRebuild,
     broadcastModel,
     userModel,
     connection.model<MaterialRecord>(MaterialRecord.name),

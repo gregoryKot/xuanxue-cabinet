@@ -180,6 +180,13 @@ describe('RecordingBindSweepService', () => {
       expect.objectContaining({ title: 'Файл', videoId }),
     ]);
     expect(recordings.find((r) => r.videoId === videoId)?.url).toBeUndefined();
+    // Ссылку уже разослали, второй пост о той же записи не нужен (ADR-0212).
+    expect(addRecording).toHaveBeenLastCalledWith(
+      lessonId.toString(),
+      { videoId, title: 'Файл' },
+      NOW,
+      { autoPost: false },
+    );
     await expect(service.bindReady(NOW)).resolves.toEqual({ bound: 0, detached: 0 });
   });
 

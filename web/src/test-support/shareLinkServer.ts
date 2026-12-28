@@ -10,6 +10,7 @@ export const SHARE_LINK_PATH = '/lesson-videos/v1/share-link';
 export interface ShareLinkServer {
   token: string | null;
   views: number;
+  inChannelPost?: boolean;
   /** Что вернуть ошибкой по методу; `undefined` — метод работает. */
   faults: { get?: Error; post?: Error; delete?: Error };
   /** Токен, который выдаст следующий POST. */
@@ -17,7 +18,7 @@ export interface ShareLinkServer {
 }
 
 export function serveShareLink(
-  initial: Pick<ShareLinkServer, 'token' | 'views'>,
+  initial: Pick<ShareLinkServer, 'token' | 'views' | 'inChannelPost'>,
   nextToken = 'b'.repeat(32),
 ): ShareLinkServer {
   const server: ShareLinkServer = { ...initial, faults: {}, nextToken };
@@ -31,8 +32,11 @@ export function serveShareLink(
     }
     if (method === 'post') server.token = server.nextToken;
     if (method === 'delete') server.token = null;
+    const { token, views, inChannelPost } = server;
     const body =
-      method === 'delete' ? undefined : { token: server.token, views: server.views };
+      method === 'delete'
+        ? undefined
+        : { token, views, ...(inChannelPost ? { inChannelPost } : {}) };
     return Promise.resolve(body);
   });
   return server;

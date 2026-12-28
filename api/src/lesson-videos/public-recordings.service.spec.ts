@@ -23,7 +23,7 @@ describe('PublicRecordingsService', () => {
 
   beforeAll(async () => {
     db = await openLessonVideoDb();
-    share = new LessonVideoShareService(db.model, db.lessonModel);
+    share = new LessonVideoShareService(db.model, db.lessonModel, db.broadcastModel);
     service = new PublicRecordingsService(
       db.model,
       db.lessonModel,

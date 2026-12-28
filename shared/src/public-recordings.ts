@@ -30,6 +30,9 @@ export interface OpenLessonVideoShareLinkInput {
 
 /** Состояние ссылки без побочного эффекта: `null` — ссылка закрыта или не открывалась. */
 export interface LessonVideoShareStateDto {
+  /** Действующая ссылка стоит в посте о записи для каналов (ADR-0212): закрытие
+   * сломает и её. Поля нет — не стоит. */
+  inChannelPost?: boolean;
   token: string | null;
   views: number;
 }

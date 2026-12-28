@@ -103,6 +103,27 @@ describe('RecordingShareLink', () => {
     expect(screen.getByText('Доступ по ссылке закрыт')).toBeInTheDocument();
   });
 
+  it('ссылка стоит в посте: это сказано, и перед закрытием — что сломается и пост', async () => {
+    serveShareLink({ token: TOKEN, views: 0, inChannelPost: true });
+    renderBlock();
+
+    expect(await screen.findByText(/стоит в посте о записи/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть доступ' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Из поста в каналах/)).toBeInTheDocument();
+  });
+
+  it('ссылки в посте нет: ни пометки, ни предупреждения о каналах', async () => {
+    serveShareLink({ token: TOKEN, views: 0 });
+    renderBlock();
+    fireEvent.click(await screen.findByRole('button', { name: 'Закрыть доступ' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByText(/Из поста в каналах/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/стоит в посте/)).not.toBeInTheDocument();
+  });
+
   it('сбой закрытия: ссылка остаётся открытой, показан текст сбоя, объявления «закрыт» нет', async () => {
     const server = serveShareLink({ token: TOKEN, views: 1 });
     server.faults.delete = new Error('сеть');

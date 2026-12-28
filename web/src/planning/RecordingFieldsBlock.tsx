@@ -1,7 +1,7 @@
 // Свёрнутый блок «Название и ссылка для каналов» в секции записи (RecordingSection.tsx).
 // Раскрытием управляет учитель; принудительно блок открывается только при ошибке ссылки и
 // обратно сам не закрывается: иначе поле ввода исчезало бы из-под руки, как только ссылка
-// стала верной. Без ссылки запись видна только в кабинете (PLAN §18, слой 2).
+// стала верной. Без ссылки в каналы уходит наш адрес без входа (ADR-0212).
 import { useEffect, useState, type CSSProperties } from 'react';
 import { LESSON_LIMITS } from '@xuanxue/shared';
 import { Button } from '../components/Button';
@@ -10,7 +10,9 @@ import { RichText } from '../components/RichText';
 import type { UseRecordingFormResult } from './useRecordingForm';
 
 const DETAILS_SUMMARY = 'Название и ссылка для каналов — необязательно';
-const CHANNELS_HINT = 'Без ссылки запись видна **только в кабинете**.';
+const CHANNELS_HINT =
+  'Без ссылки в каналы группы уйдёт ссылка на эту запись в кабинете, она открывается ' +
+  '**без входа**. Нет каналов — никуда не уйдёт.';
 const ADD_BY_LINK_LABEL = 'Добавить только ссылку, без файла';
 const ADD_BY_LINK_HINT =
   'Если файл есть, просто бросьте его выше: ссылка уйдёт вместе с ним.';

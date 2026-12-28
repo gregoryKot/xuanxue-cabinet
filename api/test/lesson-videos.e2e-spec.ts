@@ -148,9 +148,8 @@ describe('Запись занятия файлом (e2e, ADR-0180)', () => {
     expect(posts.map((post) => post.recordingKey)).toEqual([videoId]);
   });
 
-  // ADR-0180, PLAN §18 слой 2: рассылку записи только с файлом запустят публикации.
-  // Пост сейчас вышел бы с пустой {ссылка} и без видео, поэтому строки рассылки нет.
-  it('запись только с файлом сохраняется, но рассылку не создаёт', async () => {
+  // ADR-0212: группы у класса нет, пост отменён. Рассылка — recording-autopost.e2e-spec.ts.
+  it('запись только с файлом у класса без группы: отменённая рассылка', async () => {
     const teacher = await sessionCookieFor(testApp.app, ['teacher']);
     const lessonId = await createPastLesson(teacher);
     const videoId = await uploadReady(teacher);
@@ -159,7 +158,8 @@ describe('Запись занятия файлом (e2e, ADR-0180)', () => {
 
     expect(res.status).toBe(201);
     expect((res.body as LessonDto).recordings[0]?.videoId).toBe(videoId);
-    await expect(lessons.broadcastModel().countDocuments({ lessonId })).resolves.toBe(0);
+    const posts = await lessons.broadcastModel().find({ lessonId });
+    expect(posts.map((post) => post.status)).toEqual(['cancelled']);
   });
 
   it('привязать можно только готовое существующее видео', async () => {

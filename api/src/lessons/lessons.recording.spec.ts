@@ -36,6 +36,12 @@ describe('запись занятия с файлом в кабинете (ADR-0
     });
   });
 
+  it('только файл — с отметкой о посте; autoPost: false — без неё (ADR-0212)', () => {
+    const input = { videoId: VIDEO_ID };
+    expect(buildRecordingPush(input, 'Класс')).toHaveProperty('autoPost', true);
+    expect(buildRecordingPush(input, 'Класс', false)).not.toHaveProperty('autoPost');
+  });
+
   it('повтор ловится по любому из источников, включая videoId', () => {
     expect(
       buildRecordingDuplicateConditions({

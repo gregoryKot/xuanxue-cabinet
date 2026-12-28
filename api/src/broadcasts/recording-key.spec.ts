@@ -1,6 +1,6 @@
 // Чистая логика, без Mongo и DI (CLAUDE.md «Тесты»): ключ рассылки записи и
-// решение «есть ли что рассылать» (ADR-0180).
-import { hasBroadcastableSource, recordingKeyOf } from './recording-key';
+// признак «только файл в кабинете» (ADR-0180, ADR-0212).
+import { cabinetFileOnlyId, recordingKeyOf } from './recording-key';
 
 const VIDEO_ID = '507f1f77bcf86cd799439011';
 
@@ -24,26 +24,21 @@ describe('recordingKeyOf', () => {
   });
 });
 
-describe('hasBroadcastableSource', () => {
-  it('только videoId — рассылать нечем: пост вышел бы без ссылки и без видео', () => {
-    expect(hasBroadcastableSource({ title: 'Запись', videoId: VIDEO_ID })).toBe(false);
+describe('cabinetFileOnlyId', () => {
+  it('только файл в кабинете — его id: в пост пойдёт наша ссылка (ADR-0212)', () => {
+    expect(cabinetFileOnlyId({ title: 'Запись', videoId: VIDEO_ID })).toBe(VIDEO_ID);
   });
 
-  it('videoId вместе со ссылкой или с file_id — рассылаем', () => {
+  it('есть внешняя ссылка или file_id — свой источник, наша ссылка не нужна', () => {
     expect(
-      hasBroadcastableSource({
-        title: 'a',
-        videoId: VIDEO_ID,
-        url: 'https://youtu.be/a',
-      }),
-    ).toBe(true);
+      cabinetFileOnlyId({ title: 'a', videoId: VIDEO_ID, url: 'https://youtu.be/a' }),
+    ).toBeUndefined();
     expect(
-      hasBroadcastableSource({ title: 'a', videoId: VIDEO_ID, telegramFileId: 'f' }),
-    ).toBe(true);
+      cabinetFileOnlyId({ title: 'a', videoId: VIDEO_ID, telegramFileId: 'f' }),
+    ).toBeUndefined();
   });
 
-  it('прежние записи: ссылка или file_id — рассылаем', () => {
-    expect(hasBroadcastableSource({ title: 'a', url: 'https://youtu.be/a' })).toBe(true);
-    expect(hasBroadcastableSource({ title: 'a', telegramFileId: 'f' })).toBe(true);
+  it('запись без файла в кабинете — тоже не наш случай', () => {
+    expect(cabinetFileOnlyId({ title: 'a', url: 'https://youtu.be/a' })).toBeUndefined();
   });
 });

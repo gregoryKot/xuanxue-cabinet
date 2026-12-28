@@ -4,6 +4,7 @@
 import { Types } from 'mongoose';
 import { PUBLIC_RECORDING_TOKEN_PATTERN } from '@xuanxue/shared';
 import { ConflictError, NotFoundError } from '../common/errors';
+import { encrypt } from '../utils/encryption';
 import { LessonVideoShareService } from './lesson-video-share.service';
 import { openLessonVideoDb, type LessonVideoDb } from './lesson-video.test-support';
 import { PublicRecordingsService } from './public-recordings.service';
@@ -15,7 +16,7 @@ describe('LessonVideoShareService', () => {
 
   beforeAll(async () => {
     db = await openLessonVideoDb();
-    service = new LessonVideoShareService(db.model, db.lessonModel);
+    service = new LessonVideoShareService(db.model, db.lessonModel, db.broadcastModel);
     publicService = new PublicRecordingsService(db.model, db.lessonModel, db.classModel, {
       signedGetUrl: () => 'https://r2.example/x',
     } as never);
@@ -112,6 +113,29 @@ describe('LessonVideoShareService', () => {
       service.open(id, lessonId),
     ]);
     expect(results.every((r) => r.status === 'fulfilled')).toBe(true);
+  });
+
+  it('get помечает ссылку, стоящую в посте о записи; после перевыдачи пометки нет', async () => {
+    const { id, lessonId } = await attachedVideo();
+    const { token } = await service.open(id, lessonId);
+    const post = await db.broadcastModel.create({
+      kind: 'recording',
+      lessonId,
+      recordingKey: id,
+      channelIds: [],
+      scheduledAt: new Date(),
+      text: encrypt(`Запись — https://school.example/r/${token}`) ?? '',
+      status: 'scheduled',
+    });
+    expect(await service.get(id)).toEqual({ token, views: 0, inChannelPost: true });
+
+    await db.broadcastModel.updateOne({ _id: post._id }, { status: 'cancelled' });
+    expect(await service.get(id)).toEqual({ token, views: 0 });
+
+    await db.broadcastModel.updateOne({ _id: post._id }, { status: 'sent' });
+    await service.close(id);
+    await service.open(id, lessonId);
+    expect((await service.get(id)).inChannelPost).toBeUndefined();
   });
 
   it('get читает состояние без побочного эффекта', async () => {

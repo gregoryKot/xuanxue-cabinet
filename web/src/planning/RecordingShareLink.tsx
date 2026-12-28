@@ -27,6 +27,8 @@ const CLOSE_CONFIRM_TITLE = 'Закрыть доступ по ссылке?';
 const CLOSE_CONFIRM_MESSAGE =
   'Ссылка перестанет открываться. Тот, кто смотрит прямо сейчас, ' +
   'досмотрит ещё **до часа**.';
+const POSTED_NOTE = 'Эта ссылка стоит в посте о записи для каналов группы.';
+const CLOSE_POSTED_WARNING = ' Из поста в каналах она тоже перестанет открываться.';
 
 const blockStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 8 };
 const rowStyle: CSSProperties = {
@@ -54,7 +56,7 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
   }
   if (link.loading || !link.share) return <Skeleton h={44} radius={8} />;
 
-  const { token, views } = link.share;
+  const { token, views, inChannelPost } = link.share;
   const url = token ? `${window.location.origin}${publicRecordingPath(token)}` : null;
 
   return (
@@ -99,6 +101,7 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
               {CLOSE_LABEL}
             </Button>
           </div>
+          {inChannelPost && <p style={noteStyle}>{POSTED_NOTE}</p>}
           <p style={noteStyle}>{formatShareViews(views)}</p>
         </>
       )}
@@ -115,7 +118,7 @@ export function RecordingShareLink({ videoId, lessonId }: RecordingShareLinkProp
       {isConfirmingClose && (
         <ConfirmDialog
           title={CLOSE_CONFIRM_TITLE}
-          message={CLOSE_CONFIRM_MESSAGE}
+          message={CLOSE_CONFIRM_MESSAGE + (inChannelPost ? CLOSE_POSTED_WARNING : '')}
           confirmLabel={CLOSE_LABEL}
           pending={link.pending}
           onConfirm={feedback.handleClose}

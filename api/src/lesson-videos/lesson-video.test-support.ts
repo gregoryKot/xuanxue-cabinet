@@ -2,6 +2,7 @@
 // модели и два шага — готовое видео и занятие с этим видео в записи.
 import { DateTime } from 'luxon';
 import { Types, type Model } from 'mongoose';
+import { BroadcastRecord, BroadcastSchema } from '../broadcasts/broadcast.schema';
 import { ClassRecord, ClassSchema } from '../classes/class.schema';
 import { LessonRecord, LessonSchema } from '../lessons/lesson.schema';
 import { openMemoryMongo, type MemoryMongo } from '../test-support/mongo-memory';
@@ -12,6 +13,7 @@ export interface LessonVideoDb {
   model: Model<LessonVideoRecord>;
   lessonModel: Model<LessonRecord>;
   classModel: Model<ClassRecord>;
+  broadcastModel: Model<BroadcastRecord>;
   createVideo(status?: 'ready' | 'uploading'): Promise<string>;
   /** Занятие с видео в записи: у каждого вызова свой настоящий класс. */
   attach(videoId: string): Promise<Types.ObjectId>;
@@ -27,11 +29,16 @@ export async function openLessonVideoDb(): Promise<LessonVideoDb> {
   );
   const lessonModel = connection.model<LessonRecord>(LessonRecord.name, LessonSchema);
   const classModel = connection.model<ClassRecord>(ClassRecord.name, ClassSchema);
+  const broadcastModel = connection.model<BroadcastRecord>(
+    BroadcastRecord.name,
+    BroadcastSchema,
+  );
   return {
     memory,
     model,
     lessonModel,
     classModel,
+    broadcastModel,
     async createVideo(status = 'ready') {
       const doc = await model.create({
         key: `lesson-videos/${new Types.ObjectId().toString()}`,
@@ -58,6 +65,7 @@ export async function openLessonVideoDb(): Promise<LessonVideoDb> {
         model.deleteMany({}),
         lessonModel.deleteMany({}),
         classModel.deleteMany({}),
+        broadcastModel.deleteMany({}),
       ]);
     },
   };

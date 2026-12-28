@@ -124,6 +124,7 @@ export class LessonsService {
     id: string,
     input: AddRecordingInput,
     now: DateTime,
+    options: { autoPost?: boolean } = {},
   ): Promise<LessonDto> {
     assertLessonId(id);
     assertHasRecordingSource(input);
@@ -134,7 +135,7 @@ export class LessonsService {
       .lean<{ _id: Types.ObjectId; classId: Types.ObjectId } | null>();
     if (!lesson) throw new NotFoundError(LESSON_NOT_FOUND);
     const title = await findClassTitle(this.classModel, lesson.classId);
-    const recording = buildRecordingPush(input, title);
+    const recording = buildRecordingPush(input, title, options.autoPost);
     // Повтор url/file_id/videoId не плодит запись ($nor); `recordingReadyAt` — ADR-0162.
     await this.model.updateOne(
       { _id: id, $nor: buildRecordingDuplicateConditions(input) },

@@ -3,9 +3,8 @@
 import type { Connection, Model } from 'mongoose';
 import { ClassRecord, ClassSchema } from '../../classes/class.schema';
 import { BroadcastModels } from '../../broadcasts/broadcast-models.provider';
-import { RecordingBroadcastService } from '../../broadcasts/recording-broadcast.service';
+import { buildLessonBroadcasts } from '../test-support/build-lesson-broadcasts';
 import { BroadcastRecord, BroadcastSchema } from '../../broadcasts/broadcast.schema';
-import { LessonLinkRebuildService } from '../../broadcasts/lesson-link-rebuild.service';
 import { ChannelRecord, ChannelSchema } from '../../channels/channel.schema';
 import { DeliveryRecord, DeliverySchema } from '../../deliveries/delivery.schema';
 import { LessonRecord, LessonSchema } from '../../lessons/lesson.schema';
@@ -90,12 +89,7 @@ export async function setupMessageHandlerTest(): Promise<MessageHandlerTestConte
     broadcastModel,
     deliveryModel,
   );
-  const recordingBroadcast = new RecordingBroadcastService(
-    broadcastModels,
-    new SettingsService(settingsModel, lessonModel, classModel, usersService),
-    usersService,
-  );
-  const lessonLinkRebuild = new LessonLinkRebuildService(
+  const { recordingBroadcast, lessonLinkRebuild } = buildLessonBroadcasts(
     broadcastModels,
     new SettingsService(settingsModel, lessonModel, classModel, usersService),
     usersService,
