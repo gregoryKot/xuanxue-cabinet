@@ -30,7 +30,7 @@ describe('LessonVideoPlaybackService', () => {
   beforeAll(async () => {
     db = await openLessonVideoDb();
     service = new LessonVideoPlaybackService(db.model, db.lessonModel);
-    share = new LessonVideoShareService(db.model, db.lessonModel);
+    share = new LessonVideoShareService(db.model, db.lessonModel, db.broadcastModel);
   }, 60_000);
 
   afterAll(async () => {

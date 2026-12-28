@@ -7,13 +7,11 @@
 import type { Model, Types } from 'mongoose';
 import type { DateTime } from 'luxon';
 import type { BroadcastKind } from '@xuanxue/shared';
-import {
-  isDuplicateKeyBulkError,
-  isDuplicateKeyError,
-} from '../common/mongo-error-codes';
+import { isDuplicateKeyError } from '../common/mongo-error-codes';
 import { encryptSchemaFrom } from '../common/field-policy';
 import { encryptRecord } from '../utils/encryption';
 import { BROADCAST_FIELD_POLICY, type BroadcastRecord } from './broadcast.schema';
+import { insertDeliveries } from './broadcast-deliveries.insert';
 import type { DeliveryRecord } from '../deliveries/delivery.schema';
 
 const ENCRYPT_SCHEMA = encryptSchemaFrom(BROADCAST_FIELD_POLICY);
@@ -125,18 +123,12 @@ export async function insertBroadcastWithDeliveries(
     isNew = false;
     broadcastId = existing._id;
   }
-  const deliveries = payload.channelIds.map((channelId) => ({
+  await insertDeliveries(
+    deliveryModel,
     broadcastId,
-    channelId,
-    ...(payload.deliveryNextAttemptAt
-      ? { nextAttemptAt: payload.deliveryNextAttemptAt }
-      : {}),
-  }));
-  try {
-    await deliveryModel.insertMany(deliveries, { ordered: false });
-  } catch (err) {
-    if (!isDuplicateKeyBulkError(err)) throw err;
-  }
+    payload.channelIds,
+    payload.deliveryNextAttemptAt,
+  );
   return { broadcastId, isNew };
 }
 

@@ -1,8 +1,8 @@
 // Секция «Запись» на странице занятия (docs/PLAN.md §6 п.3, §18; ADR-0207): учитель бросает
 // файл — дальше всё само: загрузка идёт в фоне, запись встаёт в занятие и появляется в
-// списке. Название и ссылка для каналов необязательны и спрятаны: без них запись видна в
-// кабинете. Объяснение «что будет дальше» стоит прямо в зоне (CLAUDE.md «Каждая фича
-// объясняет откуда это и зачем»).
+// списке. Название и ссылка для каналов необязательны и спрятаны: без ссылки в каналы
+// уходит наша ссылка без входа (ADR-0212). Объяснение «что будет дальше», включая пост,
+// стоит прямо в зоне (CLAUDE.md «Каждая фича объясняет откуда это и зачем»).
 import { useCallback, useEffect, useRef, type CSSProperties } from 'react';
 import {
   EXAM_VIDEO_CONTENT_TYPES,
@@ -18,13 +18,18 @@ import { RecordingResumeCard } from './RecordingResumeCard';
 import { RecordingUploadRow } from './RecordingUploadRow';
 import { usePendingRecordingUploads } from './usePendingRecordingUploads';
 import { useRecordingForm } from './useRecordingForm';
+import { useRestoredRecordingFields } from './useRestoredRecordingFields';
 
 const BYTES_IN_MB = 1024 * 1024;
 const MAX_MB = LESSON_VIDEO_LIMITS.maxBytes / BYTES_IN_MB;
 
 const DROP_TEXT = 'Перетащите файл записи сюда';
 const PICK_LABEL = 'Выбрать файл записи';
-const ZONE_HINT = `Запись появится в занятии сама. До **${MAX_MB} МБ**`;
+// Про пост — здесь, а не только в свёрнутом блоке: файл бросают, не раскрывая его.
+const ZONE_HINT =
+  'Запись появится в занятии сама и уйдёт постом в каналы группы. Своей ссылки нет — ' +
+  'в посте будет ссылка на файл, она открывается **без входа**. Есть своя — впишите её ' +
+  `ниже до файла. До **${MAX_MB} МБ**`;
 
 const sectionStyle: CSSProperties = { display: 'flex', flexDirection: 'column', gap: 10 };
 const hintStyle: CSSProperties = { margin: 0, fontSize: 14, color: 'var(--ink-soft)' };
@@ -50,6 +55,7 @@ export function RecordingSection({
   const form = useRecordingForm(lessonId, onRecordings, uploadLabel, refreshPending);
   const isIdle = !form.isUploading && form.upload.state.phase !== 'failed';
   const hasResumeCard = pending.pending !== null && isIdle;
+  const { replace } = useRestoredRecordingFields(pending, form.restored, isIdle);
   useBlockFileNavigation();
   const headingRef = useFocusAfterUploadStep(form.isUploading, form.readyText);
 
@@ -77,6 +83,7 @@ export function RecordingSection({
           removeError={pending.removeError}
           onFile={form.pickFile}
           onRemove={pending.remove}
+          onReplace={replace}
         />
       )}
       {!form.isUploading && !form.isNotBound && !hasResumeCard && (

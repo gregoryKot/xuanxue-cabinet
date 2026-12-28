@@ -10,6 +10,10 @@ export const SHARE_LINK_PATH = '/lesson-videos/v1/share-link';
 export interface ShareLinkServer {
   token: string | null;
   views: number;
+  inChannelPost?: boolean;
+  hasStaleChannelPost?: boolean;
+  /** После открытия в посте окажется прежняя ссылка. */
+  staleAfterPost?: boolean;
   /** Что вернуть ошибкой по методу; `undefined` — метод работает. */
   faults: { get?: Error; post?: Error; delete?: Error };
   /** Токен, который выдаст следующий POST. */
@@ -17,7 +21,7 @@ export interface ShareLinkServer {
 }
 
 export function serveShareLink(
-  initial: Pick<ShareLinkServer, 'token' | 'views'>,
+  initial: Pick<ShareLinkServer, 'token' | 'views' | 'inChannelPost'>,
   nextToken = 'b'.repeat(32),
 ): ShareLinkServer {
   const server: ShareLinkServer = { ...initial, faults: {}, nextToken };
@@ -29,10 +33,23 @@ export function serveShareLink(
       const fault = server.faults[method];
       if (fault) return Promise.reject(fault);
     }
-    if (method === 'post') server.token = server.nextToken;
+    if (method === 'post') {
+      server.token = server.nextToken;
+      if (server.staleAfterPost) server.hasStaleChannelPost = true;
+    }
     if (method === 'delete') server.token = null;
+    const { token, views, inChannelPost, hasStaleChannelPost } = server;
+    // POST, как настоящий сервер, из отметок о посте несёт только «прежняя ссылка».
+    const flags = {
+      ...(inChannelPost ? { inChannelPost } : {}),
+      ...(hasStaleChannelPost ? { hasStaleChannelPost } : {}),
+    };
     const body =
-      method === 'delete' ? undefined : { token: server.token, views: server.views };
+      method === 'delete'
+        ? undefined
+        : method === 'post'
+          ? { token, views, ...(hasStaleChannelPost ? { hasStaleChannelPost } : {}) }
+          : { token, views, ...flags };
     return Promise.resolve(body);
   });
   return server;

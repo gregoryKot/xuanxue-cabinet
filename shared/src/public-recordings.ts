@@ -20,6 +20,8 @@ export interface PublicRecordingDto {
 export interface LessonVideoShareLinkDto {
   token: string;
   views: number;
+  /** Только при выпуске нового токена: в посте осталась прежняя ссылка (ADR-0212). */
+  hasStaleChannelPost?: boolean;
 }
 
 /** Тело `POST /lesson-videos/:id/share-link`: ссылку открывают со страницы занятия,
@@ -30,6 +32,11 @@ export interface OpenLessonVideoShareLinkInput {
 
 /** Состояние ссылки без побочного эффекта: `null` — ссылка закрыта или не открывалась. */
 export interface LessonVideoShareStateDto {
+  /** Действующая ссылка стоит в посте о записи для каналов (ADR-0212): закрытие
+   * сломает и её. Поля нет — не стоит. */
+  inChannelPost?: boolean;
+  /** В посте стоит прежняя ссылка, уже мёртвая: доступ закрывали и открывали заново. */
+  hasStaleChannelPost?: boolean;
   token: string | null;
   views: number;
 }

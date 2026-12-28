@@ -39,7 +39,7 @@ export class LessonRecordingUploadsService {
     input: StartRecordingUploadInput,
     now: DateTime,
   ): Promise<VideoUploadDto> {
-    const { lessonId, title, url, sizeBytes, fingerprint } = input;
+    const { lessonId, title, url, holdPost, sizeBytes, fingerprint } = input;
     assertLessonId(lessonId);
     if (!(await this.lessonModel.exists({ _id: lessonId }))) {
       throw new NotFoundError(LESSON_NOT_FOUND);
@@ -48,6 +48,7 @@ export class LessonRecordingUploadsService {
       lessonId,
       title,
       url,
+      holdPost,
     });
   }
 
@@ -57,7 +58,7 @@ export class LessonRecordingUploadsService {
     body: CompleteVideoUploadInput,
     now: DateTime,
   ): Promise<LessonDto> {
-    const { lessonId, title, url } = await this.uploads.completeForLesson(
+    const { lessonId, title, url, holdPost } = await this.uploads.completeForLesson(
       videoId,
       userId,
       now,
@@ -68,6 +69,7 @@ export class LessonRecordingUploadsService {
       lessonId,
       { videoId, title, url },
       now,
+      { autoPost: !holdPost },
     );
     // `addRecording` молчит, если запись с той же ссылкой уже есть: без проверки клиент
     // увидел бы успех, а видео осталось бы сиротой и ушло к уборщику.

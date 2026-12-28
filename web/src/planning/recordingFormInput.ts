@@ -37,9 +37,16 @@ export function toAddRecordingInput(
 export interface RecordingFields {
   title?: string;
   url?: string;
+  /** Ссылка вписана с ошибкой: сервер не должен слать пост с нашей ссылкой без входа
+   * вместо неё (ADR-0212). */
+  holdPost?: boolean;
 }
 
 export function toRecordingFields(title: string, url: string): RecordingFields {
-  const link = validateRecordingForm(url, true) === null ? url.trim() : '';
-  return { title: title.trim() || undefined, url: link || undefined };
+  const isValid = validateRecordingForm(url, true) === null;
+  return {
+    title: title.trim() || undefined,
+    url: (isValid && url.trim()) || undefined,
+    ...(isValid ? {} : { holdPost: true }),
+  };
 }

@@ -40,6 +40,7 @@ export interface UploadBinding {
   lessonId: string;
   title?: string;
   url?: string;
+  holdPost?: boolean;
 }
 
 @Injectable()
@@ -82,7 +83,7 @@ export class LessonVideoUploadsService extends StaffVideoUploads<
         lessonId: lessonId ?? { $exists: false },
       })
       .lean<RawLeanLessonVideo | null>();
-    const fields = binding ? { lessonId, title: binding.title, url: binding.url } : {};
+    const fields = binding ? { ...binding, lessonId } : {};
     const upload = await this.uploads.start(this.model, {
       existing,
       sizeBytes,
@@ -108,13 +109,15 @@ export class LessonVideoUploadsService extends StaffVideoUploads<
     const doc = await this.loadOwn(id, userId);
     if (!doc.lessonId) throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
     await this.uploads.complete(this.model, doc, { posterBase64, codec, now });
-    return { lessonId: doc.lessonId.toString(), title: doc.title, url: doc.url };
+    const { title, url, holdPost } = doc;
+    return { lessonId: doc.lessonId.toString(), title, url, holdPost };
   }
 
-  private async refreshBinding(id: string, { title, url }: UploadBinding): Promise<void> {
-    // Название и ссылку можно убрать между попытками: пустое поле снимаем, а не оставляем.
-    const fields = { title, url };
-    const $set: Record<string, string> = {};
+  private async refreshBinding(id: string, binding: UploadBinding): Promise<void> {
+    // Поля можно убрать между попытками: пустое снимаем, а не оставляем.
+    const { title, url, holdPost } = binding;
+    const fields = { title, url, holdPost };
+    const $set: Record<string, string | boolean> = {};
     const $unset: Record<string, ''> = {};
     for (const [name, value] of Object.entries(fields)) {
       if (value === undefined) $unset[name] = '';

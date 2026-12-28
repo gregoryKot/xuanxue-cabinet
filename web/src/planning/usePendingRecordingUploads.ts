@@ -77,6 +77,8 @@ export function usePendingRecordingUploads(lessonId: string) {
 
   return {
     pending,
+    /** Весь список; `null` — ещё не загружен. */
+    list: data,
     isCheckingLock: pendingId !== null && !isChecked,
     isElsewhere,
     removeError,

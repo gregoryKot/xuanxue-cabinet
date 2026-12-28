@@ -1,7 +1,7 @@
 // Ссылка на запись занятия без входа (ADR-0204), сторона штата: состояние, открыть,
-// закрыть. Токен рождается здесь, а не при загрузке: видео становится открытым только
-// осознанным действием учителя, и только на паре «видео + занятие». Чтение по токену —
-// public-recordings.service.ts.
+// закрыть. Токен рождается здесь, а не при загрузке: видео становится открытым по
+// действию учителя или при рассылке записи только-файлом (ADR-0212), и только на паре
+// «видео + занятие». Чтение по токену — public-recordings.service.ts.
 import { randomBytes } from 'crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
@@ -13,6 +13,8 @@ import {
   type LessonVideoShareLinkDto,
   type LessonVideoShareStateDto,
 } from '@xuanxue/shared';
+import { BroadcastRecord } from '../broadcasts/broadcast.schema';
+import { findRecordingPostLink } from '../broadcasts/recording-post-link.queries';
 import { ConflictError, NotFoundError } from '../common/errors';
 import { assertObjectId } from '../common/object-id';
 import { LessonRecord } from '../lessons/lesson.schema';
@@ -37,6 +39,8 @@ export class LessonVideoShareService {
   constructor(
     @InjectModel(LessonVideoRecord.name) private readonly model: Model<LessonVideoRecord>,
     @InjectModel(LessonRecord.name) private readonly lessonModel: Model<LessonRecord>,
+    @InjectModel(BroadcastRecord.name)
+    private readonly broadcastModel: Model<BroadcastRecord>,
   ) {}
 
   /** Чтение без побочного эффекта: токен или `null`. Токен виден, только пока занятие
@@ -47,7 +51,19 @@ export class LessonVideoShareService {
     const views = doc.shareViews ?? 0;
     if (!doc.shareToken || !doc.shareLessonId) return { token: null, views };
     const lesson = await findAttachedLesson(this.lessonModel, id, doc.shareLessonId);
-    return { token: lesson ? doc.shareToken : null, views };
+    if (!lesson) return { token: null, views };
+    const posted = await findRecordingPostLink(
+      this.broadcastModel,
+      doc.shareLessonId,
+      id,
+      doc.shareToken,
+    );
+    return {
+      token: doc.shareToken,
+      views,
+      ...(posted === 'current' ? { inChannelPost: true } : {}),
+      ...(posted === 'stale' ? { hasStaleChannelPost: true } : {}),
+    };
   }
 
   /** Ссылку открывают со страницы занятия. Токен уже есть и привязан к этому занятию —
@@ -80,7 +96,20 @@ export class LessonVideoShareService {
           { returnDocument: 'after', projection: SHARE_PROJECTION },
         )
         .lean<ShareFields | null>();
-      if (issued?.shareToken) return { token, views: issued.shareViews ?? 0 };
+      if (!issued?.shareToken) continue;
+      // Новый адрес пост не поправит — учителю об этом говорим сразу, не после
+      // перезагрузки страницы.
+      const posted = await findRecordingPostLink(
+        this.broadcastModel,
+        lessonOid,
+        id,
+        token,
+      );
+      return {
+        token,
+        views: issued.shareViews ?? 0,
+        ...(posted === 'stale' ? { hasStaleChannelPost: true } : {}),
+      };
     }
     throw new NotFoundError(LESSON_VIDEO_NOT_FOUND_MESSAGE);
   }

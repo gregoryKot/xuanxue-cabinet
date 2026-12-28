@@ -37,6 +37,7 @@ import {
   findLessonDto,
   findLessonsList,
 } from './lessons.queries';
+import { findRecordingToPost } from './recording-to-post.queries';
 import {
   assertHasRecordingSource,
   assertValidRecordingUrl,
@@ -124,6 +125,7 @@ export class LessonsService {
     id: string,
     input: AddRecordingInput,
     now: DateTime,
+    options: { autoPost?: boolean } = {},
   ): Promise<LessonDto> {
     assertLessonId(id);
     assertHasRecordingSource(input);
@@ -134,14 +136,15 @@ export class LessonsService {
       .lean<{ _id: Types.ObjectId; classId: Types.ObjectId } | null>();
     if (!lesson) throw new NotFoundError(LESSON_NOT_FOUND);
     const title = await findClassTitle(this.classModel, lesson.classId);
-    const recording = buildRecordingPush(input, title);
+    const recording = buildRecordingPush(input, title, options.autoPost);
     // Повтор url/file_id/videoId не плодит запись ($nor); `recordingReadyAt` — ADR-0162.
     await this.model.updateOne(
       { _id: id, $nor: buildRecordingDuplicateConditions(input) },
       buildRecordingAddCommand(recording, now),
     );
-    // Зовём всегда: идемпотентность на уникальном (lessonId, recordingKey), PLAN §6.
-    await this.recordingBroadcast.ensureForRecording(lesson._id, recording, now);
+    // Зовём и на повторе: идемпотентность на уникальном (lessonId, recordingKey), PLAN §6.
+    const posted = await findRecordingToPost(this.model, id, recording);
+    if (posted) await this.recordingBroadcast.ensureForRecording(lesson._id, posted, now);
     return this.getById(id);
   }
 }

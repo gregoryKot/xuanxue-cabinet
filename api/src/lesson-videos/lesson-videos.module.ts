@@ -6,6 +6,7 @@
 // StorageOrphansService (ADR-0057/ADR-0079).
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { BroadcastModelModule } from '../broadcasts/broadcast-model.module';
 import { ClassesModule } from '../classes/classes.module';
 import { LessonModelModule } from '../lessons/lesson-model.module';
 import { StorageModule } from '../storage/storage.module';
@@ -24,6 +25,7 @@ import { PublicRecordingsService } from './public-recordings.service';
 @Module({
   imports: [
     LessonModelModule,
+    BroadcastModelModule, // стоит ли ссылка без входа в посте (ADR-0212); только модель
     ClassesModule, // название занятия для публичной записи (ADR-0204)
     StorageModule,
     VideoUploadsModule,
@@ -45,6 +47,7 @@ import { PublicRecordingsService } from './public-recordings.service';
     MongooseModule,
     LessonVideosService,
     LessonVideoSweepService,
+    LessonVideoShareService, // рассылка записи открывает ссылку сама (ADR-0212)
     LessonVideoUploadsService, // загрузка занятия в LessonsModule (ADR-0207)
     LessonVideoPendingService, // список и отмена незаконченных загрузок (ADR-0209)
   ],

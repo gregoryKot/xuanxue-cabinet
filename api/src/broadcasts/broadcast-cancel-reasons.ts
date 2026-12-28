@@ -13,6 +13,7 @@ export const CANCEL_REASON = {
   offline: 'офлайн-занятие, ссылка не рассылается',
   noLink: 'нет ссылки на занятие',
   groupWithoutChannel: 'у группы занятия нет канала',
+  noPublicUrl: 'не задан адрес кабинета (PUBLIC_URL), ссылку на запись не собрать',
 } as const;
 
 /** Тик опоздал непоправимо (broadcast-planner.service.ts, level: 'error') —

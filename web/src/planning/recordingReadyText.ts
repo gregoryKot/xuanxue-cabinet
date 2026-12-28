@@ -5,7 +5,18 @@ const SEEN_NOW = 'Запись загружена. Ученики уже вид�
 const SEEN_LATER =
   'Запись загружена. Ученики увидят её в **«Записях занятий»**, когда занятие начнётся.';
 
+// Поле может быть и пустым: после перезагрузки вкладки кривой текст ссылки взять неоткуда.
+const POST_HELD =
+  ' В каналы ничего не ушло: ссылка не разобралась. Впишите её правильно в поле ниже и ' +
+  'нажмите **«Добавить только ссылку, без файла»**. Своей ссылки нет — нажмите под ' +
+  'записью **«Открыть доступ по ссылке»** и отправьте её в каналы сами.';
+
 /** `nowMs` — часы сервера (api/serverClock.ts): часы телефона могут спешить. */
-export function recordingReadyText(startsAt: string, nowMs: number): string {
-  return Date.parse(startsAt) <= nowMs ? SEEN_NOW : SEEN_LATER;
+export function recordingReadyText(
+  startsAt: string,
+  nowMs: number,
+  isPostHeld = false,
+): string {
+  const seen = Date.parse(startsAt) <= nowMs ? SEEN_NOW : SEEN_LATER;
+  return isPostHeld ? seen + POST_HELD : seen;
 }

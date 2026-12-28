@@ -396,6 +396,21 @@ describe('LessonsService', () => {
     expect(recordingBroadcast.calls).toBe(3);
   });
 
+  it('addRecording: ссылка уже стоит у записи с файлом — второй рассылки с ней нет', async () => {
+    const classId = await createClass();
+    const created = await service.create({ classId, startsAt: '2026-09-03T16:00:00Z' });
+    const url = 'https://drive.example/rec';
+    await lessonModel.updateOne(
+      { _id: created.id },
+      { $push: { recordings: { title: 'Файл', videoId: 'v1', url } } },
+    );
+
+    const after = await service.addRecording(created.id, { url }, NOW);
+
+    expect(after.recordings).toHaveLength(1);
+    expect(recordingBroadcast.calls).toBe(0);
+  });
+
   it('addRecording: мусорный id — NotFoundError', async () => {
     await expect(
       service.addRecording('not-an-id', { url: 'https://drive.example/rec' }, NOW),

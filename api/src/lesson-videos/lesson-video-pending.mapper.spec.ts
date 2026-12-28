@@ -50,4 +50,14 @@ describe('toPendingRecordingUploadDto', () => {
       'Разбор',
     );
   });
+
+  it('ссылка и придержанный пост — в ответе; holdPost: false не отдаётся', () => {
+    const url = 'https://youtu.be/abc';
+
+    expect(toPendingRecordingUploadDto({ ...base, url }).url).toBe(url);
+    expect(toPendingRecordingUploadDto({ ...base, holdPost: true }).holdPost).toBe(true);
+    expect(toPendingRecordingUploadDto({ ...base, holdPost: false })).not.toHaveProperty(
+      'holdPost',
+    );
+  });
 });

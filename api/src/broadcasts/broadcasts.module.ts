@@ -14,6 +14,7 @@ import { ChannelsModule } from '../channels/channels.module';
 import { ClassesModule } from '../classes/classes.module';
 import { DeliveryModelModule } from '../deliveries/delivery-model.module';
 import { LessonModelModule } from '../lessons/lesson-model.module';
+import { LessonVideosModule } from '../lesson-videos/lesson-videos.module';
 import { SettingsModule } from '../settings/settings.module';
 import { UsersModule } from '../users/users.module';
 import { BroadcastModelModule } from './broadcast-model.module';
@@ -22,6 +23,7 @@ import { BroadcastsController } from './broadcasts.controller';
 import { BroadcastsService } from './broadcasts.service';
 import { LessonLinkRebuildService } from './lesson-link-rebuild.service';
 import { RecordingBroadcastService } from './recording-broadcast.service';
+import { RecordingPublicLinkService } from './recording-public-link.service';
 import { SendNowService } from './send-now.service';
 
 @Module({
@@ -33,12 +35,14 @@ import { SendNowService } from './send-now.service';
     LessonModelModule,
     SettingsModule,
     UsersModule,
+    LessonVideosModule, // ссылка без входа для записи только-файлом (ADR-0212)
   ],
   controllers: [BroadcastsController],
   providers: [
     BroadcastModels,
     BroadcastsService,
     RecordingBroadcastService,
+    RecordingPublicLinkService,
     LessonLinkRebuildService,
     SendNowService,
   ],

@@ -45,6 +45,8 @@ interface RecordingResumeCardProps {
   /** Файл, с которого начать (или продолжить) загрузку. */
   onFile: (file: File) => void;
   onRemove: (videoId: string) => Promise<void>;
+  /** То же перед стартом другого файла («Начать заново»). */
+  onReplace: (videoId: string) => Promise<void>;
 }
 
 export function RecordingResumeCard({
@@ -53,6 +55,7 @@ export function RecordingResumeCard({
   removeError,
   onFile,
   onRemove,
+  onReplace,
 }: RecordingResumeCardProps) {
   const [otherFile, setOtherFile] = useState<File | null>(null);
   const stoppedText = `Загрузка записи остановилась на **${pendingUploadPercent(upload)}${PERCENT_SIGN}**. Выберите тот же файл — продолжим с этого места`;
@@ -68,7 +71,7 @@ export function RecordingResumeCard({
   });
   // Старую загрузку убираем до новой: иначе недокачанный файл висел бы на сервере до уборщика.
   async function restart(file: File): Promise<void> {
-    await onRemove(upload.id);
+    await onReplace(upload.id);
     setOtherFile(null);
     onFile(file);
   }

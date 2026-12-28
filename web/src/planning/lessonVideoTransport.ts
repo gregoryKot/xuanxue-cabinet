@@ -26,7 +26,7 @@ function isMissingRoute(err: unknown): boolean {
 }
 
 const sameFields = (a: RecordingFields, b: RecordingFields) =>
-  a.title === b.title && a.url === b.url;
+  a.title === b.title && a.url === b.url && a.holdPost === b.holdPost;
 
 interface TransportEvents {
   /** Сервер назвал id загрузки. */

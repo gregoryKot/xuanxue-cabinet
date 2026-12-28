@@ -16,28 +16,14 @@ import { findGroupChannelIds, noChannelsReason } from './broadcast-channels.quer
 import { CANCEL_REASON as REASON } from './broadcast-cancel-reasons';
 import { buildRecordingText } from './broadcast-planner.render';
 import { findClassForRecording } from './broadcast-planner.queries';
-import { hasBroadcastableSource, recordingKeyOf } from './recording-key';
+import { cabinetFileOnlyId, recordingKeyOf } from './recording-key';
+import { RecordingPublicLinkService } from './recording-public-link.service';
+import { RECORDING_LESSON_PROJECTION, type RecordingLesson } from './recording-lesson';
 import { BroadcastModels } from './broadcast-models.provider';
 import {
   insertBroadcastWithDeliveries,
   insertCancelledPlaceholder,
 } from './broadcast.inserts';
-
-interface RecordingLesson {
-  classId: Types.ObjectId;
-  topic: string;
-  startsAt: Date;
-  durationMin: number;
-  leaderId?: Types.ObjectId;
-}
-
-const LESSON_PROJECTION = {
-  classId: 1,
-  topic: 1,
-  startsAt: 1,
-  durationMin: 1,
-  leaderId: 1,
-} as const;
 
 @Injectable()
 export class RecordingBroadcastService {
@@ -47,6 +33,7 @@ export class RecordingBroadcastService {
     private readonly models: BroadcastModels,
     private readonly settingsService: SettingsService,
     private readonly usersService: UsersService,
+    private readonly publicLink: RecordingPublicLinkService,
   ) {}
 
   /**
@@ -60,9 +47,6 @@ export class RecordingBroadcastService {
     recording: Recording,
     now: DateTime,
   ): Promise<void> {
-    // Запись без ссылки и без file_id (только файл в кабинете) рассылать пока нечем:
-    // ADR-0180, PLAN §18 слой 2 — рассылку запустят публикации (recording-key.ts).
-    if (!hasBroadcastableSource(recording)) return;
     try {
       await this.send(lessonId, recording, now);
     } catch (err) {
@@ -95,8 +79,12 @@ export class RecordingBroadcastService {
     recording: Recording,
     now: DateTime,
   ): Promise<void> {
+    // Только файл в кабинете (ADR-0212): старой записи и повтору тут делать нечего.
+    const fileId = cabinetFileOnlyId(recording);
+    if (fileId && (await this.publicLink.isSettled(lessonId, fileId))) return;
+
     const lesson = await this.models.lessonModel
-      .findById(lessonId, LESSON_PROJECTION)
+      .findById(lessonId, RECORDING_LESSON_PROJECTION)
       .lean<RecordingLesson | null>();
     // Дату удалили между $push и этим вызовом — редкий случай, слать некому.
     if (!lesson) return;
@@ -110,28 +98,35 @@ export class RecordingBroadcastService {
       return this.cancel(lessonId, recording, noChannelsReason(cls), now);
     }
 
-    const settings = await this.settingsService.get();
-    const text = await buildRecordingText(
-      this.usersService,
-      lesson,
-      cls,
-      recording,
-      settings.templates,
-      now,
-    );
-    await insertBroadcastWithDeliveries(
-      this.models.broadcastModel,
-      this.models.deliveryModel,
-      {
-        kind: 'recording',
-        lessonId,
-        recordingKey: recordingKeyOf(recording),
-        channelIds,
-        telegramFileId: recording.telegramFileId,
-        text,
-        scheduledAt: now.toJSDate(),
-      },
-    );
+    const publish = async (posted: Recording): Promise<void> => {
+      const settings = await this.settingsService.get();
+      const text = await buildRecordingText(
+        this.usersService,
+        lesson,
+        cls,
+        posted,
+        settings.templates,
+        now,
+      );
+      await insertBroadcastWithDeliveries(
+        this.models.broadcastModel,
+        this.models.deliveryModel,
+        {
+          kind: 'recording',
+          lessonId,
+          recordingKey: recordingKeyOf(recording),
+          channelIds,
+          telegramFileId: recording.telegramFileId,
+          text,
+          scheduledAt: now.toJSDate(),
+        },
+      );
+    };
+    if (!fileId) return publish(recording);
+    // Ссылку открываем последней: раньше могло оказаться, что слать некуда.
+    if (!(await this.publicLink.publishWithLink(lessonId, fileId, recording, publish))) {
+      await this.cancel(lessonId, recording, REASON.noPublicUrl, now);
+    }
   }
 
   private async cancel(

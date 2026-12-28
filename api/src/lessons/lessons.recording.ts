@@ -3,7 +3,9 @@
 import type { DateTime } from 'luxon';
 import type { UpdateQuery } from 'mongoose';
 import { LESSON_LIMITS, type AddRecordingInput, type Recording } from '@xuanxue/shared';
+import { cabinetFileOnlyId } from '../broadcasts/recording-key';
 import { InvalidInputError } from '../common/errors';
+import type { StoredRecording } from './lesson-recording.subdoc';
 import type { LessonRecord } from './lesson.schema';
 
 const NO_RECORDING_SOURCE =
@@ -45,17 +47,22 @@ export function assertValidRecordingUrl(url: string | undefined): void {
 
 /** title по умолчанию — название класса (docs/PLAN.md §6: подстановка
  * `{название}` в шаблонах = `recordings.title`); класса не нашлось — пустая
- * строка, не ошибка: запись всё равно нужно сохранить. */
+ * строка, не ошибка: запись всё равно нужно сохранить. `autoPost: false` — запись
+ * только-файлом встаёт без поста в каналы (ADR-0212). */
 export function buildRecordingPush(
   input: AddRecordingInput,
   classTitle: string,
-): Recording {
-  return {
+  autoPost = true,
+): StoredRecording {
+  const recording: Recording = {
     title: input.title ?? classTitle,
     url: input.url,
     telegramFileId: input.telegramFileId,
     videoId: input.videoId,
   };
+  return autoPost && cabinetFileOnlyId(recording)
+    ? { ...recording, autoPost }
+    : recording;
 }
 
 /** Что записать занятию при добавлении записи: сама запись и момент, когда
